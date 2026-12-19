@@ -4,10 +4,13 @@
    densidad de manual y la "regla de tabulador" como firma. */
 :root {
   /* Paleta base */
-  --c-rail: #a9cfc3;          /* verde Lettera: riel de navegación */
-  --c-rail-ink: #12312b;
-  --c-rail-active: #f4f7f5;
-  --c-ground: #eef2ef;        /* fondo de trabajo, frío y apenas verde */
+  --c-rail: #0f3a32;          /* verde máquina profundo: riel */
+  --c-rail-ink: #e6f0ec;
+  --c-rail-muted: #9dbcb2;
+  --c-lettera: #a9cfc3;       /* verde Lettera: selección y carro */
+  --c-lettera-soft: #dcece6;
+  --c-rail-active: #1c5146;
+  --c-ground: #f2f4f1;        /* fondo de trabajo, frío y apenas verde */
   --c-surface: #ffffff;
   --c-surface-2: #f6f8f6;     /* cabeceras de tabla, paneles secundarios */
   --c-line: #d7dfdb;
@@ -16,11 +19,12 @@
   --c-ink: #15201d;
   --c-ink-2: #45534f;         /* texto secundario (7.6:1 sobre blanco) */
   --c-ink-3: #5f6d69;         /* placeholder, meta (5.3:1 sobre blanco) */
-  --c-primary: #1d5c50;       /* acción principal, selección */
-  --c-primary-hover: #164a40;
+  --c-primary: #0f3a32;       /* acción principal, selección */
+  --c-primary-hover: #1a4d43;
   --c-primary-soft: #dcebe6;
   --c-focus: #2b7a6b;
-  --c-danger: #c8322b;        /* rojo Valentine: crítico y destructivo */
+  --c-danger: #c8322b;
+  --c-signal: #d6402e;        /* rojo Olivetti: solo crítico */        /* rojo Valentine: crítico y destructivo */
   --c-danger-soft: #fbe4e2;
 
   /* Estados del ticket (siempre con texto + posición en la regla) */
@@ -30,6 +34,13 @@
   --st-resuelto: #2c7a43;     --st-resuelto-soft: #e0f0e4;
   --st-cerrado: #5f6d69;      --st-cerrado-soft: #e7ecea;
 
+  /* Líneas: cada sistema afectado tiene su color, como las líneas del subte */
+  --ln-fact: #00a5d9;
+  --ln-rrhh: #e2231a;
+  --ln-stk: #1b5fae;
+  --ln-port: #00855f;
+  --ln-tes: #7a2a8f;
+
   /* Prioridades */
   --pr-critica: #b02c26;
   --pr-alta: #a84f10;
@@ -37,6 +48,7 @@
   --pr-baja: #5c6965;
 
   /* Tipografía: una familia para UI + mono solo para IDs, fechas y números */
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif; /* con font-stretch 125% */
   --font-ui: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --fs-xs: 0.75rem;   /* 12 */
@@ -67,6 +79,6 @@
   --dur-overlay: 240ms;
 
   /* Layout */
-  --rail-w: 232px;
-  --content-max: 1200px;
+  --rail-w: 248px;
+  --content-max: 1680px;
 }

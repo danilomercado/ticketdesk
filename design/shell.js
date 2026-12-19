@@ -26,8 +26,8 @@ const ICONS = {
 const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 const BRAND = `<svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">
-  <rect width="26" height="26" rx="6" fill="#12312b"/>
-  <g fill="#a9cfc3"><rect x="6" y="15" width="1.6" height="5" rx=".8"/><rect x="10" y="15" width="1.6" height="5" rx=".8"/>
+  <rect width="26" height="26" rx="6" fill="#a9cfc3"/>
+  <g fill="#0f3a32"><rect x="6" y="15" width="1.6" height="5" rx=".8"/><rect x="10" y="15" width="1.6" height="5" rx=".8"/>
   <rect x="14" y="7" width="4" height="13" rx="1"/><rect x="20" y="15" width="1.6" height="5" rx=".8" opacity=".5"/></g></svg>`;
 
 const ROLES = {
@@ -101,7 +101,7 @@ const TICKETS = [
 
 function ticketRows(list = TICKETS) {
   return list.map(([id, title, code, sys, p, s, who, ini, when, client]) => `
-    <tr>
+    <tr class="${p === 'critica' ? 'is-critical' : ''}">
       <td class="c-id"><span class="t-id mono">#${id}</span></td>
       <td class="c-title t-title"><a href="ticket-detail.html">${title}</a><span class="t-sub">${client}</span></td>
       <td class="c-sys">${system(code, sys)}</td>
@@ -112,10 +112,33 @@ function ticketRows(list = TICKETS) {
     </tr>`).join('');
 }
 
+const LINES = { FACT: 'var(--ln-fact)', RRHH: 'var(--ln-rrhh)', STK: 'var(--ln-stk)', PORT: 'var(--ln-port)', TES: 'var(--ln-tes)' };
+function paintLines() {
+  document.querySelectorAll('tbody tr, [data-sys]').forEach((el) => {
+    const code = el.dataset.sys || el.querySelector('.system-code')?.textContent;
+    if (LINES[code]) { el.style.setProperty('--l', LINES[code]); if (code === 'FACT') el.style.setProperty('--l-ink', '#111'); }
+  });
+  document.querySelectorAll('.system-code').forEach((el) => { const k = el.textContent; if (LINES[k]) { el.style.setProperty('--l', LINES[k]); if (k === 'FACT') el.style.setProperty('--l-ink', '#111'); } });
+}
+function wireCarriage() {
+  document.querySelectorAll('.lines').forEach((g) => g.querySelectorAll('.line').forEach((b, _, all) => b.addEventListener('click', () => all.forEach((x) => x.setAttribute('aria-pressed', String(x === b))))));
+  document.querySelectorAll('.carriage').forEach((car) => {
+    const stops = [...car.querySelectorAll('.stopbtn')];
+    stops.forEach((b, i) => b.addEventListener('click', () => {
+      stops.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      car.style.setProperty('--i', i);
+    }));
+  });
+  document.querySelectorAll('.segmented').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  })));
+}
 document.addEventListener('DOMContentLoaded', () => {
   if (document.querySelector('main[data-shell]')) renderShell();
   document.querySelectorAll('[data-icon]').forEach((el) => { el.outerHTML = icon(el.dataset.icon, el.className); });
   document.querySelectorAll('[data-status]').forEach((el) => { el.outerHTML = status(el.dataset.status); });
   document.querySelectorAll('[data-prio]').forEach((el) => { el.outerHTML = prio(el.dataset.prio); });
   document.querySelectorAll('[data-rows]').forEach((el) => { el.innerHTML = ticketRows(); });
+  wireCarriage();
+  paintLines();
 });

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tablero · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
 </head>
-<body data-role="admin" data-page="dashboard">
+<body class="subte" data-role="admin" data-page="dashboard">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <main class="main" id="contenido" data-shell>
   <div class="page">
@@ -14,20 +14,18 @@
       <label><span class="sr-only">Período</span><select class="select" style="width:auto"><option>Últimos 30 días</option><option>Este mes</option><option>Todo</option></select></label>
     </header>
 
-    <!-- Firma: los 5 estados como topes de la regla. Cada tope lleva su cantidad y filtra el listado al hacer clic. -->
-    <section class="panel" aria-labelledby="h-estados">
-      <div class="panel-head"><h2 id="h-estados">Tickets por estado</h2><a class="btn btn-sm btn-ghost" href="tickets.html">Ver listado</a></div>
-      <div class="board-ruler">
-        <a class="board-stop" data-s="abierto" href="tickets.html"><span class="peg"></span><span class="n">23</span><span class="lbl">Abierto</span><span class="delta">9 sin asignar</span></a>
-        <a class="board-stop" data-s="progreso" href="tickets.html"><span class="peg"></span><span class="n">31</span><span class="lbl">En progreso</span><span class="delta">3 críticos</span></a>
-        <a class="board-stop" data-s="espera" href="tickets.html"><span class="peg"></span><span class="n">8</span><span class="lbl">En espera</span><span class="delta">esperan al cliente</span></a>
-        <a class="board-stop" data-s="resuelto" href="tickets.html"><span class="peg"></span><span class="n">14</span><span class="lbl">Resuelto</span><span class="delta">falta que el cliente cierre</span></a>
-        <a class="board-stop" data-s="cerrado" href="tickets.html"><span class="peg"></span><span class="n">42</span><span class="lbl">Cerrado</span><span class="delta">últimos 30 días</span></a>
-      </div>
-      <div class="share" role="img" aria-label="Proporción: 23 abiertos, 31 en progreso, 8 en espera, 14 resueltos, 42 cerrados">
-        <i data-s="abierto" style="flex:23"></i><i data-s="progreso" style="flex:31"></i><i data-s="espera" style="flex:8"></i><i data-s="resuelto" style="flex:14"></i><i data-s="cerrado" style="flex:42"></i>
-      </div>
-    </section>
+    <!-- Firma: el carro, igual que en el listado. Cada tope abre el listado filtrado por ese estado. -->
+    <nav class="carriage" aria-label="Tickets por estado" style="--i:0">
+      <span class="marker" aria-hidden="true" style="display:none"></span>
+      <a class="stopbtn" data-s="abierto" href="tickets.html"><span class="n">23</span><span class="lbl">Abierto</span><span class="sub">9 sin asignar</span></a>
+      <a class="stopbtn" data-s="progreso" href="tickets.html"><span class="n">31</span><span class="lbl">En progreso</span><span class="sub"><b>3 críticos</b></span></a>
+      <a class="stopbtn" data-s="espera" href="tickets.html"><span class="n">8</span><span class="lbl">En espera</span><span class="sub">Esperan respuesta del cliente</span></a>
+      <a class="stopbtn" data-s="resuelto" href="tickets.html"><span class="n">14</span><span class="lbl">Resuelto</span><span class="sub">Falta que el cliente cierre</span></a>
+      <a class="stopbtn" data-s="cerrado" href="tickets.html"><span class="n">42</span><span class="lbl">Cerrado</span><span class="sub">Últimos 30 días</span></a>
+    </nav>
+    <div class="share" role="img" aria-label="Proporción: 23 abiertos, 31 en progreso, 8 en espera, 14 resueltos, 42 cerrados" style="margin:0">
+      <i data-s="abierto" style="flex:23"></i><i data-s="progreso" style="flex:31"></i><i data-s="espera" style="flex:8"></i><i data-s="resuelto" style="flex:14"></i><i data-s="cerrado" style="flex:42"></i>
+    </div>
 
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-crit">
@@ -39,13 +37,13 @@
         </tbody></table></div>
       </section>
       <section class="panel" aria-labelledby="h-sys">
-        <div class="panel-head"><h2 id="h-sys">Activos por sistema</h2><span class="legend"><span><i></i>Activos</span><span><i class="crit"></i>Críticos</span></span></div>
+        <div class="panel-head"><h2 id="h-sys">Activos por sistema</h2><span class="legend"><span><i></i>Activos, en el color de su línea</span><span><i class="crit"></i>Críticos</span></span></div>
         <ul class="bar-list">
-          <li><span class="system"><span class="system-code">FACT</span>Facturación</span><span class="n">21</span><span class="bar"><i class="crit" style="width:5%"></i><i style="width:47%"></i></span></li>
-          <li><span class="system"><span class="system-code">RRHH</span>Legajos</span><span class="n">14</span><span class="bar"><i style="width:35%"></i></span></li>
-          <li><span class="system"><span class="system-code">STK</span>Stock y depósitos</span><span class="n">12</span><span class="bar"><i style="width:30%"></i></span></li>
-          <li><span class="system"><span class="system-code">PORT</span>Portal de clientes</span><span class="n">9</span><span class="bar"><i class="crit" style="width:2.5%"></i><i style="width:20%"></i></span></li>
-          <li><span class="system"><span class="system-code">TES</span>Tesorería</span><span class="n">6</span><span class="bar"><i class="crit" style="width:2.5%"></i><i style="width:12.5%"></i></span></li>
+          <li data-sys="FACT"><span class="system"><span class="system-code">FACT</span>Facturación</span><span class="n">21</span><span class="bar"><i class="crit" style="width:5%"></i><i style="width:47%"></i></span></li>
+          <li data-sys="RRHH"><span class="system"><span class="system-code">RRHH</span>Legajos</span><span class="n">14</span><span class="bar"><i style="width:35%"></i></span></li>
+          <li data-sys="STK"><span class="system"><span class="system-code">STK</span>Stock y depósitos</span><span class="n">12</span><span class="bar"><i style="width:30%"></i></span></li>
+          <li data-sys="PORT"><span class="system"><span class="system-code">PORT</span>Portal de clientes</span><span class="n">9</span><span class="bar"><i class="crit" style="width:2.5%"></i><i style="width:20%"></i></span></li>
+          <li data-sys="TES"><span class="system"><span class="system-code">TES</span>Tesorería</span><span class="n">6</span><span class="bar"><i class="crit" style="width:2.5%"></i><i style="width:12.5%"></i></span></li>
         </ul>
       </section>
     </div>

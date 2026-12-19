@@ -43,8 +43,9 @@ Gestor de incidencias con tres roles (Cliente carga, Técnico resuelve, Admin su
 - Si un cambio toca auth, permisos o datos personales, avisá antes de empezar y explicá los riesgos al terminar.
 
 ## Identidad visual
-- Ver `DESIGN.md`. Resumen: mundo Olivetti/Lettera 22; riel verde `#a9cfc3`, primario `#1d5c50`, fondo `#eef2ef`; Archivo + JetBrains Mono (solo números y fechas); firma = regla del tabulador para el estado.
-- Estado y prioridad siempre con texto, nunca solo color. Verificar cada pantalla en 375 y 1440 px.
+- Ver `DESIGN.md`. Resumen: señalética del subte; barra negra `#111` con activo amarillo `#ffd400`; cada sistema es una línea con su color (`--ln-*`, FACT con texto oscuro); el estado es la estación del recorrido. Barlow Condensed (títulos y números) + Barlow (UI).
+- Estado y prioridad siempre con texto, nunca solo color. Base 1920×1080; verificar cada pantalla en 390, 768, 1280 y 1920 px sin scroll horizontal.
+- El diseño es cerrado: cada pantalla se implementa igual a `design/screens/<pantalla>-1920|768|390.png`. Medidas, colores y textos exactos se sacan del HTML/CSS de `design/`. No inventar componentes ni cambiar textos; si algo no está en el diseño, preguntar.
 
 ## Errores frecuentes
 - (vacío)

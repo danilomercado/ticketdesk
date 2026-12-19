@@ -7,7 +7,7 @@ El cliente carga, el técnico resuelve, el admin supervisa.
 
 Angular 22 · ASP.NET Core (.NET 10) · EF Core · SQL Server · JWT
 
-<img src="design/screens/tickets.png" alt="Listado de tickets de TicketDesk" width="900">
+<img src="design/screens/tickets-1920.png" alt="Listado de tickets de TicketDesk" width="900">
 
 </div>
 
@@ -30,16 +30,18 @@ Angular 22 · ASP.NET Core (.NET 10) · EF Core · SQL Server · JWT
 
 <table>
 <tr>
-<td width="50%"><img src="design/screens/ticket-detail.png" alt="Detalle de ticket"></td>
-<td width="50%"><img src="design/screens/dashboard.png" alt="Tablero de admin"></td>
+<td width="50%"><img src="design/screens/ticket-detail-1920.png" alt="Detalle de ticket"></td>
+<td width="50%"><img src="design/screens/dashboard-1920.png" alt="Tablero de admin"></td>
 </tr>
 <tr>
-<td><img src="design/screens/ticket-form.png" alt="Formulario de ticket"></td>
-<td><img src="design/screens/usuarios.png" alt="ABM de usuarios"></td>
+<td><img src="design/screens/ticket-form-1920.png" alt="Formulario de ticket"></td>
+<td><img src="design/screens/usuarios-1920.png" alt="ABM de usuarios"></td>
 </tr>
 </table>
 
-El estado de cada ticket se dibuja como **la regla del tabulador** de una máquina de escribir: cinco topes (Abierto, En progreso, En espera, Resuelto, Cerrado) y una marca en el estado actual. Se lee por posición y por texto, nunca solo por color.
+La interfaz toma la señalética del subte: cada sistema que se mantiene es **una línea** con su color y su cartel, y el estado de un ticket es **la estación** de su recorrido (Abierto, En progreso, En espera, Resuelto, Cerrado). Se lee por posición y por texto, nunca solo por color. Diseñada sobre 1920×1080 y responsive hasta 360 px.
+
+<p align="center"><img src="design/screens/login-1920.png" alt="Ingreso con el mapa de líneas" width="49%"> <img src="design/screens/tickets-390.png" alt="Listado en mobile" width="22%"> <img src="design/screens/ticket-detail-390.png" alt="Detalle en mobile" width="22%"></p>
 
 - Prototipo navegable: [`design/index.html`](design/index.html)
 - Sistema visual (tokens, tipografía, movimiento, accesibilidad): [`DESIGN.md`](DESIGN.md)

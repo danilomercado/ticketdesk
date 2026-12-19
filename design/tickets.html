@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tickets · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
 </head>
-<body data-role="tecnico" data-page="tickets">
+<body data-role="tecnico" data-page="tickets" class="subte">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <main class="main" id="contenido" data-shell>
   <div class="page">
@@ -14,43 +14,47 @@
         <h1>Tickets</h1>
         <p>42 activos en 5 sistemas, 3 de ellos críticos</p>
       </div>
-      <a class="btn btn-primary" href="ticket-form.html"><span data-icon="plus"></span>Nuevo ticket</a>
-    </header>
-
-    <section class="panel" aria-label="Listado de tickets">
-      <div class="segmented" role="group" aria-label="Vista">
-        <button aria-pressed="true">Asignados a mí <span class="num">14</span></button>
-        <button aria-pressed="false">Sin asignar <span class="num">9</span></button>
-        <button aria-pressed="false">Todos <span class="num">118</span></button>
-      </div>
-      <form class="toolbar" role="search" onsubmit="return false">
+      <div class="head-tools">
         <label class="input-icon">
           <span class="sr-only">Buscar</span>
           <span data-icon="search"></span>
-          <input class="input" type="search" placeholder="Buscar por título, número o cliente" value="factura">
+          <input class="input" type="search" placeholder="Buscar por título, número o cliente">
         </label>
-        <label><span class="sr-only">Estado</span>
-          <select class="select"><option>Estado: todos</option><option>Abierto</option><option selected>Activos (sin cerrar)</option><option>En progreso</option><option>En espera</option><option>Resuelto</option><option>Cerrado</option></select>
-        </label>
+        <a class="btn btn-primary" href="ticket-form.html"><span data-icon="plus"></span>Nuevo ticket</a>
+      </div>
+    </header>
+
+    <!-- Firma B: cada sistema es una línea de subte; el filtro por sistema son sus carteles de línea -->
+    <nav class="lines" aria-label="Filtrar por sistema">
+      <button class="line" aria-pressed="true" style="--l:#111"><span class="lp">TODOS</span><span><b>42</b> activos</span></button>
+      <button class="line" aria-pressed="false" style="--l:var(--ln-fact);--l-ink:#111"><span class="lp">FACT</span><span>Facturación <b>21</b></span></button>
+      <button class="line" aria-pressed="false" style="--l:var(--ln-rrhh)"><span class="lp">RRHH</span><span>Legajos <b>14</b></span></button>
+      <button class="line" aria-pressed="false" style="--l:var(--ln-stk)"><span class="lp">STK</span><span>Stock <b>12</b></span></button>
+      <button class="line" aria-pressed="false" style="--l:var(--ln-port)"><span class="lp">PORT</span><span>Portal <b>9</b></span></button>
+      <button class="line" aria-pressed="false" style="--l:var(--ln-tes)"><span class="lp">TES</span><span>Tesorería <b>6</b></span></button>
+    </nav>
+
+    <section class="sheet" aria-label="Listado de tickets">
+      <form class="filterbar" onsubmit="return false">
+        <div class="segmented" role="group" aria-label="Vista">
+          <button type="button" aria-pressed="true">Asignados a mí <span class="num">14</span></button>
+          <button type="button" aria-pressed="false">Sin asignar <span class="num">9</span></button>
+          <button type="button" aria-pressed="false">Todos <span class="num">118</span></button>
+        </div>
+        <label><span class="sr-only">Estado</span><select class="select"><option>Estado: activos</option><option>Abierto</option><option>En progreso</option><option>En espera</option><option>Resuelto</option><option>Cerrado</option></select></label>
         <label><span class="sr-only">Prioridad</span>
           <select class="select"><option>Prioridad: todas</option><option>Crítica</option><option>Alta</option><option>Media</option><option>Baja</option></select>
         </label>
-        <label><span class="sr-only">Sistema</span>
-          <select class="select"><option>Sistema: todos</option><option>FACT · Facturación</option><option>RRHH · Legajos</option><option>STK · Stock y depósitos</option><option>PORT · Portal de clientes</option><option>TES · Tesorería</option></select>
+        <label hidden><span class="sr-only">Sistema</span>
+          <select class="select"><option>Sistema: todos</option><option>FACT, Facturación</option><option>RRHH, Legajos</option><option>STK, Stock y depósitos</option><option>PORT, Portal de clientes</option><option>TES, Tesorería</option></select>
         </label>
       </form>
-      <div class="chips" aria-live="polite">
-        <span>Filtrando por</span>
-        <span class="chip">Texto: “factura” <button type="button" aria-label="Quitar filtro de texto"><span data-icon="x" class="icon-sm"></span></button></span>
-        <span class="chip">Activos <button type="button" aria-label="Quitar filtro de estado"><span data-icon="x" class="icon-sm"></span></button></span>
-        <button class="btn btn-ghost btn-sm" type="button">Limpiar todo</button>
-      </div>
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
-            <th scope="col" style="width:72px"><button>N.º</button></th>
+            <th scope="col" style="width:88px"><button>N.º</button></th>
             <th scope="col">Título</th>
-            <th scope="col">Sistema</th>
+            <th scope="col" class="c-sys">Sistema</th>
             <th scope="col" aria-sort="descending"><button>Prioridad <span data-icon="sort" class="icon-sm"></span></button></th>
             <th scope="col">Estado</th>
             <th scope="col">Asignado a</th>
@@ -60,14 +64,13 @@
         </table>
       </div>
       <footer class="pager">
-        <span>Mostrando <span class="num">1–10</span> de <span class="num">42</span></span>
+        <span>Mostrando <span class="num">1–10</span> de <span class="num">31</span></span>
         <nav aria-label="Paginación">
           <button class="page-btn" aria-label="Página anterior" disabled><span data-icon="left" class="icon-sm"></span></button>
           <button class="page-btn" aria-current="page">1</button>
           <button class="page-btn">2</button>
           <button class="page-btn">3</button>
-          <span aria-hidden="true">…</span>
-          <button class="page-btn">5</button>
+          <button class="page-btn">4</button>
           <button class="page-btn" aria-label="Página siguiente"><span data-icon="right" class="icon-sm"></span></button>
         </nav>
       </footer>

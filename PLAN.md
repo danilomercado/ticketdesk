@@ -28,7 +28,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T1.2 Proyecto web con lint y estilos base
 - Objetivo: `web/` creado con `ng new ticketdesk-web --style=scss --ssr=false` (Angular 22), angular-eslint, Prettier y las fuentes.
 - Archivos: `web/angular.json`, `web/eslint.config.js`, `web/.prettierrc` (+ generados)
-- Detalle: `strict: true`, componentes `OnPush` por defecto en el schematic. Instalar `@fontsource/archivo`, `@fontsource/jetbrains-mono`, `lucide-angular`.
+- Detalle: `strict: true`, componentes `OnPush` por defecto en el schematic. Instalar `@fontsource/barlow`, `@fontsource/barlow-condensed`, `@fontsource/jetbrains-mono`, `lucide-angular`.
 - Criterios de aceptación: `npm run lint`, `npm test` y `npm run build` en verde.
 - Tests: el spec por defecto de `App` adaptado.
 - Estado: pendiente
@@ -128,21 +128,24 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T3.1 Estilos globales desde el diseño
 - Objetivo: tokens y estilos base del prototipo en el proyecto Angular.
+- Referencia visual: `design/screens/estados-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `web/src/styles/_tokens.scss`, `web/src/styles/_base.scss`, `web/src/styles.scss`
-- Detalle: copiar `design/tokens.css` y la parte base, botones y formularios de `design/app.css`. Lo específico de cada pantalla va en el SCSS de su componente.
+- Detalle: consolidar `design/tokens.css` + base, botones y formularios de `design/app.css` + los overrides de `design/subte.css` en un solo set (sin la capa `body.subte`). Tokens de línea `--ln-*` incluidos. Lo específico de cada pantalla va en el SCSS de su componente.
 - Criterios de aceptación: una página de prueba con botones e inputs se ve igual que `design/estados.html`.
 - Estado: pendiente
 
-### T3.2 Layout con riel por rol
-- Objetivo: `ShellComponent` con riel (desktop) y barra superior + pestañas (mobile), y `<router-outlet>`.
+### T3.2 Layout con barra superior por rol
+- Objetivo: `ShellComponent` con barra superior negra (desktop) y barra superior + pestañas (mobile), y `<router-outlet>`.
+- Referencia visual: `design/screens/tickets-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `core/layout/shell.component.ts|html|scss`
 - Detalle: los links salen de una lista por rol (como `design/shell.js`). Por ahora el usuario es un mock.
-- Criterios de aceptación: igual a `design/tickets.html` en 1440 y 390 px.
+- Criterios de aceptación: igual a `design/tickets.html` en 1920 y 390 px.
 - Tests: con rol Admin muestra Tablero y Usuarios; con Cliente no.
 - Estado: pendiente
 
 ### T3.3 Piezas compartidas del ticket
-- Objetivo: `StatusRulerComponent` (chica y grande), `PriorityComponent`, `SystemCodeComponent` y `ticket-meta.ts`.
+- Objetivo: `StatusRulerComponent` (recorrido de estaciones, chico y grande), `PriorityComponent`, `SystemCodeComponent` (píldora de línea con `--l`/`--l-ink`) y `ticket-meta.ts`.
+- Referencia visual: `design/screens/tickets-{1920,768,390}.png` · `design/screens/ticket-detail-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `shared/ticket-meta.ts`, `shared/status-ruler.component.ts`, `shared/priority.component.ts`
 - Detalle: reciben datos con `input()`. Siempre renderizan el texto del estado/prioridad. `SystemCode` puede ir inline en el mismo archivo de priority si queda chico.
 - Tests: la regla marca `now` en el índice correcto; cada prioridad pinta N barras.
@@ -150,6 +153,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T3.4 Listado con datos de prueba y fila hija
 - Objetivo: `TicketListComponent` con datos escritos a mano y `TicketRowComponent` hijo.
+- Referencia visual: `design/screens/tickets-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/tickets/ticket-list.component.*`, `features/tickets/ticket-row.component.ts`
 - Detalle: la fila recibe el ticket con `input()` y emite `selected` con `output()` (concepto "sí o sí" de la etapa 1). `@for` con `track ticket.id`.
 - Tests: renderiza N filas; clic en la fila emite el id.
@@ -176,6 +180,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T4.3 Pantalla de login
 - Objetivo: login como `design/login.html` con Reactive Forms.
+- Referencia visual: `design/screens/login-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/auth/login.component.ts|html|scss`
 - Detalle: errores solo con `touched`. Botón con estado cargando. Botones de demo solo si `environment.demo` es true.
 - Tests: email inválido no envía; credenciales malas muestran la alerta; ok navega según rol.
@@ -183,6 +188,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T4.4 Listado con datos reales
 - Objetivo: `TicketsService` y el listado contra la API, con carga, vacío y error.
+- Referencia visual: `design/screens/tickets-{1920,768,390}.png` · `design/screens/estados-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/tickets/tickets.service.ts`, `features/tickets/ticket-list.component.*`
 - Detalle: estados de `design/estados.html` (esqueleto, vacío, error con reintentar).
 - Tests: muestra esqueleto mientras carga; vacío; error con botón que reintenta.
@@ -207,6 +213,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T5.3 Detalle del ticket (lectura)
 - Objetivo: detalle como `design/ticket-detail.html`: cabecera, regla grande, descripción, actividad.
+- Referencia visual: `design/screens/ticket-detail-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/tickets/ticket-detail.component.ts|html|scss`
 - Detalle: la actividad mezcla comentarios y cambios de estado ordenados por fecha.
 - Tests: 404 de la API muestra estado "no encontrado".
@@ -218,6 +225,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T6.1 Filtros, chips y paginador
 - Objetivo: búsqueda mientras se escribe y filtros sincronizados con la URL.
+- Referencia visual: `design/screens/tickets-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/tickets/ticket-filters.component.ts`, `shared/paginator.component.ts`, `features/tickets/ticket-list.component.ts`
 - Detalle: `valueChanges` + `debounceTime(300)` + `distinctUntilChanged` + `switchMap`. Los filtros viven en query params (se pueden compartir y sobreviven al F5).
 - Tests: escribir rápido dispara una sola request; quitar un chip actualiza la URL.
@@ -225,6 +233,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T6.2 Formulario de alta y edición
 - Objetivo: `design/ticket-form.html` en Reactive Forms, uno solo para alta y edición.
+- Referencia visual: `design/screens/ticket-form-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/tickets/ticket-form.component.ts|html|scss`
 - Detalle: mismos límites que el back (título 8–120, descripción 20–4000). "Asignado a" solo para Técnico/Admin. Edición con `patchValue`. Conflicto 409 muestra aviso y recarga.
 - Tests: no envía inválido; edición precarga; Cliente no ve "Asignado a".
@@ -232,6 +241,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T6.3 Acciones en el detalle
 - Objetivo: cambiar estado y asignado, comentar, borrar con confirmación y toast de éxito.
+- Referencia visual: `design/screens/ticket-detail-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/tickets/ticket-detail.component.ts`, `shared/confirm-dialog.component.ts`, `shared/toast.service.ts`
 - Detalle: el select de estado solo ofrece transiciones válidas para el rol. Borrar solo Admin, con `<dialog>`.
 - Tests: transición inválida no aparece; comentar agrega a la actividad; cancelar el diálogo no borra.
@@ -250,6 +260,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T7.2 Tablero
 - Objetivo: `design/dashboard.html` con datos de `/dashboard/summary`.
+- Referencia visual: `design/screens/dashboard-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/admin/dashboard.component.ts|html|scss`
 - Detalle: cada tope de la regla navega al listado filtrado por ese estado.
 - Tests: renderiza los 5 conteos; clic en un estado navega con el filtro.
@@ -257,6 +268,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T7.3 ABM de usuarios
 - Objetivo: `design/usuarios.html`: tabla paginada y panel lateral de alta/edición.
+- Referencia visual: `design/screens/usuarios-{1920,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los tres anchos.
 - Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/users.service.ts`
 - Tests: email duplicado muestra error del campo; no se ofrece desactivar al propio admin.
 - Estado: pendiente

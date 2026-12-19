@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nuevo ticket · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
 </head>
-<body data-role="tecnico" data-page="nuevo">
+<body class="subte" data-role="tecnico" data-page="nuevo">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <main class="main" id="contenido" data-shell>
-  <div class="page" style="max-width:840px">
+  <div class="page" style="max-width:1100px">
     <header class="page-head">
       <div>
         <nav class="crumbs" aria-label="Migas"><a href="tickets.html">Tickets</a><span data-icon="right" class="icon-sm"></span><span>Nuevo</span></nav>
@@ -23,10 +23,16 @@
           <input id="t" class="input" aria-invalid="true" aria-describedby="t-err" placeholder="Ej.: No se puede confirmar la factura A">
           <span class="error" id="t-err"><span data-icon="alert" class="icon-sm"></span>Escribí un título de al menos 8 caracteres.</span>
         </div>
-        <div class="field">
-          <label for="s">Sistema afectado</label>
-          <select id="s" class="select"><option value="" disabled>Elegí un sistema</option><option selected>FACT · Facturación</option><option>RRHH · Legajos</option><option>STK · Stock y depósitos</option><option>PORT · Portal de clientes</option><option>TES · Tesorería</option></select>
-        </div>
+        <fieldset class="field full" style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:6px">Sistema afectado</legend>
+          <div class="line-pick">
+            <label style="--l:var(--ln-fact);--l-ink:#111"><input type="radio" name="sys" checked><span class="lp">FACT</span>Facturación</label>
+            <label style="--l:var(--ln-rrhh)"><input type="radio" name="sys"><span class="lp">RRHH</span>Legajos</label>
+            <label style="--l:var(--ln-stk)"><input type="radio" name="sys"><span class="lp">STK</span>Stock y depósitos</label>
+            <label style="--l:var(--ln-port)"><input type="radio" name="sys"><span class="lp">PORT</span>Portal de clientes</label>
+            <label style="--l:var(--ln-tes)"><input type="radio" name="sys"><span class="lp">TES</span>Tesorería</label>
+          </div>
+        </fieldset>
         <div class="field">
           <label for="a">Asignado a</label>
           <select id="a" class="select"><option selected>Sin asignar</option><option>Lucía Ferreyra</option><option>Tomás Rinaldi</option><option>Sofía Benítez</option></select>

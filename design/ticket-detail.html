@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>#1287 · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
 </head>
-<body data-role="tecnico" data-page="tickets">
+<body class="subte" data-role="tecnico" data-page="tickets">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <main class="main" id="contenido" data-shell>
   <div class="page">
     <nav class="crumbs" aria-label="Migas"><a href="tickets.html">Tickets</a><span data-icon="right" class="icon-sm"></span><span class="mono">#1287</span></nav>
-    <div class="detail">
+    <div class="detail" data-sys="FACT">
       <article class="panel">
         <header class="detail-head">
           <div class="meta">
@@ -19,11 +19,15 @@
             <span data-prio="critica"></span>
           </div>
           <h1>La factura electrónica rechaza CUIT con guiones</h1>
+          <div class="quick">
+            <label><span class="sr-only">Estado</span><select class="select"><option>Abierto</option><option selected>En progreso</option><option>En espera</option><option>Resuelto</option><option>Cerrado</option></select></label>
+            <label><span class="sr-only">Asignado a</span><select class="select"><option>Sin asignar</option><option selected>Lucía Ferreyra</option><option>Tomás Rinaldi</option><option>Sofía Benítez</option></select></label>
+          </div>
           <p class="meta"><span>Abierto por <strong style="color:var(--c-ink)">Pablo Giménez</strong> (Distribuidora Paraná Sur) el <time class="num" datetime="2026-12-18T09:41">18/12/2026 09:41</time></span></p>
         </header>
 
         <!-- Firma: la regla de tabulador. Cada tope es un estado; el carro marca el actual. -->
-        <div class="ruler" data-s="progreso" role="img" aria-label="Estado: En progreso, paso 2 de 5">
+        <div class="ruler" data-s="progreso" style="--done:1" role="img" aria-label="Estado: En progreso, paso 2 de 5">
           <div class="ruler-track">
             <span class="ruler-ticks" aria-hidden="true"></span>
             <div class="stop done"><span class="peg"></span><span class="name">Abierto</span><span class="when">18/12 09:41</span></div>
