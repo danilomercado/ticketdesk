@@ -1,0 +1,281 @@
+# Plan de TicketDesk
+
+Fases chicas, cada tarea se revisa en minutos. Las decisiones están en `docs/arquitectura.md` y `DESIGN.md`; el ejecutor no las improvisa. Al lado de cada fase, la etapa de `docs/consigna.md` que cubre: antes de pasar de fase, Danilo tiene que poder explicar en voz alta los conceptos de esa etapa.
+
+Estados: `pendiente` · `en curso` · `hecha`.
+
+---
+
+## Fase 0: Diseño ✅
+
+### T0.1 Prototipo y sistema visual
+- Objetivo: pantallas de login, listado, detalle, formulario, tablero, usuarios y estados, con tokens y reglas.
+- Archivos: `design/*`, `DESIGN.md`, `PRODUCT.md`
+- Estado: hecha
+
+---
+
+## Fase 1: Base y calidad
+
+### T1.1 Proyecto API con calidad desde el día uno
+- Objetivo: `api/TicketDesk.Api` (webapi con controllers, .NET 10) y `api/TicketDesk.Api.Tests` (xUnit) compilando, con `Nullable` y `TreatWarningsAsErrors` activos.
+- Archivos: `api/TicketDesk.sln`, `api/Directory.Build.props`, `api/.editorconfig` (+ proyectos generados)
+- Detalle: borrar el WeatherForecast de plantilla. Analizadores .NET en nivel `recommended`.
+- Criterios de aceptación: `dotnet build`, `dotnet test` y `dotnet format --verify-no-changes` en verde.
+- Tests: un test de humo que levanta `WebApplicationFactory` y pide `/health` → 200.
+- Estado: pendiente
+
+### T1.2 Proyecto web con lint y estilos base
+- Objetivo: `web/` creado con `ng new ticketdesk-web --style=scss --ssr=false` (Angular 22), angular-eslint, Prettier y las fuentes.
+- Archivos: `web/angular.json`, `web/eslint.config.js`, `web/.prettierrc` (+ generados)
+- Detalle: `strict: true`, componentes `OnPush` por defecto en el schematic. Instalar `@fontsource/archivo`, `@fontsource/jetbrains-mono`, `lucide-angular`.
+- Criterios de aceptación: `npm run lint`, `npm test` y `npm run build` en verde.
+- Tests: el spec por defecto de `App` adaptado.
+- Estado: pendiente
+
+### T1.3 Base de datos local y CI
+- Objetivo: SQL Server en Docker y GitHub Actions corriendo todo en cada push.
+- Archivos: `docker-compose.yml`, `.github/workflows/ci.yml`, `.gitignore`
+- Detalle: dos jobs (`api`: format, build, test; `web`: lint, test, build). La contraseña de SA sale de `.env` (no se commitea; dejar `.env.example`).
+- Seguridad: nada de secretos en el YAML; en CI la base la levanta Testcontainers.
+- Criterios de aceptación: el workflow pasa en verde en GitHub.
+- Estado: pendiente
+
+---
+
+## Fase 2: API (etapa 0)
+
+### T2.1 Entidades, DbContext y seed
+- Objetivo: modelo completo de `docs/arquitectura.md §3` con migración `Inicial` y seed.
+- Archivos: `Entities/*.cs`, `Data/AppDbContext.cs`, `Data/Seed.cs` (configuraciones en `Data/Configurations/` cuentan como un archivo por entidad, ok)
+- Detalle: enums guardados como string. Unique en `User.Email` y `AffectedSystem.Code`. `RowVersion` en Ticket. Seed: 5 sistemas (FACT, RRHH, STK, PORT, TES) y 3 usuarios de demo (uno por rol) solo en Development, con contraseña desde user-secrets.
+- Criterios de aceptación: `dotnet ef database update` crea la base; el seed corre una sola vez.
+- Tests: email duplicado falla por restricción; ticket sin sistema falla por FK.
+- Estado: pendiente
+
+### T2.2 Login con JWT
+- Objetivo: `POST /api/auth/login` y `GET /api/auth/me`.
+- Archivos: `Controllers/AuthController.cs`, `Services/AuthService.cs`, `Services/TokenService.cs`
+- Detalle: `PasswordHasher<User>`, JWT de 15 min con claims `sub`, `name`, `role`. Rate limiter fijo 5/min por IP en login. Usuario inactivo no entra. Mismo mensaje para email o clave incorrectos.
+- Seguridad: clave JWT desde configuración (user-secrets), mínimo 32 bytes; falla al arrancar si falta.
+- Criterios de aceptación: login correcto devuelve token; `/me` con token responde el usuario.
+- Tests: login ok; clave incorrecta → 401; usuario inactivo → 401; 6.º intento en un minuto → 429; `/me` sin token → 401.
+- Estado: pendiente
+
+### T2.3 Refresh token en cookie y logout
+- Objetivo: `POST /api/auth/refresh` y `POST /api/auth/logout`.
+- Archivos: `Controllers/AuthController.cs`, `Services/AuthService.cs`, `Entities/RefreshToken.cs`
+- Detalle: token opaco aleatorio de 32 bytes, se guarda hasheado (SHA-256), 7 días, rotación en cada uso; reusar uno ya rotado revoca toda la cadena. Cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`.
+- Criterios de aceptación: con la cookie se obtiene un access token nuevo; tras logout, refresh → 401.
+- Tests: refresh ok; refresh vencido → 401; refresh reusado → 401 y cadena revocada; logout revoca.
+- Estado: pendiente
+
+### T2.4 Listado de tickets paginado
+- Objetivo: `GET /api/tickets` con filtros, orden y paginación en servidor.
+- Archivos: `Controllers/TicketsController.cs`, `Services/TicketService.cs`, `Dtos/TicketDtos.cs`
+- Detalle: filtros `status` (uno o varios), `priority`, `systemId`, `q` (título, id o empresa), `view` (`mine`, `unassigned`, `all`). `pageSize` 1–50 (default 10). Respuesta `{ items, page, pageSize, total }`. Proyección a DTO con `Select`, sin N+1.
+- Seguridad: si el rol es Cliente se filtra por `CreatedById` en el servicio, ignore lo que pida.
+- Tests: Cliente solo recibe los suyos; filtros combinados; `pageSize=500` → 400; `q` con comillas no rompe.
+- Estado: pendiente
+
+### T2.5 Detalle, alta y edición de ticket
+- Objetivo: `GET /api/tickets/{id}`, `POST`, `PUT`.
+- Archivos: `Controllers/TicketsController.cs`, `Services/TicketService.cs`, `Dtos/TicketDtos.cs`
+- Detalle: alta siempre en Abierto; registra el primer `TicketStatusChange`. Detalle incluye historial de estados. Edición con `RowVersion` (conflicto → 409).
+- Seguridad: Cliente ajeno → 404. Cliente no puede asignar ni editar si el ticket no está Abierto (403).
+- Tests: alta válida; título corto → 400; sistema inexistente → 400; Cliente lee ajeno → 404; Cliente edita en progreso → 403; edición con RowVersion vieja → 409.
+- Estado: pendiente
+
+### T2.6 Estado, asignación y baja
+- Objetivo: `PATCH /status`, `PATCH /assignee`, `DELETE`.
+- Archivos: `Controllers/TicketsController.cs`, `Services/TicketService.cs`
+- Detalle: tabla de transiciones válidas en el servicio (ej. Cerrado no vuelve a En progreso). Cliente solo Resuelto→Cerrado o Resuelto→Abierto. Asignado debe ser Técnico/Admin activo. Cada cambio de estado crea `TicketStatusChange`.
+- Tests: transición válida; inválida → 400; Cliente intenta En progreso → 403; asignar a un Cliente → 400; Técnico borra → 403; Admin borra → 204.
+- Estado: pendiente
+
+### T2.7 Comentarios
+- Objetivo: `GET/POST /api/tickets/{id}/comments`.
+- Archivos: `Controllers/CommentsController.cs`, `Services/TicketService.cs`, `Dtos/CommentDtos.cs`
+- Detalle: autor y fecha los pone el servidor. Body 1–2000. Orden cronológico.
+- Tests: comentar ok; vacío → 400; Cliente en ticket ajeno → 404.
+- Estado: pendiente
+
+### T2.8 ABM de usuarios
+- Objetivo: `GET/POST/PUT/DELETE /api/users` y `GET /api/users/assignable`.
+- Archivos: `Controllers/UsersController.cs`, `Services/UserService.cs`, `Dtos/UserDtos.cs`
+- Detalle: DELETE desactiva. Contraseña inicial en el alta (mín. 10). Empresa obligatoria si es Cliente.
+- Seguridad: solo Admin (salvo `assignable`: Técnico y Admin). Admin no puede desactivarse ni bajarse el rol.
+- Tests: Técnico lista usuarios → 403; email duplicado → 409; admin se desactiva → 400; respuesta nunca incluye `PasswordHash`.
+- Estado: pendiente
+
+### T2.9 Sistemas y tablero
+- Objetivo: `GET /api/systems` y `GET /api/dashboard/summary`.
+- Archivos: `Controllers/SystemsController.cs`, `Controllers/DashboardController.cs`, `Services/DashboardService.cs`
+- Detalle: summary = conteo por estado, críticos sin resolver (top 5), activos y críticos por sistema. Agregaciones en SQL (`GroupBy`), no en memoria.
+- Tests: conteos correctos con datos sembrados en el test; Técnico → 403.
+- Estado: pendiente
+
+### T2.10 Endurecer la API
+- Objetivo: headers de seguridad, ProblemDetails global, CORS de producción, `/health`.
+- Archivos: `Program.cs`, `Auth/SecurityHeadersMiddleware.cs`
+- Detalle: CSP, HSTS (fuera de Development), `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Excepciones no manejadas → 500 sin detalle fuera de Development. CORS solo con el origen configurado.
+- Tests: headers presentes; excepción forzada no filtra stack trace en Production.
+- Estado: pendiente
+
+---
+
+## Fase 3: Esqueleto y componentes (etapa 1)
+
+### T3.1 Estilos globales desde el diseño
+- Objetivo: tokens y estilos base del prototipo en el proyecto Angular.
+- Archivos: `web/src/styles/_tokens.scss`, `web/src/styles/_base.scss`, `web/src/styles.scss`
+- Detalle: copiar `design/tokens.css` y la parte base, botones y formularios de `design/app.css`. Lo específico de cada pantalla va en el SCSS de su componente.
+- Criterios de aceptación: una página de prueba con botones e inputs se ve igual que `design/estados.html`.
+- Estado: pendiente
+
+### T3.2 Layout con riel por rol
+- Objetivo: `ShellComponent` con riel (desktop) y barra superior + pestañas (mobile), y `<router-outlet>`.
+- Archivos: `core/layout/shell.component.ts|html|scss`
+- Detalle: los links salen de una lista por rol (como `design/shell.js`). Por ahora el usuario es un mock.
+- Criterios de aceptación: igual a `design/tickets.html` en 1440 y 390 px.
+- Tests: con rol Admin muestra Tablero y Usuarios; con Cliente no.
+- Estado: pendiente
+
+### T3.3 Piezas compartidas del ticket
+- Objetivo: `StatusRulerComponent` (chica y grande), `PriorityComponent`, `SystemCodeComponent` y `ticket-meta.ts`.
+- Archivos: `shared/ticket-meta.ts`, `shared/status-ruler.component.ts`, `shared/priority.component.ts`
+- Detalle: reciben datos con `input()`. Siempre renderizan el texto del estado/prioridad. `SystemCode` puede ir inline en el mismo archivo de priority si queda chico.
+- Tests: la regla marca `now` en el índice correcto; cada prioridad pinta N barras.
+- Estado: pendiente
+
+### T3.4 Listado con datos de prueba y fila hija
+- Objetivo: `TicketListComponent` con datos escritos a mano y `TicketRowComponent` hijo.
+- Archivos: `features/tickets/ticket-list.component.*`, `features/tickets/ticket-row.component.ts`
+- Detalle: la fila recibe el ticket con `input()` y emite `selected` con `output()` (concepto "sí o sí" de la etapa 1). `@for` con `track ticket.id`.
+- Tests: renderiza N filas; clic en la fila emite el id.
+- Estado: pendiente
+
+---
+
+## Fase 4: Servicios, HTTP y login (etapas 2 y 5)
+
+### T4.1 AuthService y proxy
+- Objetivo: `provideHttpClient`, `proxy.conf.json` y `AuthService` con signals (`user`, `isLoggedIn`, `role`).
+- Archivos: `app.config.ts`, `proxy.conf.json`, `core/auth/auth.service.ts`
+- Detalle: token en memoria. Al arrancar la app intenta `refresh` para recuperar la sesión (`provideAppInitializer`).
+- Seguridad: nunca escribir el token en `localStorage`/`sessionStorage`.
+- Tests: login guarda usuario; logout limpia; refresh fallido deja sesión vacía.
+- Estado: pendiente
+
+### T4.2 Interceptors
+- Objetivo: `authInterceptor` (header Authorization y reintento con refresh ante 401) y `errorInterceptor` (ProblemDetails a mensaje).
+- Archivos: `core/interceptors/auth.interceptor.ts`, `core/interceptors/error.interceptor.ts`
+- Detalle: un solo refresh en vuelo aunque fallen varias requests a la vez. Si el refresh falla, logout y al login.
+- Tests: agrega el header; ante 401 refresca y reintenta una vez; si vuelve a fallar navega a `/login`.
+- Estado: pendiente
+
+### T4.3 Pantalla de login
+- Objetivo: login como `design/login.html` con Reactive Forms.
+- Archivos: `features/auth/login.component.ts|html|scss`
+- Detalle: errores solo con `touched`. Botón con estado cargando. Botones de demo solo si `environment.demo` es true.
+- Tests: email inválido no envía; credenciales malas muestran la alerta; ok navega según rol.
+- Estado: pendiente
+
+### T4.4 Listado con datos reales
+- Objetivo: `TicketsService` y el listado contra la API, con carga, vacío y error.
+- Archivos: `features/tickets/tickets.service.ts`, `features/tickets/ticket-list.component.*`
+- Detalle: estados de `design/estados.html` (esqueleto, vacío, error con reintentar).
+- Tests: muestra esqueleto mientras carga; vacío; error con botón que reintenta.
+- Estado: pendiente
+
+---
+
+## Fase 5: Routing y guards (etapas 3 y 5)
+
+### T5.1 Rutas
+- Objetivo: `/login`, `/tickets`, `/tickets/nuevo`, `/tickets/:id`, `/tickets/:id/editar`, `/admin/tablero`, `/admin/usuarios` y 404.
+- Archivos: `app.routes.ts`, `features/not-found.component.ts`
+- Detalle: `loadComponent` en todas menos login; `withComponentInputBinding()` para recibir `id` como input. Comodín `**` al final.
+- Tests: ruta inexistente muestra 404.
+- Estado: pendiente
+
+### T5.2 Guards
+- Objetivo: `authGuard` y `roleGuard`, y redirección inicial por rol (Admin → tablero, resto → tickets).
+- Archivos: `core/guards/auth.guard.ts`, `core/guards/role.guard.ts`
+- Tests: sin sesión → `/login?returnUrl=`; Técnico a `/admin/usuarios` → `/tickets`.
+- Estado: pendiente
+
+### T5.3 Detalle del ticket (lectura)
+- Objetivo: detalle como `design/ticket-detail.html`: cabecera, regla grande, descripción, actividad.
+- Archivos: `features/tickets/ticket-detail.component.ts|html|scss`
+- Detalle: la actividad mezcla comentarios y cambios de estado ordenados por fecha.
+- Tests: 404 de la API muestra estado "no encontrado".
+- Estado: pendiente
+
+---
+
+## Fase 6: Formularios y filtros (etapa 4)
+
+### T6.1 Filtros, chips y paginador
+- Objetivo: búsqueda mientras se escribe y filtros sincronizados con la URL.
+- Archivos: `features/tickets/ticket-filters.component.ts`, `shared/paginator.component.ts`, `features/tickets/ticket-list.component.ts`
+- Detalle: `valueChanges` + `debounceTime(300)` + `distinctUntilChanged` + `switchMap`. Los filtros viven en query params (se pueden compartir y sobreviven al F5).
+- Tests: escribir rápido dispara una sola request; quitar un chip actualiza la URL.
+- Estado: pendiente
+
+### T6.2 Formulario de alta y edición
+- Objetivo: `design/ticket-form.html` en Reactive Forms, uno solo para alta y edición.
+- Archivos: `features/tickets/ticket-form.component.ts|html|scss`
+- Detalle: mismos límites que el back (título 8–120, descripción 20–4000). "Asignado a" solo para Técnico/Admin. Edición con `patchValue`. Conflicto 409 muestra aviso y recarga.
+- Tests: no envía inválido; edición precarga; Cliente no ve "Asignado a".
+- Estado: pendiente
+
+### T6.3 Acciones en el detalle
+- Objetivo: cambiar estado y asignado, comentar, borrar con confirmación y toast de éxito.
+- Archivos: `features/tickets/ticket-detail.component.ts`, `shared/confirm-dialog.component.ts`, `shared/toast.service.ts`
+- Detalle: el select de estado solo ofrece transiciones válidas para el rol. Borrar solo Admin, con `<dialog>`.
+- Tests: transición inválida no aparece; comentar agrega a la actividad; cancelar el diálogo no borra.
+- Estado: pendiente
+
+---
+
+## Fase 7: Signals y admin (etapa 6)
+
+### T7.1 Estado de la lista en signals
+- Objetivo: filtros, página y carga como `signal`/`computed`; resultados con `toSignal`.
+- Archivos: `features/tickets/ticket-list.component.ts`, `features/tickets/tickets.service.ts`
+- Detalle: nada de `effect` para copiar valores; `computed` para derivados (ej. "Mostrando 1–10 de 42").
+- Tests: cambiar de página actualiza el rango mostrado.
+- Estado: pendiente
+
+### T7.2 Tablero
+- Objetivo: `design/dashboard.html` con datos de `/dashboard/summary`.
+- Archivos: `features/admin/dashboard.component.ts|html|scss`
+- Detalle: cada tope de la regla navega al listado filtrado por ese estado.
+- Tests: renderiza los 5 conteos; clic en un estado navega con el filtro.
+- Estado: pendiente
+
+### T7.3 ABM de usuarios
+- Objetivo: `design/usuarios.html`: tabla paginada y panel lateral de alta/edición.
+- Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/users.service.ts`
+- Tests: email duplicado muestra error del campo; no se ofrece desactivar al propio admin.
+- Estado: pendiente
+
+---
+
+## Fase 8: Cierre (etapa 7)
+
+### T8.1 Revisión de seguridad y accesibilidad
+- Objetivo: pasar la skill `seguridad-fullstack` y un chequeo AA (teclado, foco, contraste) de todas las pantallas.
+- Detalle: corregir lo que salga en tareas nuevas, no acá.
+- Estado: pendiente
+
+### T8.2 README final y guion de 5 minutos
+- Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.
+- Archivos: `README.md`, `docs/guion-entrevista.md`
+- Estado: pendiente
+
+### T8.3 Deploy (opcional)
+- Objetivo: front en Cloudflare Pages, API y base en Azure, con el checklist de `docs/arquitectura.md §6`.
+- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta.
+- Estado: pendiente

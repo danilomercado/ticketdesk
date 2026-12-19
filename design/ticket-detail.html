@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#1287 · TicketDesk</title>
+<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+</head>
+<body data-role="tecnico" data-page="tickets">
+<main class="main" data-shell>
+  <div class="page">
+    <nav class="crumbs" aria-label="Migas"><a href="tickets.html">Tickets</a><span data-icon="right" class="icon-sm"></span><span class="mono">#1287</span></nav>
+    <div class="detail">
+      <article class="panel">
+        <header class="detail-head">
+          <div class="meta">
+            <span class="mono">#1287</span>
+            <span class="system"><span class="system-code">FACT</span>Facturación</span>
+            <span data-prio="critica"></span>
+          </div>
+          <h1>La factura electrónica rechaza CUIT con guiones</h1>
+          <p class="meta"><span>Abierto por <strong style="color:var(--c-ink)">Pablo Giménez</strong> (Distribuidora Paraná Sur) el <time class="mono" datetime="2026-12-18T09:41">18/12/2026 09:41</time></span></p>
+        </header>
+
+        <!-- Firma: la regla de tabulador. Cada tope es un estado; el carro marca el actual. -->
+        <div class="ruler" data-s="progreso" role="img" aria-label="Estado: En progreso, paso 2 de 5">
+          <div class="ruler-track">
+            <span class="ruler-ticks" aria-hidden="true"></span>
+            <div class="stop done"><span class="peg"></span><span class="name">Abierto</span><span class="when">18/12 09:41</span></div>
+            <div class="stop now"><span class="peg"></span><span class="name">En progreso</span><span class="when">18/12 10:05</span></div>
+            <div class="stop"><span class="peg"></span><span class="name">En espera</span></div>
+            <div class="stop"><span class="peg"></span><span class="name">Resuelto</span></div>
+            <div class="stop"><span class="peg"></span><span class="name">Cerrado</span></div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Descripción</h2>
+        <div class="prose">
+          <p>Desde esta mañana, al emitir una factura A a clientes cargados con el CUIT en formato <span class="mono">30-71234567-9</span>, el sistema muestra “CUIT inválido” y no deja confirmar. Si borramos los guiones a mano funciona.</p>
+          <ol><li>Ventas → Nueva factura → tipo A.</li><li>Elegir cliente “Agro Insumos Delta”.</li><li>Confirmar: aparece el error.</li></ol>
+          <p>Nos frena la facturación de fin de mes.</p>
+        </div>
+
+        <h2 class="section-title"><span data-icon="message" class="icon-sm"></span>Actividad <span class="mono" style="color:var(--c-ink-3)">3</span></h2>
+        <ol class="thread">
+          <li class="comment">
+            <span class="avatar">TR</span>
+            <div><header><strong>Tomás Rinaldi</strong><span class="role">Técnico</span><time datetime="2026-12-18T09:58">18/12 09:58</time></header>
+            <p>Lo reproduzco. La validación nueva del CUIT se aplica antes de normalizar el texto. Se lo paso a Lucía que tocó ese módulo.</p></div>
+          </li>
+          <li class="comment event" style="--st:var(--st-progreso)">
+            <span class="dot"><i></i></span>
+            <span><strong style="color:var(--c-ink)">Lucía Ferreyra</strong> cambió el estado a <strong style="color:var(--st-progreso)">En progreso</strong> y se asignó el ticket · <time class="mono">10:05</time></span>
+          </li>
+          <li class="comment">
+            <span class="avatar">LF</span>
+            <div><header><strong>Lucía Ferreyra</strong><span class="role">Técnica</span><time datetime="2026-12-18T10:31">18/12 10:31</time></header>
+            <p>Encontrado: el validador corre sobre el valor crudo. Pruebo el arreglo en staging y les aviso antes del mediodía.</p></div>
+          </li>
+        </ol>
+        <form class="composer" onsubmit="return false">
+          <div class="field">
+            <label for="c">Agregar comentario</label>
+            <textarea id="c" class="textarea" rows="3" placeholder="Escribí una actualización para el cliente o el equipo"></textarea>
+          </div>
+          <div class="row"><span>Lo ven el cliente y los técnicos del ticket.</span><button class="btn btn-primary">Comentar</button></div>
+        </form>
+      </article>
+
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head"><h2>Detalles</h2><a class="btn btn-sm" href="ticket-form.html"><span data-icon="pencil" class="icon-sm"></span>Editar</a></div>
+          <div class="props">
+            <div class="field"><label for="st">Estado</label>
+              <select id="st" class="select"><option>Abierto</option><option selected>En progreso</option><option>En espera</option><option>Resuelto</option><option>Cerrado</option></select></div>
+            <div class="field"><label for="as">Asignado a</label>
+              <select id="as" class="select"><option>Sin asignar</option><option selected>Lucía Ferreyra</option><option>Tomás Rinaldi</option><option>Sofía Benítez</option></select></div>
+            <dl>
+              <dt>Prioridad</dt><dd><span data-prio="critica"></span></dd>
+              <dt>Sistema</dt><dd><span class="system"><span class="system-code">FACT</span>Facturación</span></dd>
+              <dt>Cliente</dt><dd>Distribuidora Paraná Sur</dd>
+              <dt>Creado</dt><dd class="mono">18/12/2026 09:41</dd>
+              <dt>Actualizado</dt><dd class="mono">18/12/2026 10:31</dd>
+            </dl>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estados · TicketDesk</title>
+<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+</head>
+<body data-role="cliente" data-page="tickets">
+<main class="main" data-shell>
+  <div class="page">
+    <header class="page-head"><div><h1>Estados de la interfaz</h1><p>Carga, vacío, sin resultados, error, confirmación y aviso. Cada pantalla de datos usa estos mismos.</p></div></header>
+
+    <section class="panel" aria-label="Cargando">
+      <div class="panel-head"><h2>Cargando el listado</h2><span class="hint" style="font-size:var(--fs-xs);color:var(--c-ink-3)">Esqueleto con la forma de la tabla, sin spinner en el medio</span></div>
+      <div class="table-wrap"><table class="table" aria-busy="true"><tbody>
+        <tr><td style="width:72px"><span class="skel" style="width:40px"></span></td><td><span class="skel" style="width:70%"></span><span class="skel" style="width:30%;margin-top:6px;height:9px"></span></td><td><span class="skel" style="width:90px"></span></td><td><span class="skel" style="width:80px"></span></td></tr>
+        <tr><td><span class="skel" style="width:40px"></span></td><td><span class="skel" style="width:55%"></span><span class="skel" style="width:25%;margin-top:6px;height:9px"></span></td><td><span class="skel" style="width:90px"></span></td><td><span class="skel" style="width:80px"></span></td></tr>
+        <tr><td><span class="skel" style="width:40px"></span></td><td><span class="skel" style="width:62%"></span><span class="skel" style="width:35%;margin-top:6px;height:9px"></span></td><td><span class="skel" style="width:90px"></span></td><td><span class="skel" style="width:80px"></span></td></tr>
+      </tbody></table></div>
+    </section>
+
+    <div class="grid-2" style="grid-template-columns:1fr 1fr">
+      <section class="panel" aria-label="Sin tickets todavía">
+        <div class="empty">
+          <span data-icon="inbox"></span>
+          <h3>Todavía no cargaste tickets</h3>
+          <p>Cuando algo falle en uno de tus sistemas, cargalo acá y seguí su estado sin tener que llamar.</p>
+          <a class="btn btn-primary" href="ticket-form.html"><span data-icon="plus"></span>Cargar el primero</a>
+        </div>
+      </section>
+      <section class="panel" aria-label="Sin resultados">
+        <div class="empty">
+          <span data-icon="searchx"></span>
+          <h3>Ningún ticket coincide</h3>
+          <p>No hay tickets <strong>críticos</strong> en <strong>Tesorería</strong> con el texto “clave”. Probá sacar un filtro.</p>
+          <button class="btn">Limpiar filtros</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel panel-body" aria-label="Errores" style="display:grid;gap:var(--sp-4)">
+      <div class="alert" role="alert"><span data-icon="alert"></span><div><strong>No pudimos cargar los tickets</strong>El servidor no respondió. Revisá tu conexión y volvé a intentar.</div><button class="btn btn-sm" style="margin-left:auto">Reintentar</button></div>
+      <div class="alert" role="alert"><span data-icon="lock"></span><div><strong>Email o contraseña incorrectos</strong>Te quedan 3 intentos antes de que bloqueemos el ingreso por 15 minutos.</div></div>
+      <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary"><span class="spinner" aria-hidden="true"></span>Guardando…</button>
+        <button class="btn" disabled>Deshabilitado</button>
+        <button class="btn btn-danger">Dar de baja</button>
+        <button class="btn btn-ghost">Cancelar</button>
+      </div>
+    </section>
+
+    <dialog class="confirm" open style="position:static;margin:0">
+      <div class="body">
+        <h2>¿Eliminar el ticket #1270?</h2>
+        <p>Se borran también sus 2 comentarios. No se puede deshacer.</p>
+      </div>
+      <div class="actions"><button class="btn">Cancelar</button><button class="btn btn-danger-solid btn">Eliminar ticket</button></div>
+    </dialog>
+  </div>
+</main>
+<div class="toast" role="status"><span data-icon="check"></span>Ticket #1291 creado</div>
+</body>
+</html>

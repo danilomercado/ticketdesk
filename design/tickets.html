@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickets · TicketDesk</title>
+<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+</head>
+<body data-role="tecnico" data-page="tickets">
+<main class="main" data-shell>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1>Tickets</h1>
+        <p>42 abiertos en 5 sistemas · 3 críticos</p>
+      </div>
+      <a class="btn btn-primary" href="ticket-form.html"><span data-icon="plus"></span>Nuevo ticket</a>
+    </header>
+
+    <section class="panel" aria-label="Listado de tickets">
+      <div class="segmented" role="tablist" aria-label="Vista">
+        <button role="tab" aria-selected="true">Asignados a mí <span class="mono">14</span></button>
+        <button role="tab" aria-selected="false">Sin asignar <span class="mono">9</span></button>
+        <button role="tab" aria-selected="false">Todos <span class="mono">118</span></button>
+      </div>
+      <form class="toolbar" role="search" onsubmit="return false">
+        <label class="input-icon">
+          <span class="sr-only">Buscar</span>
+          <span data-icon="search"></span>
+          <input class="input" type="search" placeholder="Buscar por título, número o cliente" value="factura">
+        </label>
+        <label><span class="sr-only">Estado</span>
+          <select class="select"><option>Estado: todos</option><option>Abierto</option><option selected>Activos (sin cerrar)</option><option>En progreso</option><option>En espera</option><option>Resuelto</option><option>Cerrado</option></select>
+        </label>
+        <label><span class="sr-only">Prioridad</span>
+          <select class="select"><option>Prioridad: todas</option><option>Crítica</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+        </label>
+        <label><span class="sr-only">Sistema</span>
+          <select class="select"><option>Sistema: todos</option><option>FACT · Facturación</option><option>RRHH · Legajos</option><option>STK · Stock y depósitos</option><option>PORT · Portal de clientes</option><option>TES · Tesorería</option></select>
+        </label>
+      </form>
+      <div class="chips" aria-live="polite">
+        <span>Filtrando por</span>
+        <span class="chip">Texto: “factura” <button type="button" aria-label="Quitar filtro de texto"><span data-icon="x" class="icon-sm"></span></button></span>
+        <span class="chip">Activos <button type="button" aria-label="Quitar filtro de estado"><span data-icon="x" class="icon-sm"></span></button></span>
+        <button class="btn btn-ghost btn-sm" type="button">Limpiar todo</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th scope="col" style="width:72px"><button>N.º</button></th>
+            <th scope="col">Título</th>
+            <th scope="col">Sistema</th>
+            <th scope="col" aria-sort="descending"><button>Prioridad <span data-icon="sort" class="icon-sm"></span></button></th>
+            <th scope="col">Estado</th>
+            <th scope="col">Asignado a</th>
+            <th scope="col"><button>Actualizado</button></th>
+          </tr></thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
+      <footer class="pager">
+        <span>Mostrando <span class="mono">1–10</span> de <span class="mono">42</span></span>
+        <nav aria-label="Paginación">
+          <button class="page-btn" aria-label="Página anterior" disabled><span data-icon="left" class="icon-sm"></span></button>
+          <button class="page-btn" aria-current="page">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <span aria-hidden="true">…</span>
+          <button class="page-btn">5</button>
+          <button class="page-btn" aria-label="Página siguiente"><span data-icon="right" class="icon-sm"></span></button>
+        </nav>
+      </footer>
+    </section>
+  </div>
+</main>
+</body>
+</html>

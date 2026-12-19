@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuevo ticket · TicketDesk</title>
+<link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
+</head>
+<body data-role="tecnico" data-page="nuevo">
+<main class="main" data-shell>
+  <div class="page" style="max-width:840px">
+    <header class="page-head">
+      <div>
+        <nav class="crumbs" aria-label="Migas"><a href="tickets.html">Tickets</a><span data-icon="right" class="icon-sm"></span><span>Nuevo</span></nav>
+        <h1>Nuevo ticket</h1>
+        <p>Contá qué pasa y en qué sistema. Lo vamos a ver en el listado apenas lo guardes.</p>
+      </div>
+    </header>
+    <form class="panel" novalidate onsubmit="return false">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="t">Título</label>
+          <input id="t" class="input" aria-invalid="true" aria-describedby="t-err" placeholder="Ej.: No se puede confirmar la factura A">
+          <span class="error" id="t-err"><span data-icon="alert" class="icon-sm"></span>Escribí un título de al menos 8 caracteres.</span>
+        </div>
+        <div class="field">
+          <label for="s">Sistema afectado</label>
+          <select id="s" class="select"><option value="" disabled>Elegí un sistema</option><option selected>FACT · Facturación</option><option>RRHH · Legajos</option><option>STK · Stock y depósitos</option><option>PORT · Portal de clientes</option><option>TES · Tesorería</option></select>
+        </div>
+        <div class="field">
+          <label for="a">Asignado a</label>
+          <select id="a" class="select"><option selected>Sin asignar</option><option>Lucía Ferreyra</option><option>Tomás Rinaldi</option><option>Sofía Benítez</option></select>
+          <span class="hint">Solo técnicos y admin ven este campo.</span>
+        </div>
+        <fieldset class="field full" style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:6px">Prioridad</legend>
+          <div class="radio-row">
+            <label class="radio-card"><input type="radio" name="p" value="baja"><span data-prio="baja"></span></label>
+            <label class="radio-card"><input type="radio" name="p" value="media" checked><span data-prio="media"></span></label>
+            <label class="radio-card"><input type="radio" name="p" value="alta"><span data-prio="alta"></span></label>
+            <label class="radio-card"><input type="radio" name="p" value="critica"><span data-prio="critica"></span></label>
+          </div>
+          <span class="hint">Crítica = el sistema no se puede usar o frena la operación.</span>
+        </fieldset>
+        <div class="field full">
+          <label for="d" style="display:flex">Descripción <span class="counter">214 / 4000</span></label>
+          <textarea id="d" class="textarea" rows="6">Al exportar el libro IVA ventas de noviembre, el botón “Excel” descarga un archivo vacío. Con octubre funciona. Probamos en Chrome y Edge.
+
+Pasos: Reportes → Libro IVA → Ventas → noviembre 2026 → Excel.</textarea>
+          <span class="hint">Pasos para reproducirlo, qué esperabas y qué pasó.</span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="btn btn-ghost" href="tickets.html">Cancelar</a>
+        <button class="btn btn-primary" type="submit">Crear ticket</button>
+      </div>
+    </form>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketDesk · Diseño</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .doc { max-width: 1080px; margin: 0 auto; padding: var(--sp-10) var(--sp-6) var(--sp-12); display: grid; gap: var(--sp-10); }
+  .doc-head { display: grid; gap: var(--sp-3); }
+  .doc-head h1 { font-size: 2.25rem; letter-spacing: -0.03em; line-height: 1.1; }
+  .doc-head p { color: var(--c-ink-2); max-width: 68ch; font-size: var(--fs-lg); line-height: var(--lh-prose); }
+  .doc h2 { font-size: var(--fs-xl); margin-bottom: var(--sp-4); }
+  .doc section > p { color: var(--c-ink-2); max-width: 68ch; line-height: var(--lh-prose); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+  .sw { border: 1px solid var(--c-line); border-radius: var(--r-md); overflow: hidden; background: var(--c-surface); font-size: var(--fs-sm); }
+  .sw b { display: block; height: 56px; }
+  .sw span { display: block; padding: var(--sp-2) var(--sp-3); }
+  .sw code { font-family: var(--font-mono); font-size: 11px; color: var(--c-ink-3); }
+  .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-5); }
+  .screen { display: grid; gap: var(--sp-2); text-decoration: none; color: inherit; }
+  .screen img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); transition: border-color var(--dur-ui) ease; }
+  .screen:hover img { border-color: var(--c-primary); }
+  .screen strong { font-size: var(--fs-md); }
+  .screen span { color: var(--c-ink-2); font-size: var(--fs-sm); }
+  .spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+  .spec .panel { padding: var(--sp-5); display: grid; gap: var(--sp-3); align-content: start; }
+  .spec h3 { font-size: var(--fs-lg); }
+  .spec p, .spec li { color: var(--c-ink-2); line-height: var(--lh-prose); }
+  .spec ul { margin: 0; padding-left: 1.1rem; }
+  .row-demo { display: flex; gap: var(--sp-5); flex-wrap: wrap; align-items: center; }
+  @media (max-width: 720px) { .spec { grid-template-columns: 1fr; } .doc { padding: var(--sp-6) var(--sp-4); } }
+</style>
+<script src="shell.js" defer></script>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-head">
+    <div class="brand" style="padding:0"><svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#12312b"/><g fill="#a9cfc3"><rect x="6" y="15" width="1.6" height="5" rx=".8"/><rect x="10" y="15" width="1.6" height="5" rx=".8"/><rect x="14" y="7" width="4" height="13" rx="1"/><rect x="20" y="15" width="1.6" height="5" rx=".8" opacity=".5"/></g></svg><span>TicketDesk</span></div>
+    <h1>Diseño de la interfaz</h1>
+    <p>Un gestor de incidencias para sistemas en mantenimiento, pensado para el técnico que lo tiene abierto todo el día. Minimalista en estructura, con un mundo propio en cuatro cosas: tipografía, paleta, densidad y una firma.</p>
+  </header>
+
+  <section>
+    <h2>Pantallas</h2>
+    <div class="screens">
+      <a class="screen" href="login.html"><img src="screens/login.png" alt="Pantalla de ingreso" loading="lazy"><strong>Ingresar</strong><span>JWT, con accesos de demo por rol</span></a>
+      <a class="screen" href="tickets.html"><img src="screens/tickets.png" alt="Listado de tickets" loading="lazy"><strong>Listado de tickets</strong><span>Vistas, filtros, chips activos, paginación en servidor</span></a>
+      <a class="screen" href="ticket-detail.html"><img src="screens/ticket-detail.png" alt="Detalle de un ticket" loading="lazy"><strong>Detalle del ticket</strong><span>Regla de estado, actividad y comentarios</span></a>
+      <a class="screen" href="ticket-form.html"><img src="screens/ticket-form.png" alt="Formulario de ticket" loading="lazy"><strong>Alta y edición</strong><span>Formulario reactivo con validación visible</span></a>
+      <a class="screen" href="dashboard.html"><img src="screens/dashboard.png" alt="Tablero de admin" loading="lazy"><strong>Tablero (admin)</strong><span>Tickets por estado, críticos, carga por sistema</span></a>
+      <a class="screen" href="usuarios.html"><img src="screens/usuarios.png" alt="ABM de usuarios" loading="lazy"><strong>Usuarios (admin)</strong><span>ABM con panel lateral de edición</span></a>
+      <a class="screen" href="estados.html"><img src="screens/estados.png" alt="Estados de la interfaz" loading="lazy"><strong>Estados</strong><span>Carga, vacío, sin resultados, error, confirmación</span></a>
+    </div>
+  </section>
+
+  <section>
+    <h2>La firma: la regla del tabulador</h2>
+    <p>El mundo visual sale del programa de diseño de Olivetti y de su máquina Lettera 22: verde de carcasa, grotesca limpia, orden de manual técnico. De la máquina tomamos una sola pieza, los topes del tabulador. Los cinco estados del ticket son cinco topes en una regla, y el carro se para en el estado actual. Aparece chica en cada fila del listado, grande en el detalle y como tablero de conteos para el admin. Así el estado se lee por posición y por texto, nunca solo por color.</p>
+    <div class="panel" style="padding:var(--sp-5);margin-top:var(--sp-4)"><div class="row-demo"><span data-status="abierto"></span><span data-status="progreso"></span><span data-status="espera"></span><span data-status="resuelto"></span><span data-status="cerrado"></span></div>
+    <div class="row-demo" style="margin-top:var(--sp-4)"><span data-prio="baja"></span><span data-prio="media"></span><span data-prio="alta"></span><span data-prio="critica"></span></div></div>
+  </section>
+
+  <section>
+    <h2>Paleta</h2>
+    <div class="swatches">
+      <div class="sw"><b style="background:var(--c-rail)"></b><span>Riel · verde Lettera<br><code>#a9cfc3</code></span></div>
+      <div class="sw"><b style="background:var(--c-primary)"></b><span>Primario<br><code>#1d5c50</code></span></div>
+      <div class="sw"><b style="background:var(--c-ground)"></b><span>Fondo de trabajo<br><code>#eef2ef</code></span></div>
+      <div class="sw"><b style="background:var(--c-ink)"></b><span>Tinta<br><code>#15201d</code></span></div>
+      <div class="sw"><b style="background:var(--c-danger)"></b><span>Rojo Valentine<br><code>#c8322b</code></span></div>
+      <div class="sw"><b style="background:var(--st-abierto)"></b><span>Abierto<br><code>#2f5aa8</code></span></div>
+      <div class="sw"><b style="background:var(--st-espera)"></b><span>En espera<br><code>#8a5a00</code></span></div>
+      <div class="sw"><b style="background:var(--st-resuelto)"></b><span>Resuelto<br><code>#2c7a43</code></span></div>
+    </div>
+  </section>
+
+  <section class="spec">
+    <div class="panel"><h3>Tipografía</h3><p><strong style="color:var(--c-ink)">Archivo</strong> para toda la interfaz, en escala fija de 12 a 32 px. <span class="mono" style="color:var(--c-ink)">JetBrains Mono</span> solo para números de ticket, fechas y conteos, con cifras tabulares para que las columnas alineen.</p></div>
+    <div class="panel"><h3>Movimiento</h3><ul><li>Botones: escala 0.97 al presionar, 140 ms.</li><li>Hover y cambios de color: 180 ms.</li><li>Diálogos y avisos: 240 ms de entrada con ease-out.</li><li>Sin animaciones de carga de página. Con <code class="mono">prefers-reduced-motion</code> se apagan.</li></ul></div>
+    <div class="panel"><h3>Densidad</h3><p>Filas de 56 px con título y cliente en dos líneas, cuerpo de 14 px. En mobile la tabla pasa a filas apiladas y la navegación a una barra inferior.</p></div>
+    <div class="panel"><h3>Accesibilidad</h3><p>Contraste AA verificado en todos los pares de texto, foco visible en todo control, estado siempre con texto, tablas con encabezados reales y <code class="mono">aria-sort</code>.</p></div>
+  </section>
+
+  <p style="color:var(--c-ink-3);font-size:var(--fs-sm)">Prototipo estático de diseño. Todos los nombres, empresas y tickets son datos de prueba.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+# Entorno
+.env
+*.local.json
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+# Impeccable runtime
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/

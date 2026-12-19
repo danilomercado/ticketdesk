@@ -1,0 +1,71 @@
+/* TicketDesk — design tokens
+   Mundo: programa de diseño Olivetti (Lettera 22, manuales técnicos).
+   Aporta 4 cosas: tipografía grotesca, paleta del cuerpo de la máquina,
+   densidad de manual y la "regla de tabulador" como firma. */
+:root {
+  /* Paleta base */
+  --c-rail: #a9cfc3;          /* verde Lettera: riel de navegación */
+  --c-rail-ink: #12312b;
+  --c-rail-active: #f4f7f5;
+  --c-ground: #eef2ef;        /* fondo de trabajo, frío y apenas verde */
+  --c-surface: #ffffff;
+  --c-surface-2: #f6f8f6;     /* cabeceras de tabla, paneles secundarios */
+  --c-line: #d7dfdb;
+  --c-line-strong: #b9c6c1;
+  --c-ink: #15201d;
+  --c-ink-2: #45534f;         /* texto secundario (7.6:1 sobre blanco) */
+  --c-ink-3: #5f6d69;         /* placeholder, meta (5.3:1 sobre blanco) */
+  --c-primary: #1d5c50;       /* acción principal, selección */
+  --c-primary-hover: #164a40;
+  --c-primary-soft: #dcebe6;
+  --c-focus: #2b7a6b;
+  --c-danger: #c8322b;        /* rojo Valentine: crítico y destructivo */
+  --c-danger-soft: #fbe4e2;
+
+  /* Estados del ticket (siempre con texto + posición en la regla) */
+  --st-abierto: #2f5aa8;      --st-abierto-soft: #e3eaf7;
+  --st-progreso: #1d5c50;     --st-progreso-soft: #dcebe6;
+  --st-espera: #8a5a00;       --st-espera-soft: #f6ecd6;
+  --st-resuelto: #2c7a43;     --st-resuelto-soft: #e0f0e4;
+  --st-cerrado: #5f6d69;      --st-cerrado-soft: #e7ecea;
+
+  /* Prioridades */
+  --pr-critica: #b02c26;
+  --pr-alta: #a84f10;
+  --pr-media: #765e00;
+  --pr-baja: #5c6965;
+
+  /* Tipografía: una familia para UI + mono solo para IDs, fechas y números */
+  --font-ui: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --fs-xs: 0.75rem;   /* 12 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.875rem;  /* 14 — cuerpo de UI */
+  --fs-lg: 1rem;      /* 16 */
+  --fs-xl: 1.25rem;   /* 20 */
+  --fs-2xl: 1.5rem;   /* 24 — título de pantalla */
+  --fs-3xl: 2rem;     /* 32 — número del tablero */
+  --lh-tight: 1.2;
+  --lh-ui: 1.45;
+  --lh-prose: 1.6;
+
+  /* Espacios (base 4) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+
+  /* Radios y sombras: chicos, de máquina, no de burbuja */
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px;
+  --shadow-1: 0 1px 2px rgb(21 32 29 / 0.06);
+  --shadow-pop: 0 8px 24px -6px rgb(21 32 29 / 0.18), 0 2px 6px rgb(21 32 29 / 0.08);
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-ui: 180ms;
+  --dur-overlay: 240ms;
+
+  /* Layout */
+  --rail-w: 232px;
+  --content-max: 1200px;
+}
