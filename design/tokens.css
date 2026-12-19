@@ -11,7 +11,8 @@
   --c-surface: #ffffff;
   --c-surface-2: #f6f8f6;     /* cabeceras de tabla, paneles secundarios */
   --c-line: #d7dfdb;
-  --c-line-strong: #b9c6c1;
+  --c-line-strong: #b9c6c1;  /* separadores y decoración */
+  --c-control: #7f8d88;      /* borde de inputs y botones: 3.5:1 (WCAG 1.4.11) */
   --c-ink: #15201d;
   --c-ink-2: #45534f;         /* texto secundario (7.6:1 sobre blanco) */
   --c-ink-3: #5f6d69;         /* placeholder, meta (5.3:1 sobre blanco) */

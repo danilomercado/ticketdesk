@@ -8,7 +8,7 @@ Pantalla de trabajo (modo *Operate*): el técnico la tiene abierta todo el día 
 ## Mundo
 El programa de diseño de Olivetti y la máquina Lettera 22. Aporta solo cuatro cosas:
 1. **Paleta**: verde de carcasa en el riel de navegación (`--c-rail #a9cfc3`), primario verde máquina (`--c-primary #1d5c50`), fondo frío apenas verde (`--c-ground #eef2ef`), rojo Valentine para lo crítico y destructivo.
-2. **Tipografía**: Archivo (grotesca) para toda la UI, escala fija 12/13/14/16/20/24/32 px. JetBrains Mono solo para número de ticket, fechas y conteos, con cifras tabulares.
+2. **Tipografía**: Archivo (grotesca) para toda la UI, escala fija 12/13/14/16/20/24/32 px, con cifras tabulares (`.num`) en fechas y conteos. JetBrains Mono (`.mono`) solo para identificadores: número de ticket, código de sistema, CUIT.
 3. **Densidad**: de manual técnico. Filas de ~56 px, cuerpo de 14 px, radios chicos (4/6/10 px), sombras mínimas.
 4. **Firma: la regla del tabulador.** Los 5 estados del ticket son 5 topes; el carro (marca gruesa) se para en el estado actual. Chica en cada fila (`.tab-ruler`), grande en el detalle (`.ruler`), y como tablero de conteos en el panel de admin (`.board-ruler`).
 
@@ -39,7 +39,10 @@ Botón (primario, secundario, ghost, peligro, ícono; tamaños 36/30 px), input,
 - Probar en 375, 768, 1024 y 1440 px.
 
 ## Accesibilidad
-Contraste AA verificado en todos los pares de texto (texto terciario 5.4:1 sobre blanco). Foco visible (`--c-focus`), labels reales, `aria-sort` en columnas ordenables, `aria-live` en los chips de filtros, `role="alert"` en errores.
+Contraste AA verificado en todos los pares de texto (texto terciario 5.4:1 sobre blanco). Bordes de controles con `--c-control #7f8d88` (3.5:1, WCAG 1.4.11); `--c-line-strong` queda solo para separadores. En pantallas táctiles los controles miden al menos 44 px. Enlace "Saltar al contenido" al inicio. Los diálogos se abren con `showModal()` (atrapa el foco y cierra con Escape) y devuelven el foco al botón que los abrió. Las vistas del listado son botones con `aria-pressed`, no tabs. Foco visible (`--c-focus`), labels reales, `aria-sort` en columnas ordenables, `aria-live` en los chips de filtros, `role="alert"` en errores.
+
+## Textos
+Los botones nombran la acción y la acción mantiene su nombre en todo el flujo ("Crear ticket" → aviso "Ticket #1291 creado"). Los errores dicen qué pasó y cómo seguir, sin disculparse. Los diálogos de confirmación nombran las dos salidas ("Eliminar ticket" / "Conservar ticket"). Nada de cadenas con puntos medios ("A · B · C"): se escribe la frase.
 
 ## Qué no hacer
 Degradés, glassmorphism, sombras grandes, tarjetas de métricas con ícono en círculo, emojis como íconos, animaciones de entrada en cada elemento, colores de estado sin texto.

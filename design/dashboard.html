@@ -6,10 +6,11 @@
 <link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
 </head>
 <body data-role="admin" data-page="dashboard">
-<main class="main" data-shell>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="main" id="contenido" data-shell>
   <div class="page">
     <header class="page-head">
-      <div><h1>Tablero</h1><p>118 tickets en total · actualizado a las <span class="mono">10:42</span></p></div>
+      <div><h1>Tablero</h1><p>118 tickets en total, actualizado a las <span class="num">10:42</span></p></div>
       <label><span class="sr-only">Período</span><select class="select" style="width:auto"><option>Últimos 30 días</option><option>Este mes</option><option>Todo</option></select></label>
     </header>
 
@@ -30,11 +31,11 @@
 
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-crit">
-        <div class="panel-head"><h2 id="h-crit">Críticos sin resolver</h2><span class="mono" style="color:var(--c-ink-3)">3</span></div>
+        <div class="panel-head"><h2 id="h-crit">Críticos sin resolver</h2><span class="num" style="color:var(--c-ink-3)">3</span></div>
         <div class="table-wrap"><table class="table"><tbody>
-          <tr><td class="c-id"><span class="t-id mono">#1287</span></td><td class="c-title t-title"><a href="ticket-detail.html">La factura electrónica rechaza CUIT con guiones</a><span class="t-sub">FACT · Lucía Ferreyra</span></td><td class="c-status"><span data-status="progreso"></span></td><td class="c-date"><span class="t-date">12 min</span></td></tr>
-          <tr><td class="c-id"><span class="t-id mono">#1279</span></td><td class="c-title t-title"><a href="ticket-detail.html">El portal no envía el mail de recuperación de clave</a><span class="t-sub">PORT · Tomás Rinaldi</span></td><td class="c-status"><span data-status="abierto"></span></td><td class="c-date"><span class="t-date">ayer</span></td></tr>
-          <tr><td class="c-id"><span class="t-id mono">#1290</span></td><td class="c-title t-title"><a href="ticket-detail.html">Tesorería no levanta después del corte de luz</a><span class="t-sub">TES · Sin asignar</span></td><td class="c-status"><span data-status="abierto"></span></td><td class="c-date"><span class="t-date">3 min</span></td></tr>
+          <tr><td class="c-id"><span class="t-id mono">#1287</span></td><td class="c-title t-title"><a href="ticket-detail.html">La factura electrónica rechaza CUIT con guiones</a><span class="t-sub">Facturación, asignado a Lucía Ferreyra</span></td><td class="c-status"><span data-status="progreso"></span></td><td class="c-date"><span class="t-date">12 min</span></td></tr>
+          <tr><td class="c-id"><span class="t-id mono">#1279</span></td><td class="c-title t-title"><a href="ticket-detail.html">El portal no envía el mail de recuperación de clave</a><span class="t-sub">Portal de clientes, asignado a Tomás Rinaldi</span></td><td class="c-status"><span data-status="abierto"></span></td><td class="c-date"><span class="t-date">ayer</span></td></tr>
+          <tr><td class="c-id"><span class="t-id mono">#1290</span></td><td class="c-title t-title"><a href="ticket-detail.html">Tesorería no levanta después del corte de luz</a><span class="t-sub">Tesorería, sin asignar</span></td><td class="c-status"><span data-status="abierto"></span></td><td class="c-date"><span class="t-date">3 min</span></td></tr>
         </tbody></table></div>
       </section>
       <section class="panel" aria-labelledby="h-sys">

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TicketDesk · Diseño</title>
+<meta name="claude:search" content="Prototipo navegable del diseño de TicketDesk, un gestor de incidencias para sistemas en mantenimiento. Muestra login, listado de tickets con filtros, detalle con comentarios, formulario, tablero de admin y ABM de usuarios. Interfaz clara con riel verde y una regla de tabulador que marca el estado de cada ticket.">
 <link rel="stylesheet" href="app.css">
 <style>
   .doc { max-width: 1080px; margin: 0 auto; padding: var(--sp-10) var(--sp-6) var(--sp-12); display: grid; gap: var(--sp-10); }
@@ -63,7 +64,7 @@
   <section>
     <h2>Paleta</h2>
     <div class="swatches">
-      <div class="sw"><b style="background:var(--c-rail)"></b><span>Riel · verde Lettera<br><code>#a9cfc3</code></span></div>
+      <div class="sw"><b style="background:var(--c-rail)"></b><span>Riel, verde Lettera<br><code>#a9cfc3</code></span></div>
       <div class="sw"><b style="background:var(--c-primary)"></b><span>Primario<br><code>#1d5c50</code></span></div>
       <div class="sw"><b style="background:var(--c-ground)"></b><span>Fondo de trabajo<br><code>#eef2ef</code></span></div>
       <div class="sw"><b style="background:var(--c-ink)"></b><span>Tinta<br><code>#15201d</code></span></div>
@@ -75,7 +76,7 @@
   </section>
 
   <section class="spec">
-    <div class="panel"><h3>Tipografía</h3><p><strong style="color:var(--c-ink)">Archivo</strong> para toda la interfaz, en escala fija de 12 a 32 px. <span class="mono" style="color:var(--c-ink)">JetBrains Mono</span> solo para números de ticket, fechas y conteos, con cifras tabulares para que las columnas alineen.</p></div>
+    <div class="panel"><h3>Tipografía</h3><p><strong style="color:var(--c-ink)">Archivo</strong> para toda la interfaz, en escala fija de 12 a 32 px, con cifras tabulares en fechas y conteos para que las columnas alineen. <span class="mono" style="color:var(--c-ink)">JetBrains Mono</span> solo para identificadores: número de ticket, código de sistema, CUIT.</p></div>
     <div class="panel"><h3>Movimiento</h3><ul><li>Botones: escala 0.97 al presionar, 140 ms.</li><li>Hover y cambios de color: 180 ms.</li><li>Diálogos y avisos: 240 ms de entrada con ease-out.</li><li>Sin animaciones de carga de página. Con <code class="mono">prefers-reduced-motion</code> se apagan.</li></ul></div>
     <div class="panel"><h3>Densidad</h3><p>Filas de 56 px con título y cliente en dos líneas, cuerpo de 14 px. En mobile la tabla pasa a filas apiladas y la navegación a una barra inferior.</p></div>
     <div class="panel"><h3>Accesibilidad</h3><p>Contraste AA verificado en todos los pares de texto, foco visible en todo control, estado siempre con texto, tablas con encabezados reales y <code class="mono">aria-sort</code>.</p></div>

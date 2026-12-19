@@ -6,21 +6,22 @@
 <link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
 </head>
 <body data-role="tecnico" data-page="tickets">
-<main class="main" data-shell>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="main" id="contenido" data-shell>
   <div class="page">
     <header class="page-head">
       <div>
         <h1>Tickets</h1>
-        <p>42 abiertos en 5 sistemas · 3 críticos</p>
+        <p>42 activos en 5 sistemas, 3 de ellos críticos</p>
       </div>
       <a class="btn btn-primary" href="ticket-form.html"><span data-icon="plus"></span>Nuevo ticket</a>
     </header>
 
     <section class="panel" aria-label="Listado de tickets">
-      <div class="segmented" role="tablist" aria-label="Vista">
-        <button role="tab" aria-selected="true">Asignados a mí <span class="mono">14</span></button>
-        <button role="tab" aria-selected="false">Sin asignar <span class="mono">9</span></button>
-        <button role="tab" aria-selected="false">Todos <span class="mono">118</span></button>
+      <div class="segmented" role="group" aria-label="Vista">
+        <button aria-pressed="true">Asignados a mí <span class="num">14</span></button>
+        <button aria-pressed="false">Sin asignar <span class="num">9</span></button>
+        <button aria-pressed="false">Todos <span class="num">118</span></button>
       </div>
       <form class="toolbar" role="search" onsubmit="return false">
         <label class="input-icon">
@@ -59,7 +60,7 @@
         </table>
       </div>
       <footer class="pager">
-        <span>Mostrando <span class="mono">1–10</span> de <span class="mono">42</span></span>
+        <span>Mostrando <span class="num">1–10</span> de <span class="num">42</span></span>
         <nav aria-label="Paginación">
           <button class="page-btn" aria-label="Página anterior" disabled><span data-icon="left" class="icon-sm"></span></button>
           <button class="page-btn" aria-current="page">1</button>

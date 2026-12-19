@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="app.css"><script src="shell.js" defer></script>
 </head>
 <body data-role="cliente" data-page="tickets">
-<main class="main" data-shell>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="main" id="contenido" data-shell>
   <div class="page">
     <header class="page-head"><div><h1>Estados de la interfaz</h1><p>Carga, vacío, sin resultados, error, confirmación y aviso. Cada pantalla de datos usa estos mismos.</p></div></header>
 
@@ -40,11 +41,11 @@
 
     <section class="panel panel-body" aria-label="Errores" style="display:grid;gap:var(--sp-4)">
       <div class="alert" role="alert"><span data-icon="alert"></span><div><strong>No pudimos cargar los tickets</strong>El servidor no respondió. Revisá tu conexión y volvé a intentar.</div><button class="btn btn-sm" style="margin-left:auto">Reintentar</button></div>
-      <div class="alert" role="alert"><span data-icon="lock"></span><div><strong>Email o contraseña incorrectos</strong>Te quedan 3 intentos antes de que bloqueemos el ingreso por 15 minutos.</div></div>
+      <div class="alert" role="alert"><span data-icon="lock"></span><div><strong>Email o contraseña incorrectos</strong>Revisá los datos. Si no recordás la clave, pedile a tu administrador que la restablezca.</div></div>
       <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center">
         <button class="btn btn-primary"><span class="spinner" aria-hidden="true"></span>Guardando…</button>
         <button class="btn" disabled>Deshabilitado</button>
-        <button class="btn btn-danger">Dar de baja</button>
+        <button class="btn btn-danger">Desactivar usuario</button>
         <button class="btn btn-ghost">Cancelar</button>
       </div>
     </section>
@@ -54,7 +55,7 @@
         <h2>¿Eliminar el ticket #1270?</h2>
         <p>Se borran también sus 2 comentarios. No se puede deshacer.</p>
       </div>
-      <div class="actions"><button class="btn">Cancelar</button><button class="btn btn-danger-solid btn">Eliminar ticket</button></div>
+      <div class="actions"><button class="btn">Conservar ticket</button><button class="btn btn-danger-solid btn">Eliminar ticket</button></div>
     </dialog>
   </div>
 </main>
