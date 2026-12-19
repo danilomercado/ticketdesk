@@ -28,20 +28,38 @@ Angular 22 · ASP.NET Core (.NET 10) · EF Core · SQL Server · JWT
 
 ## Diseño
 
+La interfaz toma la señalética del subte: cada sistema que se mantiene es **una línea** con su color y su cartel, y el estado de un ticket es **la estación** de su recorrido (Abierto, En progreso, En espera, Resuelto, Cerrado). Se lee por posición y por texto, nunca solo por color. Barra superior negra, tipografía Barlow condensada, diseñada sobre 1920×1080 y responsive hasta 360 px.
+
+### Pantallas
+
 <table>
 <tr>
-<td width="50%"><img src="design/screens/ticket-detail-1920.png" alt="Detalle de ticket"></td>
-<td width="50%"><img src="design/screens/dashboard-1920.png" alt="Tablero de admin"></td>
+<td width="50%"><img src="design/screens/login-1920.png" alt="Ingreso con el mapa de líneas"><p align="center"><b>Ingreso</b></p></td>
+<td width="50%"><img src="design/screens/tickets-1920.png" alt="Listado de tickets"><p align="center"><b>Listado de tickets</b></p></td>
 </tr>
 <tr>
-<td><img src="design/screens/ticket-form-1920.png" alt="Formulario de ticket"></td>
-<td><img src="design/screens/usuarios-1920.png" alt="ABM de usuarios"></td>
+<td><img src="design/screens/ticket-detail-1920.png" alt="Detalle de ticket con su recorrido"><p align="center"><b>Detalle del ticket</b></p></td>
+<td><img src="design/screens/ticket-form-1920.png" alt="Formulario de nuevo ticket"><p align="center"><b>Nuevo ticket</b></p></td>
+</tr>
+<tr>
+<td><img src="design/screens/dashboard-1920.png" alt="Tablero de admin"><p align="center"><b>Tablero</b></p></td>
+<td><img src="design/screens/usuarios-1920.png" alt="ABM de usuarios"><p align="center"><b>Usuarios</b></p></td>
+</tr>
+<tr>
+<td colspan="2"><img src="design/screens/estados-1920.png" alt="Estados de la interfaz"><p align="center"><b>Estados de la interfaz: carga, vacío, sin resultados, error, confirmación y aviso</b></p></td>
 </tr>
 </table>
 
-La interfaz toma la señalética del subte: cada sistema que se mantiene es **una línea** con su color y su cartel, y el estado de un ticket es **la estación** de su recorrido (Abierto, En progreso, En espera, Resuelto, Cerrado). Se lee por posición y por texto, nunca solo por color. Diseñada sobre 1920×1080 y responsive hasta 360 px.
+### En tablet y celular
 
-<p align="center"><img src="design/screens/login-1920.png" alt="Ingreso con el mapa de líneas" width="49%"> <img src="design/screens/tickets-390.png" alt="Listado en mobile" width="22%"> <img src="design/screens/ticket-detail-390.png" alt="Detalle en mobile" width="22%"></p>
+<p align="center">
+<img src="design/screens/tickets-768.png" alt="Listado en tablet" width="32%">
+<img src="design/screens/tickets-390.png" alt="Listado en celular" width="17%">
+<img src="design/screens/ticket-detail-390.png" alt="Detalle en celular" width="17%">
+<img src="design/screens/dashboard-390.png" alt="Tablero en celular" width="17%">
+</p>
+
+Cada pantalla tiene su captura a 1920, 768 y 390 px en [`design/screens/`](design/screens).
 
 - Prototipo navegable: [`design/index.html`](design/index.html)
 - Sistema visual (tokens, tipografía, movimiento, accesibilidad): [`DESIGN.md`](DESIGN.md)
