@@ -45,12 +45,20 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ## Fase 2: API (etapa 0)
 
-### T2.1 Entidades, DbContext y seed
-- Objetivo: modelo completo de `docs/arquitectura.md §3` con migración `Inicial` y seed.
-- Archivos: `Entities/*.cs`, `Data/AppDbContext.cs`, `Data/Seed.cs` (configuraciones en `Data/Configurations/` cuentan como un archivo por entidad, ok)
-- Detalle: enums guardados como string. Unique en `User.Email` y `AffectedSystem.Code`. `RowVersion` en Ticket. Seed: 5 sistemas (FACT, RRHH, STK, PORT, TES) y 3 usuarios de demo (uno por rol) solo en Development, con contraseña desde user-secrets.
-- Criterios de aceptación: `dotnet ef database update` crea la base; el seed corre una sola vez.
-- Tests: email duplicado falla por restricción; ticket sin sistema falla por FK.
+### T2.1a Entidades, DbContext y migración
+- Objetivo: modelo de `docs/arquitectura.md §3` (menos `RefreshToken`, que va en T2.3) con migración `Inicial`.
+- Archivos: `Entities/*.cs`, `Data/AppDbContext.cs`, `Program.cs` (configuraciones en `Data/Configurations/` cuentan como un archivo por entidad, ok)
+- Detalle: enums guardados como string. Unique en `User.Email` y `AffectedSystem.Code`. `RowVersion` en Ticket. Índices de §3. Cadena de conexión `ConnectionStrings:Default` desde user-secrets, nada en `appsettings`.
+- Criterios de aceptación: `dotnet ef database update` crea la base.
+- Tests: email duplicado falla por restricción; ticket sin sistema falla por FK (Testcontainers).
+- Estado: hecha
+
+### T2.1b Seed de demo
+- Objetivo: datos iniciales para desarrollo.
+- Archivos: `Data/Seed.cs`, `Program.cs`
+- Detalle: 5 sistemas (FACT, RRHH, STK, PORT, TES) y 3 usuarios de demo (uno por rol) solo en Development, con contraseña desde user-secrets y `PasswordHasher`. Nada de `HasData` (no van datos en la migración).
+- Criterios de aceptación: el seed corre una sola vez.
+- Tests: correrlo dos veces no duplica; fuera de Development no corre.
 - Estado: pendiente
 
 ### T2.2 Login con JWT
