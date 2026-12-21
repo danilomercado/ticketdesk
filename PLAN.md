@@ -39,7 +39,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: dos jobs (`api`: format, build, test; `web`: lint, test, build). La contraseña de SA sale de `.env` (no se commitea; dejar `.env.example`).
 - Seguridad: nada de secretos en el YAML; en CI la base la levanta Testcontainers.
 - Criterios de aceptación: el workflow pasa en verde en GitHub.
-- Estado: pendiente
+- Estado: hecha
 
 ---
 
