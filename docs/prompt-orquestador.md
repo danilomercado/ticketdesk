@@ -31,6 +31,7 @@ Vos no escribís código de la tarea: preparás, delegás, decidís y me inform�
    - Marcá la tarea como "hecha" en PLAN.md.
 
 5. Informame, corto y en español rioplatense:
+   - Resumen por arriba de lo que se hizo y por qué, en 4 a 6 líneas: qué queda andando, cómo encaja en la arquitectura y la decisión principal que se tomó. Los diffs los miro yo.
    - Archivos tocados (git diff --stat real) y qué hace cada cambio.
    - Veredicto de Agus y cuántas vueltas hubo.
    - Qué tengo que entender sí o sí, con los conceptos nuevos definidos en una línea.
