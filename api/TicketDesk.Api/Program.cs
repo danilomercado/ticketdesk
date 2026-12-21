@@ -1,5 +1,12 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using TicketDesk.Api.Controllers;
 using TicketDesk.Api.Data;
+using TicketDesk.Api.Entities;
+using TicketDesk.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +15,32 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
         "Falta ConnectionStrings:Default. Cargala con: dotnet user-secrets set \"ConnectionStrings:Default\" \"<cadena>\" --project TicketDesk.Api");
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+
+var jwtKey = TokenService.CreateKey(builder.Configuration);
+
+builder.Services.AddSingleton(new TokenService(jwtKey));
+builder.Services.AddSingleton<PasswordHasher<User>>();
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = TokenService.ValidationParameters(jwtKey);
+    });
+
+// Todo endpoint exige usuario autenticado salvo que diga lo contrario.
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Por IP de la conexión; X-Forwarded-For no se usa porque lo controla el cliente.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AuthController.LoginRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -40,15 +73,17 @@ if (app.Environment.IsDevelopment())
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
 
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 

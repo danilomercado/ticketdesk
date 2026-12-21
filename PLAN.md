@@ -68,7 +68,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Seguridad: clave JWT desde configuración (user-secrets), mínimo 32 bytes; falla al arrancar si falta.
 - Criterios de aceptación: login correcto devuelve token; `/me` con token responde el usuario.
 - Tests: login ok; clave incorrecta → 401; usuario inactivo → 401; 6.º intento en un minuto → 429; `/me` sin token → 401.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.3 Refresh token en cookie y logout
 - Objetivo: `POST /api/auth/refresh` y `POST /api/auth/logout`.
