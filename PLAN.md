@@ -28,10 +28,10 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T1.2 Proyecto web con lint y estilos base
 - Objetivo: `web/` creado con `ng new ticketdesk-web --style=scss --ssr=false` (Angular 22), angular-eslint, Prettier y las fuentes.
 - Archivos: `web/angular.json`, `web/eslint.config.js`, `web/.prettierrc` (+ generados)
-- Detalle: `strict: true`, componentes `OnPush` por defecto en el schematic. Instalar `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`, `lucide-angular`.
+- Detalle: `strict: true`, componentes `OnPush` por defecto en el schematic. Instalar `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`, `@lucide/angular`.
 - Criterios de aceptación: `npm run lint`, `npm test` y `npm run build` en verde.
 - Tests: el spec por defecto de `App` adaptado.
-- Estado: pendiente
+- Estado: hecha
 
 ### T1.3 Base de datos local y CI
 - Objetivo: SQL Server en Docker y GitHub Actions corriendo todo en cada push.

@@ -3,7 +3,7 @@
 Gestor de incidencias con tres roles (Cliente carga, Técnico resuelve, Admin supervisa). Proyecto de portfolio de Danilo para entrevistas técnicas de Angular: tiene que funcionar de punta a punta y poder explicarse en 5 minutos. Consigna completa en `docs/consigna.md`.
 
 ## Stack
-- Front: Angular 22 standalone, zoneless, `OnPush`, TypeScript estricto, SCSS propio (sin librería de componentes), `lucide-angular`, fuentes con `@fontsource`.
+- Front: Angular 22 standalone, zoneless, `OnPush`, TypeScript estricto, SCSS propio (sin librería de componentes), `@lucide/angular`, fuentes con `@fontsource`.
 - Back: .NET 10, ASP.NET Core Web API con controllers, EF Core 10, SQL Server 2022 (Docker en local).
 - Tests: runner de `ng test` (Vitest) en `web`; xUnit + WebApplicationFactory + Testcontainers en `api`.
 - CI: GitHub Actions (`.github/workflows/ci.yml`).
