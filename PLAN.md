@@ -19,11 +19,11 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T1.1 Proyecto API con calidad desde el día uno
 - Objetivo: `api/TicketDesk.Api` (webapi con controllers, .NET 10) y `api/TicketDesk.Api.Tests` (xUnit) compilando, con `Nullable` y `TreatWarningsAsErrors` activos.
-- Archivos: `api/TicketDesk.sln`, `api/Directory.Build.props`, `api/.editorconfig` (+ proyectos generados)
+- Archivos: `api/TicketDesk.sln`, `api/Directory.Build.props`, `api/.editorconfig`, `api/global.json` (+ proyectos generados)
 - Detalle: borrar el WeatherForecast de plantilla. Analizadores .NET en nivel `recommended`.
 - Criterios de aceptación: `dotnet build`, `dotnet test` y `dotnet format --verify-no-changes` en verde.
 - Tests: un test de humo que levanta `WebApplicationFactory` y pide `/health` → 200.
-- Estado: pendiente
+- Estado: hecha
 
 ### T1.2 Proyecto web con lint y estilos base
 - Objetivo: `web/` creado con `ng new ticketdesk-web --style=scss --ssr=false` (Angular 22), angular-eslint, Prettier y las fuentes.
