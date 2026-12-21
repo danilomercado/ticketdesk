@@ -3,51 +3,43 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tablero · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css">
+<script src="shell.js" defer></script>
 </head>
-<body class="subte" data-role="admin" data-page="dashboard">
-<a class="skip" href="#contenido">Saltar al contenido</a>
-<main class="main" id="contenido" data-shell>
-  <div class="page">
-    <header class="page-head">
-      <div><h1>Tablero</h1><p>118 tickets en total, actualizado a las <span class="num">10:42</span></p></div>
-      <label><span class="sr-only">Período</span><select class="select" style="width:auto"><option>Últimos 30 días</option><option>Este mes</option><option>Todo</option></select></label>
-    </header>
-
-    <!-- Firma: el carro, igual que en el listado. Cada tope abre el listado filtrado por ese estado. -->
-    <nav class="carriage" aria-label="Tickets por estado" style="--i:0">
-      <span class="marker" aria-hidden="true" style="display:none"></span>
-      <a class="stopbtn" data-s="abierto" href="tickets.html"><span class="n">23</span><span class="lbl">Abierto</span><span class="sub">9 sin asignar</span></a>
-      <a class="stopbtn" data-s="progreso" href="tickets.html"><span class="n">31</span><span class="lbl">En progreso</span><span class="sub"><b>3 críticos</b></span></a>
-      <a class="stopbtn" data-s="espera" href="tickets.html"><span class="n">8</span><span class="lbl">En espera</span><span class="sub">Esperan respuesta del cliente</span></a>
-      <a class="stopbtn" data-s="resuelto" href="tickets.html"><span class="n">14</span><span class="lbl">Resuelto</span><span class="sub">Falta que el cliente cierre</span></a>
-      <a class="stopbtn" data-s="cerrado" href="tickets.html"><span class="n">42</span><span class="lbl">Cerrado</span><span class="sub">Últimos 30 días</span></a>
-    </nav>
-    <div class="share" role="img" aria-label="Proporción: 23 abiertos, 31 en progreso, 8 en espera, 14 resueltos, 42 cerrados" style="margin:0">
-      <i data-s="abierto" style="flex:23"></i><i data-s="progreso" style="flex:31"></i><i data-s="espera" style="flex:8"></i><i data-s="resuelto" style="flex:14"></i><i data-s="cerrado" style="flex:42"></i>
-    </div>
-
-    <div class="grid-2">
-      <section class="panel" aria-labelledby="h-crit">
-        <div class="panel-head"><h2 id="h-crit">Críticos sin resolver</h2><span class="num" style="color:var(--c-ink-3)">3</span></div>
-        <div class="table-wrap"><table class="table"><tbody>
-          <tr><td class="c-id"><span class="t-id mono">#1287</span></td><td class="c-title t-title"><a href="ticket-detail.html">La factura electrónica rechaza CUIT con guiones</a><span class="t-sub">Facturación, asignado a Lucía Ferreyra</span></td><td class="c-status"><span data-status="progreso"></span></td><td class="c-date"><span class="t-date">12 min</span></td></tr>
-          <tr><td class="c-id"><span class="t-id mono">#1279</span></td><td class="c-title t-title"><a href="ticket-detail.html">El portal no envía el mail de recuperación de clave</a><span class="t-sub">Portal de clientes, asignado a Tomás Rinaldi</span></td><td class="c-status"><span data-status="abierto"></span></td><td class="c-date"><span class="t-date">ayer</span></td></tr>
-          <tr><td class="c-id"><span class="t-id mono">#1290</span></td><td class="c-title t-title"><a href="ticket-detail.html">Tesorería no levanta después del corte de luz</a><span class="t-sub">Tesorería, sin asignar</span></td><td class="c-status"><span data-status="abierto"></span></td><td class="c-date"><span class="t-date">3 min</span></td></tr>
-        </tbody></table></div>
-      </section>
-      <section class="panel" aria-labelledby="h-sys">
-        <div class="panel-head"><h2 id="h-sys">Activos por sistema</h2><span class="legend"><span><i></i>Activos, en el color de su línea</span><span><i class="crit"></i>Críticos</span></span></div>
-        <ul class="bar-list">
-          <li data-sys="FACT"><span class="system"><span class="system-code">FACT</span>Facturación</span><span class="n">21</span><span class="bar"><i class="crit" style="width:5%"></i><i style="width:47%"></i></span></li>
-          <li data-sys="RRHH"><span class="system"><span class="system-code">RRHH</span>Legajos</span><span class="n">14</span><span class="bar"><i style="width:35%"></i></span></li>
-          <li data-sys="STK"><span class="system"><span class="system-code">STK</span>Stock y depósitos</span><span class="n">12</span><span class="bar"><i style="width:30%"></i></span></li>
-          <li data-sys="PORT"><span class="system"><span class="system-code">PORT</span>Portal de clientes</span><span class="n">9</span><span class="bar"><i class="crit" style="width:2.5%"></i><i style="width:20%"></i></span></li>
-          <li data-sys="TES"><span class="system"><span class="system-code">TES</span>Tesorería</span><span class="n">6</span><span class="bar"><i class="crit" style="width:2.5%"></i><i style="width:12.5%"></i></span></li>
-        </ul>
-      </section>
-    </div>
+<body data-role="admin" data-page="tablero">
+<a class="skip" href="#main">Ir al contenido</a>
+<div class="app">
+<nav class="side" id="side" aria-label="Navegación"></nav>
+<div>
+<header class="topbar" id="topbar"></header>
+<main class="main" id="main">
+<div class="page">
+  <div class="page-head"><div><h1>Tablero</h1><p>Cómo está la cola ahora. Actualizado 10:42.</p></div>
+    <div class="end"><label class="sr-only" for="rng">Período</label><select class="select" id="rng" style="width:auto"><option>Últimos 30 días</option><option>Últimos 7 días</option></select></div></div>
+  <dl class="kpis">
+    <div class="kpi is-late"><dt>Vencidos sin respuesta</dt><dd>3</dd><span class="delta">2 críticos, 1 alta</span></div>
+    <div class="kpi"><dt>Sin asignar</dt><dd>3</dd><span class="delta">El más viejo hace 3 días</span></div>
+    <div class="kpi"><dt>Primera respuesta, mediana</dt><dd>38 min</dd><span class="delta">Meta: menos de 1 h</span></div>
+    <div class="kpi"><dt>Resueltos en 30 días</dt><dd>42</dd><span class="delta">Reabiertos: 2</span></div>
+  </dl>
+  <div class="dash">
+    <section class="panel" aria-labelledby="h-m"><div class="panel-head"><h2 id="h-m">Tickets por estado y sistema</h2><span class="end">Activos y resueltos del período</span></div>
+      <div class="matrix-wrap"><table class="table matrix"><thead><tr><th>Sistema</th><th><span class="st" data-s="abierto">Abierto</span></th><th><span class="st" data-s="progreso">En progreso</span></th><th><span class="st" data-s="espera">En espera</span></th><th><span class="st" data-s="resuelto">Resuelto</span></th><th>Total</th></tr></thead>
+      <tbody><tr><td>Facturación</td><td class="c"><span data-h="2">2</span></td><td class="c"><span data-h="1">1</span></td><td class="c"><span data-h="1">1</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span>4</span></td></tr><tr><td>Legajos</td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="2">2</span></td><td class="c"><span data-h="1">1</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span>3</span></td></tr><tr><td>Stock y depósitos</td><td class="c"><span data-h="2">2</span></td><td class="c"><span data-h="1">1</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span>3</span></td></tr><tr><td>Portal de clientes</td><td class="c"><span data-h="1">1</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="1">1</span></td><td class="c"><span>2</span></td></tr><tr><td>Tesorería</td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="0">0</span></td><td class="c"><span data-h="2">2</span></td><td class="c"><span>2</span></td></tr></tbody><tfoot><tr><td>Total</td><td class="c"><span>5</span></td><td class="c"><span>4</span></td><td class="c"><span>2</span></td><td class="c"><span>3</span></td><td class="c"><span>14</span></td></tr></tfoot></table></div></section>
+    <section class="panel" aria-labelledby="h-v"><div class="panel-head"><h2 id="h-v">Vencidos ahora</h2><a class="end" href="tickets.html">Ver en la bandeja</a></div>
+      <div class="rows" data-rows="vencidos" data-href="ticket-detail.html"></div></section>
+    <section class="panel" aria-labelledby="h-l"><div class="panel-head"><h2 id="h-l">Carga por técnico</h2><span class="end legend"><span class="st" data-s="abierto">Abierto</span><span class="st" data-s="progreso">En progreso</span><span class="st" data-s="espera">En espera</span></span></div>
+      <div class="load">
+        <div class="r"><span>Lucía Ferreyra</span><span class="track"><i class="ab" style="width:10%"></i><i style="width:30%"></i><i class="esp" style="width:10%"></i></span><span class="num">5</span></div>
+        <div class="r"><span>Tomás Rinaldi</span><span class="track"><i class="ab" style="width:10%"></i><i style="width:0%"></i><i class="esp" style="width:10%"></i></span><span class="num">2</span></div>
+        <div class="r"><span>Sofía Benítez</span><span class="track"><i class="ab" style="width:0%"></i><i style="width:10%"></i><i class="esp" style="width:0%"></i></span><span class="num">1</span></div>
+        <div class="r"><span class="muted">Sin asignar</span><span class="track"><i class="ab" style="width:30%"></i></span><span class="num">3</span></div>
+      </div></section>
   </div>
+</div>
 </main>
+</div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Navegación"></nav>
 </body>
 </html>

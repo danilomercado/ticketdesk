@@ -21,7 +21,7 @@ Gestor de incidencias con tres roles (Cliente carga, Técnico resuelve, Admin su
 - `design/`: prototipo estático, fuente visual. `DESIGN.md`: reglas visuales. `docs/arquitectura.md`: modelo, endpoints, permisos, seguridad.
 
 ## Convenciones
-- Antes de diseñar una pantalla, abrí su HTML en `design/` y reproducilo con componentes Angular; los tokens salen de `design/tokens.css`.
+- Antes de diseñar una pantalla, abrí su HTML en `design/` y reproducilo con componentes Angular; los tokens salen del `:root` de `design/app.css`.
 - Estado de pantalla con signals; HTTP con `HttpClient` + RxJS; `toSignal` para mostrar resultados. Formularios: Reactive Forms (no Signal Forms).
 - Componentes con `input()`/`output()`, control flow `@if/@for` con `track`, `inject()` para DI.
 - Mapa único de estados y prioridades en `web/src/app/shared/ticket-meta.ts` y enums espejo en `api/Entities`.
@@ -33,6 +33,7 @@ Gestor de incidencias con tres roles (Cliente carga, Técnico resuelve, Admin su
 - Una tarea no está terminada sin sus tests (caso feliz y casos que fallan) y con tests, linter y build en verde. Lo que no se pudo probar se dice. Al cerrarla, actualizá su estado en `PLAN.md`.
 - **Una tarea** ("hacé T1.2"): rama `feat/T1.2-<tema>`; implementá, probá, informá y frená.
 - **Un lote** ("hacé T2.1 a T2.5"): una sola rama `feat/lote-N-<tema>`, un commit local por tarea (`T2.1: <qué hace>`), sin push. Cortá el lote si una tarea falla dos veces, necesita una decisión que no está en el plan, pasa las 300 líneas o toca algo fuera del plan.
+- Agentes: `miqueas` (Sonnet) implementa y `agus` (Opus) audita; el orquestador no escribe código de la tarea. Definiciones en `.claude/agents/`.
 - Confirmá la rama con `git branch --show-current` antes de tocar código. No cambies decisiones de `docs/arquitectura.md` ni sumes librerías sin preguntar. Fuera de lotes no hagas commits; push y merge los hace Danilo.
 
 ## Seguridad propia de este proyecto
@@ -43,9 +44,9 @@ Gestor de incidencias con tres roles (Cliente carga, Técnico resuelve, Admin su
 - Si un cambio toca auth, permisos o datos personales, avisá antes de empezar y explicá los riesgos al terminar.
 
 ## Identidad visual
-- Ver `DESIGN.md`. Resumen: señalética del subte; barra negra `#111` con activo amarillo `#ffd400`; cada sistema es una línea con su color (`--ln-*`, FACT con texto oscuro); el estado es la estación del recorrido. Barlow Condensed (títulos y números) + Barlow (UI).
+- Ver `DESIGN.md`. Resumen: herramienta de soporte tipo bandeja (vistas, lista densa y ticket abierto al costado). Neutros claros, tinta `#17191e`, acento `#2f55d4` solo para foco y selección, rojo `#b4232a` solo para vencido/crítico. IBM Plex Sans + IBM Plex Mono (ids, códigos, tiempos). Firma: tiempo sin respuesta contra el plazo de la prioridad.
 - Estado y prioridad siempre con texto, nunca solo color. Base 1920×1080; verificar cada pantalla en 390, 768, 1280 y 1920 px sin scroll horizontal.
-- El diseño es cerrado: cada pantalla se implementa igual a `design/screens/<pantalla>-1920|768|390.png`. Medidas, colores y textos exactos se sacan del HTML/CSS de `design/`. No inventar componentes ni cambiar textos; si algo no está en el diseño, preguntar.
+- El diseño es cerrado: cada pantalla se implementa igual a `design/screens/<pantalla>-1920|1280|768|390.png`. Medidas, colores y textos exactos se sacan del HTML/CSS de `design/`. No inventar componentes ni cambiar textos; si algo no está en el diseño, preguntar.
 
 ## Errores frecuentes
 - (vacío)

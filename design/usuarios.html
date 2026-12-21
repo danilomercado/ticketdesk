@@ -3,51 +3,41 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Usuarios · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css">
+<script src="shell.js" defer></script>
 </head>
-<body class="subte" data-role="admin" data-page="usuarios">
-<a class="skip" href="#contenido">Saltar al contenido</a>
-<main class="main" id="contenido" data-shell>
-  <div class="page">
-    <header class="page-head">
-      <div><h1>Usuarios</h1><p>24 usuarios: 20 clientes, 3 técnicos y 1 admin</p></div>
-      <button class="btn btn-primary"><span data-icon="userplus"></span>Nuevo usuario</button>
-    </header>
-    <div class="users-layout">
-      <section class="panel" aria-label="Listado de usuarios">
-        <form class="toolbar" role="search" onsubmit="return false">
-          <label class="input-icon"><span class="sr-only">Buscar usuario</span><span data-icon="search"></span><input class="input" type="search" placeholder="Buscar por nombre o email"></label>
-          <label><span class="sr-only">Rol</span><select class="select"><option>Rol: todos</option><option>Admin</option><option>Técnico</option><option>Cliente</option></select></label>
-        </form>
-        <div class="table-wrap"><table class="table users">
-          <thead><tr><th scope="col">Nombre</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Último ingreso</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
-          <tbody>
-            <tr><td><span class="assignee"><span class="avatar sm">MA</span><span>Martín Acosta<span class="t-sub">martin.acosta@ticketdesk.test</span></span></span></td><td><span class="role-badge" data-r="admin">Admin</span></td><td><span class="active-dot">Activo</span></td><td class="t-date num">hoy 08:12</td><td><div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Editar a Martín Acosta"><span data-icon="pencil" class="icon-sm"></span></button></div></td></tr>
-            <tr aria-selected="true" class="selected"><td><span class="assignee"><span class="avatar sm">LF</span><span>Lucía Ferreyra<span class="t-sub">lucia.ferreyra@ticketdesk.test</span></span></span></td><td><span class="role-badge" data-r="tecnico">Técnica</span></td><td><span class="active-dot">Activa</span></td><td class="t-date num">hoy 09:40</td><td><div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Editar a Lucía Ferreyra"><span data-icon="pencil" class="icon-sm"></span></button></div></td></tr>
-            <tr><td><span class="assignee"><span class="avatar sm">TR</span><span>Tomás Rinaldi<span class="t-sub">tomas.rinaldi@ticketdesk.test</span></span></span></td><td><span class="role-badge" data-r="tecnico">Técnico</span></td><td><span class="active-dot">Activo</span></td><td class="t-date num">hoy 09:51</td><td><div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Editar a Tomás Rinaldi"><span data-icon="pencil" class="icon-sm"></span></button></div></td></tr>
-            <tr><td><span class="assignee"><span class="avatar sm">PG</span><span>Pablo Giménez<span class="t-sub">pablo.gimenez@paranasur.test</span></span></span></td><td><span class="role-badge" data-r="cliente">Cliente</span></td><td><span class="active-dot">Activo</span></td><td class="t-date num">18/12 09:38</td><td><div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Editar a Pablo Giménez"><span data-icon="pencil" class="icon-sm"></span></button></div></td></tr>
-            <tr><td><span class="assignee"><span class="avatar sm">CV</span><span>Carla Vega<span class="t-sub">carla.vega@agrovial.test</span></span></span></td><td><span class="role-badge" data-r="cliente">Cliente</span></td><td><span class="active-dot off">Inactiva</span></td><td class="t-date num">02/11 15:20</td><td><div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Editar a Carla Vega"><span data-icon="pencil" class="icon-sm"></span></button></div></td></tr>
-          </tbody>
-        </table></div>
-        <footer class="pager"><span>Mostrando <span class="num">1–5</span> de <span class="num">24</span></span><nav aria-label="Paginación"><button class="page-btn" disabled aria-label="Página anterior"><span data-icon="left" class="icon-sm"></span></button><button class="page-btn" aria-current="page">1</button><button class="page-btn">2</button><button class="page-btn">3</button><button class="page-btn" aria-label="Página siguiente"><span data-icon="right" class="icon-sm"></span></button></nav></footer>
-      </section>
-
-      <form class="panel" aria-labelledby="h-edit" onsubmit="return false">
-        <div class="panel-head"><h2 id="h-edit">Editar usuario</h2><button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Cerrar"><span data-icon="x" class="icon-sm"></span></button></div>
-        <div class="props">
-          <div class="field"><label for="un">Nombre</label><input id="un" class="input" value="Lucía Ferreyra"></div>
-          <div class="field"><label for="ue">Email</label><input id="ue" class="input" type="email" value="lucia.ferreyra@ticketdesk.test"></div>
-          <div class="field"><label for="ur">Rol</label><select id="ur" class="select"><option>Cliente</option><option selected>Técnico</option><option>Admin</option></select><span class="hint">El rol define qué pantallas ve y qué puede hacer la API.</span></div>
-          <div class="field"><label for="uc">Empresa</label><input id="uc" class="input" value="" placeholder="Solo para clientes" disabled></div>
-          <label class="check"><input type="checkbox" checked> Usuario activo</label>
-        </div>
-        <div class="form-actions" style="justify-content:space-between">
-          <button type="button" class="btn btn-danger btn-sm">Desactivar usuario</button>
-          <button class="btn btn-primary btn-sm">Guardar cambios</button>
-        </div>
-      </form>
-    </div>
+<body data-role="admin" data-page="usuarios">
+<a class="skip" href="#main">Ir al contenido</a>
+<div class="app">
+<nav class="side" id="side" aria-label="Navegación"></nav>
+<div>
+<header class="topbar" id="topbar"></header>
+<main class="main" id="main">
+<div class="page">
+  <div class="page-head"><div><h1>Usuarios</h1><p>24 usuarios: 20 clientes, 3 técnicos y 1 admin.</p></div><div class="end"><button class="btn btn-primary"><i data-i="plus"></i>Nuevo usuario</button></div></div>
+  <div class="split">
+    <section class="panel" aria-label="Listado de usuarios">
+      <div class="panel-head" style="flex-wrap:wrap"><label class="search" style="flex:1 1 260px"><i data-i="search"></i><span class="sr-only">Buscar usuarios</span><input placeholder="Buscar por nombre, email o empresa"></label>
+        <div class="seg" role="group" aria-label="Rol"><button aria-pressed="true">Todos</button><button aria-pressed="false">Clientes</button><button aria-pressed="false">Técnicos</button><button aria-pressed="false">Admin</button></div></div>
+      <table class="table responsive"><thead><tr><th>Usuario</th><th>Rol</th><th class="hide-md">Empresa</th><th>Estado</th><th class="hide-md">Último ingreso</th><th class="end"><span class="sr-only">Acciones</span></th></tr></thead><tbody><tr><td><div class="who"><span class="av">MA</span><div>Martín Acosta<small>martin.acosta@ticketdesk.test</small></div></div></td><td><span class="role" data-r="admin">Admin</span></td><td class="hide-sm hide-md">—</td><td class="hide-sm"><span class="dot-ok">Activo</span></td><td class="hide-sm hide-md num">hoy 08:12</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Martín Acosta"><i data-i="edit"></i></button></td></tr><tr><td><div class="who"><span class="av">LF</span><div>Lucía Ferreyra<small>lucia.ferreyra@ticketdesk.test</small></div></div></td><td><span class="role" data-r="tecnico">Técnica</span></td><td class="hide-sm hide-md">—</td><td class="hide-sm"><span class="dot-ok">Activo</span></td><td class="hide-sm hide-md num">hoy 09:40</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Lucía Ferreyra"><i data-i="edit"></i></button></td></tr><tr aria-selected="true"><td><div class="who"><span class="av">TR</span><div>Tomás Rinaldi<small>tomas.rinaldi@ticketdesk.test</small></div></div></td><td><span class="role" data-r="tecnico">Técnico</span></td><td class="hide-sm hide-md">—</td><td class="hide-sm"><span class="dot-ok">Activo</span></td><td class="hide-sm hide-md num">hoy 09:51</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Tomás Rinaldi"><i data-i="edit"></i></button></td></tr><tr><td><div class="who"><span class="av">SB</span><div>Sofía Benítez<small>sofia.benitez@ticketdesk.test</small></div></div></td><td><span class="role" data-r="tecnico">Técnica</span></td><td class="hide-sm hide-md">—</td><td class="hide-sm"><span class="dot-ok">Activo</span></td><td class="hide-sm hide-md num">ayer 17:20</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Sofía Benítez"><i data-i="edit"></i></button></td></tr><tr><td><div class="who"><span class="av">PG</span><div>Pablo Giménez<small>pablo.gimenez@paranasur.test</small></div></div></td><td><span class="role" data-r="cliente">Cliente</span></td><td class="hide-sm hide-md">Distribuidora Paraná Sur</td><td class="hide-sm"><span class="dot-ok">Activo</span></td><td class="hide-sm hide-md num">18/12 09:38</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Pablo Giménez"><i data-i="edit"></i></button></td></tr><tr><td><div class="who"><span class="av">CV</span><div>Carla Vega<small>carla.vega@agrovial.test</small></div></div></td><td><span class="role" data-r="cliente">Cliente</span></td><td class="hide-sm hide-md">Cooperativa Agrovial</td><td class="hide-sm"><span class="dot-ok">Activo</span></td><td class="hide-sm hide-md num">17/12 15:02</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Carla Vega"><i data-i="edit"></i></button></td></tr><tr><td><div class="who"><span class="av">DO</span><div>Diego Ortiz<small>diego.ortiz@ribera.test</small></div></div></td><td><span class="role" data-r="cliente">Cliente</span></td><td class="hide-sm hide-md">Transportes Ribera</td><td class="hide-sm"><span class="dot-off">Inactivo</span></td><td class="hide-sm hide-md num">02/11 15:20</td><td class="end hide-sm"><button class="btn btn-ghost btn-icon" aria-label="Editar Diego Ortiz"><i data-i="edit"></i></button></td></tr></tbody></table>
+      <div class="table-foot"><span class="num">1–7 de 24</span><span class="pager"><button class="btn" aria-current="page">1</button><button class="btn">2</button><button class="btn">3</button><button class="btn btn-icon" aria-label="Página siguiente"><i data-i="arrowr"></i></button></span></div>
+    </section>
+    <form class="panel" aria-labelledby="h-e" onsubmit="return false">
+      <div class="panel-head"><h2 id="h-e">Editar usuario</h2><button type="button" class="btn btn-ghost btn-icon end" aria-label="Cerrar"><i data-i="x"></i></button></div>
+      <div class="panel-body form-grid">
+        <div class="field"><label for="u-n">Nombre</label><input class="input" id="u-n" value="Tomás Rinaldi"></div>
+        <div class="field"><label for="u-e">Email</label><input class="input" id="u-e" value="tomas.rinaldi@ticketdesk.test"></div>
+        <div class="field"><label for="u-r">Rol</label><select class="select" id="u-r"><option>Cliente</option><option selected>Técnico</option><option>Admin</option></select><span class="hint">El rol define qué ve y qué puede hacer.</span></div>
+        <div class="field"><label for="u-c">Empresa</label><input class="input" id="u-c" disabled placeholder="Solo para clientes"></div>
+        <label class="check"><input type="checkbox" checked>Usuario activo</label>
+      </div>
+      <div class="panel-foot"><button class="btn btn-danger" type="button">Desactivar usuario</button><button class="btn btn-primary">Guardar cambios</button></div>
+    </form>
   </div>
+</div>
 </main>
+</div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Navegación"></nav>
 </body>
 </html>

@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="design/screens/login-1920.png" alt="TicketDesk: pantalla de ingreso con el mapa de líneas de cada sistema" width="100%">
+<img src="design/screens/tickets-1920.png" alt="TicketDesk: bandeja con la lista de tickets y el ticket abierto al costado" width="100%">
 
 # TicketDesk
 
 **Gestor de incidencias para sistemas en mantenimiento.**
 El cliente carga, el técnico resuelve, el admin supervisa.
 
-![Angular](https://img.shields.io/badge/Angular-22-111?logo=angular&logoColor=ffd400)
-![.NET](https://img.shields.io/badge/.NET-10-111?logo=dotnet&logoColor=ffd400)
-![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-111?logo=microsoftsqlserver&logoColor=ffd400)
-![JWT](https://img.shields.io/badge/auth-JWT-111?logo=jsonwebtokens&logoColor=ffd400)
+![Angular](https://img.shields.io/badge/Angular-22-17191e?logo=angular&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10-17191e?logo=dotnet&logoColor=white)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-17191e?logo=microsoftsqlserver&logoColor=white)
+![JWT](https://img.shields.io/badge/auth-JWT-17191e?logo=jsonwebtokens&logoColor=white)
 
 </div>
 
@@ -18,11 +18,9 @@ El cliente carga, el técnico resuelve, el admin supervisa.
 
 ## La idea
 
-Cada sistema que se mantiene es **una línea de subte**, con su color y su cartel: `FACT` Facturación, `RRHH` Legajos, `STK` Stock y depósitos, `PORT` Portal de clientes, `TES` Tesorería. El estado de un ticket es **la estación** de su recorrido:
+Una herramienta de soporte para el técnico que la tiene abierta todo el día. La pantalla principal es una **bandeja**: las vistas a la izquierda, la cola en el medio y el ticket abierto a la derecha, para leer, responder y cambiar el estado sin salir de la lista.
 
-**Abierto → En progreso → En espera → Resuelto → Cerrado**
-
-La estación actual lleva el halo amarillo del cartel. El color dice qué sistema es; el estado se lee por posición y por texto, nunca solo por color.
+Lo que ordena todo es **cuánto hace que el cliente espera respuesta**, contra el plazo de su prioridad (Crítica 1 h, Alta 2 h, Media 1 día, Baja 3 días). La barrita al lado de la hora se pone ámbar cuando está por vencer y roja cuando venció. El estado va siempre con punto y texto, y la prioridad como etiqueta.
 
 ## Qué hace
 
@@ -34,30 +32,27 @@ La estación actual lleva el halo amarillo del cartel. El color dice qué sistem
 
 - Login con JWT (token de acceso en memoria y refresh en cookie `HttpOnly`).
 - Listado con filtros por sistema, estado, prioridad y texto, con paginación en el servidor.
-- Detalle con recorrido de estados, actividad y comentarios.
-- Tablero con tickets por estado, críticos sin resolver y carga por sistema.
+- Bandeja con vista previa, respuestas al cliente, notas internas y atajos de teclado.
+- Tablero con vencidos, tickets por estado y sistema, y carga por técnico.
 
 ## Pantallas
 
 Diseñadas sobre **1920×1080** y responsive hasta 360 px.
 
-### Listado de tickets
-<img src="design/screens/tickets-1920.png" alt="Listado de tickets con filtro por línea, vistas y tabla" width="100%">
-
 ### Detalle del ticket
-<img src="design/screens/ticket-detail-1920.png" alt="Detalle de ticket con el recorrido de estaciones, descripción y actividad" width="100%">
+<img src="design/screens/ticket-detail-1920.png" alt="Detalle de ticket con la conversación, notas internas y datos" width="100%">
 
 ### Tablero (admin)
-<img src="design/screens/dashboard-1920.png" alt="Tablero con totales por estado, críticos y carga por sistema" width="100%">
+<img src="design/screens/dashboard-1920.png" alt="Tablero con vencidos, tickets por estado y sistema, y carga por técnico" width="100%">
 
 <table>
 <tr>
-<td width="50%"><b>Nuevo ticket</b><br><img src="design/screens/ticket-form-1920.png" alt="Formulario de alta con selector de línea y prioridad"></td>
+<td width="50%"><b>Nuevo ticket</b><br><img src="design/screens/ticket-form-1920.png" alt="Formulario de alta de ticket"></td>
 <td width="50%"><b>Usuarios (admin)</b><br><img src="design/screens/usuarios-1920.png" alt="ABM de usuarios con panel de edición"></td>
 </tr>
 <tr>
 <td><b>Estados de la interfaz</b><br><img src="design/screens/estados-1920.png" alt="Carga, vacío, sin resultados, errores, confirmación y aviso"></td>
-<td><b>Tablet (768 px)</b><br><img src="design/screens/tickets-768.png" alt="Listado en tablet"></td>
+<td><b>Ingresar</b><br><img src="design/screens/login-1920.png" alt="Pantalla de ingreso"></td>
 </tr>
 </table>
 
@@ -71,7 +66,7 @@ Diseñadas sobre **1920×1080** y responsive hasta 360 px.
 <img src="design/screens/ticket-form-390.png" alt="Formulario en mobile" width="19%">
 </p>
 
-Todas las capturas, por pantalla y por ancho (1920, 768 y 390), están en [`design/screens/`](design/screens). El prototipo navegable es [`design/index.html`](design/index.html) y el sistema visual (colores, tipografía, movimiento, accesibilidad) está en [`DESIGN.md`](DESIGN.md).
+Todas las capturas, por pantalla y por ancho (1920, 1280, 768 y 390), están en [`design/screens/`](design/screens). El prototipo navegable es [`design/index.html`](design/index.html) y el sistema visual (colores, tipografía, movimiento, accesibilidad) está en [`DESIGN.md`](DESIGN.md).
 
 ## Stack
 

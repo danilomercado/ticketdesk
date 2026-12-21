@@ -49,9 +49,10 @@ API en un solo proyecto con carpetas por capa (la de la consigna): es un CRUD ch
 
 - **User**: Id, Name (2–80), Email (único), PasswordHash, Role (`Cliente | Tecnico | Admin`), Company (nullable, obligatorio si es Cliente), IsActive, CreatedAt, LastLoginAt.
 - **AffectedSystem**: Id, Code (único, 2–6 mayúsculas, ej. `FACT`), Name, IsActive. Se carga por seed; su ABM queda para después.
-- **Ticket**: Id, Title (8–120), Description (20–4000), Priority (`Baja | Media | Alta | Critica`), Status (`Abierto | EnProgreso | EnEspera | Resuelto | Cerrado`), SystemId (FK), CreatedById (FK), AssignedToId (FK, nullable, solo Técnico o Admin), CreatedAt, UpdatedAt, RowVersion (concurrencia optimista).
-- **Comment**: Id, TicketId (FK, cascade), AuthorId (FK), Body (1–2000), CreatedAt.
-- **TicketStatusChange**: Id, TicketId, From, To, ChangedById, ChangedAt. Alimenta la regla del detalle y la actividad.
+- **Ticket**: Id, Title (8–120), Description (20–4000), Priority (`Baja | Media | Alta | Critica`), Status (`Abierto | EnProgreso | EnEspera | Resuelto | Cerrado`), SystemId (FK), CreatedById (FK), AssignedToId (FK, nullable, solo Técnico o Admin), CreatedAt, UpdatedAt, LastClientReplyAt (nullable: última respuesta pública de un técnico; alimenta "sin respuesta al cliente"), FirstResponseAt (nullable, para la mediana del tablero), RowVersion (concurrencia optimista).
+- **Comment**: Id, TicketId (FK, cascade), AuthorId (FK), Body (1–2000), IsInternal (nota interna: solo la ven Técnico y Admin), CreatedAt.
+- **Plazo de respuesta (SLA)**: constante por prioridad en el servicio, no tabla: Crítica 1 h, Alta 2 h, Media 1 día, Baja 3 días. Vencido = activo y sin respuesta pública dentro del plazo, contando desde la creación o el último mensaje del cliente.
+- **TicketStatusChange**: Id, TicketId, From, To, ChangedById, ChangedAt. Alimenta el recorrido del estado y la actividad del detalle.
 - **RefreshToken**: Id, UserId, TokenHash, ExpiresAt, RevokedAt, ReplacedById.
 
 Índices: Ticket(Status, Priority), Ticket(CreatedById), Ticket(AssignedToId), Ticket(SystemId). Baja de usuario = `IsActive = false` (no se borra, para no perder autoría).

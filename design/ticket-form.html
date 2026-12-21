@@ -3,65 +3,45 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nuevo ticket · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css">
+<script src="shell.js" defer></script>
 </head>
-<body class="subte" data-role="tecnico" data-page="nuevo">
-<a class="skip" href="#contenido">Saltar al contenido</a>
-<main class="main" id="contenido" data-shell>
-  <div class="page" style="max-width:1100px">
-    <header class="page-head">
-      <div>
-        <nav class="crumbs" aria-label="Migas"><a href="tickets.html">Tickets</a><span data-icon="right" class="icon-sm"></span><span>Nuevo</span></nav>
-        <h1>Nuevo ticket</h1>
-        <p>Contá qué pasa y en qué sistema. Lo vamos a ver en el listado apenas lo guardes.</p>
+<body data-role="cliente" data-page="nuevo">
+<a class="skip" href="#main">Ir al contenido</a>
+<div class="app">
+<nav class="side" id="side" aria-label="Navegación"></nav>
+<div>
+<header class="topbar" id="topbar"></header>
+<main class="main" id="main">
+<div class="page">
+  <div class="page-head"><div><nav class="crumbs" aria-label="Migas"><a href="tickets.html">Mis tickets</a><span>/</span><span>Nuevo</span></nav><h1 style="margin-top:6px">Nuevo ticket</h1><p>Contá qué pasa y en qué sistema. Te avisamos por acá cuando alguien lo tome.</p></div></div>
+  <div class="form-layout">
+    <form class="panel form-card" onsubmit="return false" novalidate>
+      <div class="field"><label for="f-title">Título</label><input class="input" id="f-title" aria-invalid="true" aria-describedby="f-title-err" placeholder="Ej.: No se puede confirmar la factura A"><span class="error-text" id="f-title-err"><i data-i="alert"></i>Escribí un título de al menos 8 caracteres.</span></div>
+      <div class="form-row">
+        <div class="field"><label for="f-sys">Sistema afectado</label><select class="select" id="f-sys"><option>Facturación</option><option>Legajos</option><option>Stock y depósitos</option><option>Portal de clientes</option><option>Tesorería</option></select></div>
+        <div class="field"><label for="f-mod">Dónde pasa <span class="muted" style="font-weight:400">(opcional)</span></label><input class="input" id="f-mod" placeholder="Ej.: Ventas, Nueva factura"></div>
       </div>
-    </header>
-    <form class="panel" novalidate onsubmit="return false">
-      <div class="form-grid">
-        <div class="field full">
-          <label for="t">Título</label>
-          <input id="t" class="input" aria-invalid="true" aria-describedby="t-err" placeholder="Ej.: No se puede confirmar la factura A">
-          <span class="error" id="t-err"><span data-icon="alert" class="icon-sm"></span>Escribí un título de al menos 8 caracteres.</span>
-        </div>
-        <fieldset class="field full" style="border:0;padding:0;margin:0">
-          <legend class="label" style="margin-bottom:6px">Sistema afectado</legend>
-          <div class="line-pick">
-            <label style="--l:var(--ln-fact);--l-ink:#111"><input type="radio" name="sys" checked><span class="lp">FACT</span>Facturación</label>
-            <label style="--l:var(--ln-rrhh)"><input type="radio" name="sys"><span class="lp">RRHH</span>Legajos</label>
-            <label style="--l:var(--ln-stk)"><input type="radio" name="sys"><span class="lp">STK</span>Stock y depósitos</label>
-            <label style="--l:var(--ln-port)"><input type="radio" name="sys"><span class="lp">PORT</span>Portal de clientes</label>
-            <label style="--l:var(--ln-tes)"><input type="radio" name="sys"><span class="lp">TES</span>Tesorería</label>
-          </div>
-        </fieldset>
-        <div class="field">
-          <label for="a">Asignado a</label>
-          <select id="a" class="select"><option selected>Sin asignar</option><option>Lucía Ferreyra</option><option>Tomás Rinaldi</option><option>Sofía Benítez</option></select>
-          <span class="hint">Solo técnicos y admin ven este campo.</span>
-        </div>
-        <fieldset class="field full" style="border:0;padding:0;margin:0">
-          <legend class="label" style="margin-bottom:6px">Prioridad</legend>
-          <div class="radio-row">
-            <label class="radio-card"><input type="radio" name="p" value="baja"><span data-prio="baja"></span></label>
-            <label class="radio-card"><input type="radio" name="p" value="media" checked><span data-prio="media"></span></label>
-            <label class="radio-card"><input type="radio" name="p" value="alta"><span data-prio="alta"></span></label>
-            <label class="radio-card"><input type="radio" name="p" value="critica"><span data-prio="critica"></span></label>
-          </div>
-          <span class="hint">Crítica = el sistema no se puede usar o frena la operación.</span>
-        </fieldset>
-        <div class="field full">
-          <label for="d" style="display:flex">Descripción <span class="counter">214 / 4000</span></label>
-          <textarea id="d" class="textarea" rows="6">Al exportar el libro IVA ventas de noviembre, el botón “Excel” descarga un archivo vacío. Con octubre funciona. Probamos en Chrome y Edge.
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">¿Cuánto te frena?</legend>
+        <div class="radio-cards">
+          <label><input type="radio" name="p">Baja<small>Molesta, hay alternativa</small></label>
+          <label><input type="radio" name="p" checked>Media<small>Retrasa el trabajo</small></label>
+          <label><input type="radio" name="p">Alta<small>Frena a un área</small></label>
+          <label><input type="radio" name="p">Crítica<small>Frena la operación</small></label>
+        </div></fieldset>
+      <div class="field"><label for="f-desc">Descripción</label><textarea class="textarea" id="f-desc" rows="7">Al exportar el libro IVA ventas de noviembre, el botón "Excel" descarga un archivo vacío. Con octubre funciona. Probamos en Chrome y Edge.
 
-Pasos: Reportes → Libro IVA → Ventas → noviembre 2026 → Excel.</textarea>
-          <span class="hint">Pasos para reproducirlo, qué esperabas y qué pasó.</span>
-        </div>
-      </div>
-      <div class="form-actions">
-        <a class="btn btn-ghost" href="tickets.html">Cancelar</a>
-        <button class="btn btn-primary" type="submit">Crear ticket</button>
-      </div>
+Pasos: Reportes, Libro IVA, Ventas, noviembre 2026, Excel.</textarea><span class="hint">Pasos para reproducirlo, qué esperabas y qué pasó. <span class="num">214 / 4000</span></span></div>
+      <div class="form-actions"><a class="btn btn-ghost" href="tickets.html">Cancelar</a><button class="btn btn-primary">Crear ticket</button></div>
     </form>
+    <aside class="panel tips"><h2>Para que lo resolvamos más rápido</h2><ul>
+      <li>Un problema por ticket.</li><li>Los pasos exactos, en orden.</li><li>Qué esperabas que pase y qué pasó.</li><li>Si le pasa a todos o a un usuario.</li></ul>
+      <p class="muted">Crítica es solo cuando el sistema no se puede usar o frena la operación. Respondemos en menos de 1 hora.</p></aside>
   </div>
+</div>
 </main>
+</div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Navegación"></nav>
 </body>
 </html>

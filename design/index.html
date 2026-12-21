@@ -2,87 +2,82 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TicketDesk · Diseño</title>
-<meta name="claude:search" content="Prototipo navegable del diseño de TicketDesk, un gestor de incidencias para sistemas en mantenimiento. Muestra login, listado de tickets con filtros, detalle con comentarios, formulario, tablero de admin y ABM de usuarios. Inspirada en la señalética del subte: cada sistema es una línea de color y el estado del ticket es la estación de su recorrido.">
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css">
-<style>
-  .doc { max-width: 1280px; margin: 0 auto; padding: var(--sp-10) var(--sp-6) var(--sp-12); display: grid; gap: var(--sp-10); }
-  .doc-head { display: grid; gap: var(--sp-3); }
-  .doc-head h1 { font-family: var(--font-cond); font-weight: 800; font-size: clamp(2.5rem, 1.5rem + 2.4vw, 4.5rem); line-height: .95; }
-  .doc-head p { color: var(--c-ink-2); max-width: 68ch; font-size: var(--fs-lg); line-height: var(--lh-prose); }
-  .doc h2 { font-size: var(--fs-xl); margin-bottom: var(--sp-4); }
-  .doc section > p { color: var(--c-ink-2); max-width: 68ch; line-height: var(--lh-prose); }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
-  .sw { border: 1px solid var(--c-line); border-radius: var(--r-md); overflow: hidden; background: var(--c-surface); font-size: var(--fs-sm); }
-  .sw b { display: block; height: 56px; }
-  .sw span { display: block; padding: var(--sp-2) var(--sp-3); }
-  .sw code { font-family: var(--font-mono); font-size: 11px; color: var(--c-ink-3); }
-  .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-5); }
-  .screen { display: grid; gap: var(--sp-2); text-decoration: none; color: inherit; }
-  .screen img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); transition: border-color var(--dur-ui) ease; }
-  .screen:hover img { border-color: var(--c-primary); }
-  .screen strong { font-size: var(--fs-md); }
-  .screen span { color: var(--c-ink-2); font-size: var(--fs-sm); }
-  .spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
-  .spec .panel { padding: var(--sp-5); display: grid; gap: var(--sp-3); align-content: start; }
-  .spec h3 { font-size: var(--fs-lg); }
-  .spec p, .spec li { color: var(--c-ink-2); line-height: var(--lh-prose); }
-  .spec ul { margin: 0; padding-left: 1.1rem; }
-  .row-demo { display: flex; gap: var(--sp-5); flex-wrap: wrap; align-items: center; }
-  @media (max-width: 720px) { .spec { grid-template-columns: 1fr; } .doc { padding: var(--sp-6) var(--sp-4); } }
-</style>
+<title>Diseño · TicketDesk</title>
+<meta name="claude:search" content="Prototipo navegable de TicketDesk, un gestor de incidencias para sistemas en mantenimiento. Bandeja de soporte con lista y vista previa, detalle con conversación, alta de ticket, tablero de admin, ABM de usuarios y estados de la interfaz.">
+<link rel="stylesheet" href="app.css">
 <script src="shell.js" defer></script>
+<style>
+  .doc { max-width: 1280px; margin: 0 auto; padding: 40px 32px 64px; display: grid; gap: 40px; }
+  .doc h1 { font-size: 36px; font-weight: 600; letter-spacing: -0.015em; }
+  .doc .lead { color: var(--ink-2); font-size: var(--fs-lg); max-width: 68ch; margin-top: 8px; }
+  .doc h2 { font-size: var(--fs-xl); font-weight: 600; margin-bottom: 12px; }
+  .doc section > p { color: var(--ink-2); max-width: 72ch; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .screen { display: grid; gap: 6px; }
+  .screen img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top left; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); transition: border-color var(--dur) ease; }
+  .screen:hover img { border-color: var(--ink); }
+  .screen strong { font-weight: 600; } .screen span { color: var(--ink-3); font-size: var(--fs-sm); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .sw { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); font-size: var(--fs-sm); }
+  .sw b { display: block; height: 48px; } .sw span { display: block; padding: 8px 10px; } .sw code { font: 11px var(--mono); color: var(--ink-3); }
+  .demo { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; padding: 16px; }
+  .spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .spec .panel { padding: 16px 20px; display: grid; gap: 8px; align-content: start; } .spec h3 { font-size: var(--fs-lg); } .spec p, .spec li { color: var(--ink-2); } .spec ul { margin: 0; padding-left: 18px; }
+  @media (max-width: 760px) { .spec { grid-template-columns: 1fr; } .doc { padding: 24px 16px 48px; } }
+</style>
 </head>
-<body class="subte">
-<div class="doc">
-  <header class="doc-head">
-    <div class="brand" style="padding:0"><svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#ffd400"/><g fill="#111"><rect x="6" y="15" width="1.6" height="5" rx=".8"/><rect x="10" y="15" width="1.6" height="5" rx=".8"/><rect x="14" y="7" width="4" height="13" rx="1"/><rect x="20" y="15" width="1.6" height="5" rx=".8" opacity=".5"/></g></svg><span>TicketDesk</span></div>
-    <h1>Diseño de la interfaz</h1>
-    <p>Un gestor de incidencias para sistemas en mantenimiento, pensado para el técnico que lo tiene abierto todo el día. La estructura es la de cualquier app de trabajo; el carácter sale de la señalética del subte. Diseñado sobre 1920×1080 y responsive hasta 360 px.</p>
+<body>
+<main class="doc" id="main">
+  <header>
+    <div class="brand" style="padding:0"><b>TD</b>TicketDesk</div>
+    <h1 style="margin-top:16px">Diseño de la interfaz</h1>
+    <p class="lead">Una herramienta de soporte para el técnico que la tiene abierta todo el día. La pantalla principal es una bandeja: la cola a la izquierda y el ticket abierto a la derecha, para leer, responder y cambiar el estado sin salir de la lista. Diseñada sobre 1920×1080 y responsive hasta 360 px.</p>
   </header>
 
   <section>
     <h2>Pantallas</h2>
     <div class="screens">
-      <a class="screen" href="login.html"><img src="screens/login-1920.png" alt="Pantalla de ingreso" loading="lazy"><strong>Ingresar</strong><span>JWT, con accesos de demo por rol</span></a>
-      <a class="screen" href="tickets.html"><img src="screens/tickets-1920.png" alt="Listado de tickets" loading="lazy"><strong>Listado de tickets</strong><span>Filtro por línea, vistas, filtros, paginación en servidor</span></a>
-      <a class="screen" href="ticket-detail.html"><img src="screens/ticket-detail-1920.png" alt="Detalle de un ticket" loading="lazy"><strong>Detalle del ticket</strong><span>Recorrido de estaciones, actividad y comentarios</span></a>
-      <a class="screen" href="ticket-form.html"><img src="screens/ticket-form-1920.png" alt="Formulario de ticket" loading="lazy"><strong>Alta y edición</strong><span>Formulario reactivo con validación visible</span></a>
-      <a class="screen" href="dashboard.html"><img src="screens/dashboard-1920.png" alt="Tablero de admin" loading="lazy"><strong>Tablero (admin)</strong><span>Tickets por estado, críticos, carga por sistema</span></a>
-      <a class="screen" href="usuarios.html"><img src="screens/usuarios-1920.png" alt="ABM de usuarios" loading="lazy"><strong>Usuarios (admin)</strong><span>ABM con panel lateral de edición</span></a>
-      <a class="screen" href="estados.html"><img src="screens/estados-1920.png" alt="Estados de la interfaz" loading="lazy"><strong>Estados</strong><span>Carga, vacío, sin resultados, error, confirmación</span></a>
+      <a class="screen" href="tickets.html"><img src="screens/tickets-1920.png" alt="Bandeja de tickets" loading="lazy"><strong>Bandeja</strong><span>Vistas, lista densa, vista previa y respuesta</span></a>
+      <a class="screen" href="ticket-detail.html"><img src="screens/ticket-detail-1920.png" alt="Detalle de ticket" loading="lazy"><strong>Detalle</strong><span>Conversación, notas internas y datos del ticket</span></a>
+      <a class="screen" href="ticket-form.html"><img src="screens/ticket-form-1920.png" alt="Nuevo ticket" loading="lazy"><strong>Nuevo ticket</strong><span>Formulario del cliente con validación visible</span></a>
+      <a class="screen" href="dashboard.html"><img src="screens/dashboard-1920.png" alt="Tablero" loading="lazy"><strong>Tablero (admin)</strong><span>Vencidos, estados por sistema y carga por técnico</span></a>
+      <a class="screen" href="usuarios.html"><img src="screens/usuarios-1920.png" alt="Usuarios" loading="lazy"><strong>Usuarios (admin)</strong><span>ABM con panel de edición</span></a>
+      <a class="screen" href="estados.html"><img src="screens/estados-1920.png" alt="Estados" loading="lazy"><strong>Estados</strong><span>Carga, vacío, sin resultados, error, confirmación</span></a>
+      <a class="screen" href="login.html"><img src="screens/login-1920.png" alt="Ingreso" loading="lazy"><strong>Ingresar</strong><span>Con cuentas de prueba por rol</span></a>
     </div>
   </section>
 
   <section>
-    <h2>La firma: líneas y estaciones</h2>
-    <p>Cada sistema que se mantiene es una línea de subte, con su color y su cartel (FACT, RRHH, STK, PORT, TES). El estado del ticket es la estación en la que está su recorrido: Abierto, En progreso, En espera, Resuelto, Cerrado. La estación actual lleva el halo amarillo del cartel. Es chica en cada fila, grande en el detalle y en el tablero se vuelve los totales por estado. El color dice qué sistema es; el estado se lee por posición y por texto, nunca solo por color.</p>
-    <div class="panel" style="padding:var(--sp-5);margin-top:var(--sp-4)"><div class="row-demo"><span data-status="abierto"></span><span data-status="progreso"></span><span data-status="espera"></span><span data-status="resuelto"></span><span data-status="cerrado"></span></div>
-    <div class="row-demo" style="margin-top:var(--sp-4)"><span data-prio="baja"></span><span data-prio="media"></span><span data-prio="alta"></span><span data-prio="critica"></span></div></div>
+    <h2>Lo que más importa: cuánto hace que el cliente espera</h2>
+    <p>Cada ticket activo muestra el tiempo desde la última respuesta al cliente contra el plazo de su prioridad (crítica 1 h, alta 2 h, media 1 día, baja 3 días). La barrita se llena, pasa a ámbar al 75 % y a rojo cuando vence. La bandeja se ordena por eso. El estado va siempre con punto y texto, y la prioridad como etiqueta con texto.</p>
+    <div class="panel demo" style="margin-top:12px">
+      <span class="age"><span class="bar" style="--f:20%"></span>hace 12 min</span>
+      <span class="age warn"><span class="bar" style="--f:80%"></span>hace 1 h 40</span>
+      <span class="age late"><span class="bar" style="--f:100%"></span>sin respuesta, vencido</span>
+      <span class="st" data-s="abierto">Abierto</span><span class="st" data-s="progreso">En progreso</span><span class="st" data-s="espera">En espera</span><span class="st" data-s="resuelto">Resuelto</span><span class="st" data-s="cerrado">Cerrado</span>
+      <span class="pr" data-p="baja">Baja</span><span class="pr" data-p="media">Media</span><span class="pr" data-p="alta">Alta</span><span class="pr" data-p="critica">Crítica</span>
+    </div>
   </section>
 
   <section>
     <h2>Paleta</h2>
     <div class="swatches">
-      <div class="sw"><b style="background:#111"></b><span>Negro: barra, títulos, primario<br><code>#111111</code></span></div>
-      <div class="sw"><b style="background:#ffd400"></b><span>Amarillo cartel: activo y estación actual<br><code>#ffd400</code></span></div>
-      <div class="sw"><b style="background:var(--ln-fact)"></b><span>Línea FACT (texto negro)<br><code>#00a5d9</code></span></div>
-      <div class="sw"><b style="background:var(--ln-rrhh)"></b><span>Línea RRHH<br><code>#e2231a</code></span></div>
-      <div class="sw"><b style="background:var(--ln-stk)"></b><span>Línea STK<br><code>#1b5fae</code></span></div>
-      <div class="sw"><b style="background:var(--ln-port)"></b><span>Línea PORT<br><code>#00855f</code></span></div>
-      <div class="sw"><b style="background:var(--ln-tes)"></b><span>Línea TES<br><code>#7a2a8f</code></span></div>
-      <div class="sw"><b style="background:var(--pr-critica)"></b><span>Crítico y destructivo<br><code>#b02c26</code></span></div>
+      <div class="sw"><b style="background:var(--ground)"></b><span>Fondo<br><code>#f4f4f2</code></span></div>
+      <div class="sw"><b style="background:var(--ink)"></b><span>Tinta y primario<br><code>#17191e</code></span></div>
+      <div class="sw"><b style="background:var(--accent)"></b><span>Foco y selección<br><code>#2f55d4</code></span></div>
+      <div class="sw"><b style="background:var(--late)"></b><span>Vencido y crítico<br><code>#b4232a</code></span></div>
+      <div class="sw"><b style="background:var(--warn)"></b><span>Por vencer y nota interna<br><code>#8a5a00</code></span></div>
+      <div class="sw"><b style="background:var(--st-progreso)"></b><span>En progreso<br><code>#6a3fb5</code></span></div>
     </div>
   </section>
 
   <section class="spec">
-    <div class="panel"><h3>Tipografía</h3><p><strong style="color:var(--c-ink)">Barlow Condensed</strong> para títulos, carteles y números grandes; <strong style="color:var(--c-ink)">Barlow</strong> para la interfaz, con cifras tabulares en fechas y conteos. Mono solo para identificadores como el CUIT.</p></div>
-    <div class="panel"><h3>Movimiento</h3><ul><li>Botones: escala 0.97 al presionar, 140 ms.</li><li>Hover y cambios de color: 180 ms.</li><li>Diálogos y avisos: 240 ms de entrada con ease-out.</li><li>Sin animaciones de carga de página. Con <code class="mono">prefers-reduced-motion</code> se apagan.</li></ul></div>
-    <div class="panel"><h3>Pantallas</h3><p>Base 1920×1080 con contenido hasta 1680 px. Verificado en 390, 768, 1280 y 1920 px sin scroll horizontal. En mobile la navegación pasa a una barra inferior y la tabla a filas apiladas.</p></div>
-    <div class="panel"><h3>Accesibilidad</h3><p>Contraste AA en texto, foco visible en todo control, objetivos de 44 px en táctil, estado siempre con texto, tablas con encabezados reales y <code class="mono">aria-sort</code>.</p></div>
+    <div class="panel"><h3>Tipografía</h3><p>IBM Plex Sans para toda la interfaz (12 a 28 px) e IBM Plex Mono para números de ticket, códigos de sistema y tiempos, así las columnas alinean.</p></div>
+    <div class="panel"><h3>Teclado</h3><p>J y K para moverse en la lista, A para asignarse, E para cambiar el estado, R para responder y / para buscar. Sin animación en acciones de teclado.</p></div>
+    <div class="panel"><h3>Responsive</h3><ul><li>Desde 1280 px: tres columnas (vistas, lista, ticket).</li><li>1100 a 1280 px: las vistas pasan a íconos.</li><li>Menos de 1100 px: solo la lista; el ticket abre en su página.</li><li>Menos de 760 px: barra arriba y pestañas abajo.</li></ul></div>
+    <div class="panel"><h3>Accesibilidad</h3><p>Contraste AA en todo el texto, foco visible, objetivos de 44 px en táctil, estado y prioridad siempre con texto, diálogos con showModal y salto al contenido.</p></div>
   </section>
-
-  <p style="color:var(--c-ink-3);font-size:var(--fs-sm)">Prototipo estático de diseño. Todos los nombres, empresas y tickets son datos de prueba.</p>
-</div>
+  <p class="muted" style="font-size:var(--fs-sm)">Prototipo estático. Todos los nombres, empresas y tickets son datos de prueba.</p>
+</main>
 </body>
 </html>

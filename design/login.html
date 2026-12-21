@@ -3,38 +3,24 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ingresar · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
+<link rel="stylesheet" href="app.css">
+<script src="shell.js" defer></script>
 </head>
-<body class="login-split subte">
-<aside class="login-art" aria-hidden="false">
-  <div class="login-brand">
-    <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true" style="width:36px;height:36px"><rect width="26" height="26" rx="6" fill="#ffd400"/><g fill="#111"><rect x="6" y="15" width="1.6" height="5" rx=".8"/><rect x="10" y="15" width="1.6" height="5" rx=".8"/><rect x="14" y="7" width="4" height="13" rx="1"/><rect x="20" y="15" width="1.6" height="5" rx=".8" opacity=".5"/></g></svg>
-    <span>TicketDesk</span>
-  </div>
-  <p class="login-claim">Las incidencias de tus sistemas, de la carga al cierre.</p>
-  <div class="linemap" role="img" aria-label="Cinco sistemas, cada uno como una línea con sus estaciones">
-    <div style="--l:var(--ln-fact);--l-ink:#111"><span class="lp">FACT</span><span class="track"><i style="left:6%"></i><i style="left:28%"></i><i class="now" style="left:52%"></i><i style="left:76%"></i><i style="left:96%"></i></span></div>
-    <div style="--l:var(--ln-rrhh)"><span class="lp">RRHH</span><span class="track"><i style="left:4%"></i><i class="now" style="left:31%"></i><i style="left:58%"></i><i style="left:94%"></i></span></div>
-    <div style="--l:var(--ln-stk)"><span class="lp">STK</span><span class="track"><i style="left:10%"></i><i style="left:40%"></i><i style="left:66%"></i><i class="now" style="left:88%"></i></span></div>
-    <div style="--l:var(--ln-port)"><span class="lp">PORT</span><span class="track"><i class="now" style="left:14%"></i><i style="left:47%"></i><i style="left:80%"></i></span></div>
-    <div style="--l:var(--ln-tes)"><span class="lp">TES</span><span class="track"><i style="left:8%"></i><i style="left:36%"></i><i style="left:62%"></i><i class="now" style="left:71%"></i><i style="left:97%"></i></span></div>
-  </div>
-</aside>
-<main class="login-side">
-  <form class="login-card" onsubmit="return false">
-    <div class="login-head">
-      <h1>Ingresar</h1>
-      <p>Usá el mail con el que te dio de alta tu administrador.</p>
-    </div>
-    <div class="field"><label for="e">Email</label><input id="e" class="input" type="email" autocomplete="username" value="lucia.ferreyra@ticketdesk.test"></div>
-    <div class="field"><label for="pw">Contraseña</label><input id="pw" class="input" type="password" autocomplete="current-password" value="••••••••••"></div>
-    <button class="btn btn-primary" style="width:100%;height:44px">Ingresar</button>
-    <div class="demo">
-      <span>Cuentas de demo</span>
-      <div class="demo-row"><button type="button" class="btn btn-sm">Cliente</button><button type="button" class="btn btn-sm">Técnico</button><button type="button" class="btn btn-sm">Admin</button></div>
-    </div>
-    <p class="login-foot">Proyecto de portfolio con datos de prueba</p>
-  </form>
+<body>
+<main class="login" id="main">
+  <section class="login-form" aria-labelledby="h-login"><form class="box" onsubmit="return false">
+    <div class="brand" style="padding:0"><b>TD</b>TicketDesk</div>
+    <div><h1 id="h-login">Ingresar</h1><p class="muted" style="margin-top:4px">Usá el email con el que te dio de alta un admin.</p></div>
+    <div class="field"><label for="l-e">Email</label><input class="input" id="l-e" type="email" autocomplete="username" value="lucia.ferreyra@ticketdesk.test"></div>
+    <div class="field"><label for="l-p">Contraseña</label><input class="input" id="l-p" type="password" autocomplete="current-password" value="contraseña"></div>
+    <button class="btn btn-primary" style="height:40px">Ingresar</button>
+    <div class="demo"><span class="hint">Cuentas de prueba del portfolio</span><div><button class="btn" type="button">Cliente</button><button class="btn" type="button">Técnico</button><button class="btn" type="button">Admin</button></div></div>
+  </form></section>
+  <section class="login-art" aria-hidden="true">
+    <h2>La cola de soporte de tus sistemas, en una sola bandeja.</h2>
+    <p>Los clientes cargan, los técnicos responden y nadie pierde de vista lo que está por vencer.</p>
+    <div class="sample"><div data-rows="sample" data-selected="1287"></div></div>
+  </section>
 </main>
 </body>
 </html>

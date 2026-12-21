@@ -2,80 +2,64 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tickets · TicketDesk</title>
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="subte.css"><script src="shell.js" defer></script>
+<title>Bandeja · TicketDesk</title>
+<link rel="stylesheet" href="app.css">
+<script src="shell.js" defer></script>
 </head>
-<body data-role="tecnico" data-page="tickets" class="subte">
-<a class="skip" href="#contenido">Saltar al contenido</a>
-<main class="main" id="contenido" data-shell>
-  <div class="page">
-    <header class="page-head">
-      <div>
-        <h1>Tickets</h1>
-        <p>42 activos en 5 sistemas, 3 de ellos críticos</p>
+<body data-role="tecnico" data-page="activos">
+<a class="skip" href="#main">Ir al contenido</a>
+<div class="app">
+<nav class="side" id="side" aria-label="Navegación"></nav>
+<div>
+<header class="topbar" id="topbar"></header>
+<main class="main" id="main">
+<div class="inbox">
+  <section class="list" aria-labelledby="h-list">
+    <div class="list-head">
+      <div class="top"><h1 id="h-list">Activos del equipo</h1><span class="muted num">11 tickets</span><button class="sort" type="button">Más urgentes primero <i data-i="down"></i></button></div>
+      <label class="search"><i data-i="search"></i><span class="sr-only">Buscar tickets</span><input placeholder="Buscar por número, título o cliente"><span class="kbd" aria-hidden="true">/</span></label>
+      <div class="chips"><button class="chip" type="button">Estado <b>activos</b></button><button class="chip" type="button">Prioridad <b>todas</b></button><button class="chip" type="button">Sistema <b>todos</b></button><button class="chip add" type="button"><i data-i="filter"></i>Filtro</button></div>
+    </div>
+    <div class="rows" role="listbox" aria-label="Tickets" data-rows="activos" data-selected="1287"></div>
+    <div class="list-foot"><span class="keys"><span class="kbd">J</span> <span class="kbd">K</span> moverse</span><span class="keys"><span class="kbd">A</span> asignarme</span><span class="keys"><span class="kbd">E</span> estado</span><span class="keys"><span class="kbd">R</span> responder</span>
+      <span class="pager"><span class="num">1–11 de 11</span><button class="btn btn-ghost btn-icon" disabled aria-label="Página anterior"><i data-i="arrowl"></i></button><button class="btn btn-ghost btn-icon" disabled aria-label="Página siguiente"><i data-i="arrowr"></i></button></span></div>
+  </section>
+  <article class="ticket" aria-label="Ticket 1287">
+    <div class="t-head">
+      <div class="crumbs"><span class="mono">#1287</span><span class="sys">FACT</span><span>Facturación</span><span class="sep">/</span><span>Distribuidora Paraná Sur</span></div>
+      <h2>La factura electrónica rechaza CUIT con guiones</h2>
+      <div class="actions">
+        <label class="sr-only" for="q-st">Estado</label>
+        <button class="btn" id="q-st" aria-haspopup="listbox"><span class="st" data-s="progreso">En progreso</span><i data-i="down"></i></button>
+        <button class="btn" aria-haspopup="listbox" aria-label="Asignado a Lucía Ferreyra"><span class="av" style="width:20px;height:20px;font-size:10px">LF</span>Lucía Ferreyra<i data-i="down"></i></button>
+        <button class="btn">Marcar resuelto</button>
+        <a class="btn btn-ghost open" href="ticket-detail.html"><i data-i="external"></i>Abrir</a>
       </div>
-      <div class="head-tools">
-        <label class="input-icon">
-          <span class="sr-only">Buscar</span>
-          <span data-icon="search"></span>
-          <input class="input" type="search" placeholder="Buscar por título, número o cliente">
-        </label>
-        <a class="btn btn-primary" href="ticket-form.html"><span data-icon="plus"></span>Nuevo ticket</a>
-      </div>
-    </header>
-
-    <!-- Firma B: cada sistema es una línea de subte; el filtro por sistema son sus carteles de línea -->
-    <nav class="lines" aria-label="Filtrar por sistema">
-      <button class="line" aria-pressed="true" style="--l:#111"><span class="lp">TODOS</span><span><b>42</b> activos</span></button>
-      <button class="line" aria-pressed="false" style="--l:var(--ln-fact);--l-ink:#111"><span class="lp">FACT</span><span>Facturación <b>21</b></span></button>
-      <button class="line" aria-pressed="false" style="--l:var(--ln-rrhh)"><span class="lp">RRHH</span><span>Legajos <b>14</b></span></button>
-      <button class="line" aria-pressed="false" style="--l:var(--ln-stk)"><span class="lp">STK</span><span>Stock <b>12</b></span></button>
-      <button class="line" aria-pressed="false" style="--l:var(--ln-port)"><span class="lp">PORT</span><span>Portal <b>9</b></span></button>
-      <button class="line" aria-pressed="false" style="--l:var(--ln-tes)"><span class="lp">TES</span><span>Tesorería <b>6</b></span></button>
-    </nav>
-
-    <section class="sheet" aria-label="Listado de tickets">
-      <form class="filterbar" onsubmit="return false">
-        <div class="segmented" role="group" aria-label="Vista">
-          <button type="button" aria-pressed="true">Asignados a mí <span class="num">14</span></button>
-          <button type="button" aria-pressed="false">Sin asignar <span class="num">9</span></button>
-          <button type="button" aria-pressed="false">Todos <span class="num">118</span></button>
-        </div>
-        <label><span class="sr-only">Estado</span><select class="select"><option>Estado: activos</option><option>Abierto</option><option>En progreso</option><option>En espera</option><option>Resuelto</option><option>Cerrado</option></select></label>
-        <label><span class="sr-only">Prioridad</span>
-          <select class="select"><option>Prioridad: todas</option><option>Crítica</option><option>Alta</option><option>Media</option><option>Baja</option></select>
-        </label>
-        <label hidden><span class="sr-only">Sistema</span>
-          <select class="select"><option>Sistema: todos</option><option>FACT, Facturación</option><option>RRHH, Legajos</option><option>STK, Stock y depósitos</option><option>PORT, Portal de clientes</option><option>TES, Tesorería</option></select>
-        </label>
-      </form>
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr>
-            <th scope="col" style="width:88px"><button>N.º</button></th>
-            <th scope="col">Título</th>
-            <th scope="col" class="c-sys">Sistema</th>
-            <th scope="col" aria-sort="descending"><button>Prioridad <span data-icon="sort" class="icon-sm"></span></button></th>
-            <th scope="col">Estado</th>
-            <th scope="col">Asignado a</th>
-            <th scope="col"><button>Actualizado</button></th>
-          </tr></thead>
-          <tbody data-rows></tbody>
-        </table>
-      </div>
-      <footer class="pager">
-        <span>Mostrando <span class="num">1–10</span> de <span class="num">31</span></span>
-        <nav aria-label="Paginación">
-          <button class="page-btn" aria-label="Página anterior" disabled><span data-icon="left" class="icon-sm"></span></button>
-          <button class="page-btn" aria-current="page">1</button>
-          <button class="page-btn">2</button>
-          <button class="page-btn">3</button>
-          <button class="page-btn">4</button>
-          <button class="page-btn" aria-label="Página siguiente"><span data-icon="right" class="icon-sm"></span></button>
-        </nav>
-      </footer>
-    </section>
-  </div>
+    </div>
+    <dl class="props">
+      <div><dt>Prioridad</dt><dd><span class="pr" data-p="critica">Crítica</span></dd></div>
+      <div><dt>Sin respuesta al cliente</dt><dd><span class="age"><span class="bar" style="--f:20%"></span>12 min de 1 h</span></dd></div>
+      <div><dt>Abierto por</dt><dd>Pablo Giménez</dd></div>
+      <div><dt>Creado</dt><dd class="num">18/12 09:41</dd></div>
+    </dl>
+    <div class="thread">
+      <div class="msg client"><span class="av lg">PG</span><header><b>Pablo Giménez</b><span>Cliente</span><span class="num">18/12 09:41</span></header>
+        <div class="body"><p>Desde esta mañana, al emitir una factura A a clientes cargados con el CUIT en formato <span class="mono">30-71234567-9</span>, el sistema muestra "CUIT inválido" y no deja confirmar. Si borramos los guiones a mano funciona.</p>
+        <ol><li>Ventas, Nueva factura, tipo A.</li><li>Elegir cliente "Agro Insumos Delta".</li><li>Confirmar: aparece el error.</li></ol></div></div>
+      <div class="msg internal"><span class="av lg">TR</span><header><b>Tomás Rinaldi</b><span>Técnico</span><span class="num">09:58</span><span class="tag internal">Nota interna</span></header><div class="body"><p>Lo reproduzco. La validación nueva del CUIT se aplica antes de normalizar el texto. Se lo paso a Lucía, que tocó ese módulo.</p></div></div>
+      <div class="event">Lucía Ferreyra cambió el estado a En progreso y se asignó el ticket, 10:05</div>
+      <div class="msg"><span class="av lg">LF</span><header><b>Lucía Ferreyra</b><span>Técnica</span><span class="num">10:31</span><span class="tag public">Al cliente</span></header><p>Encontramos la causa: el validador corre sobre el valor sin normalizar. Lo probamos en staging y les avisamos antes del mediodía.</p></div>
+    </div>
+    <form class="reply" onsubmit="return false">
+      <div class="seg" role="group" aria-label="Tipo de respuesta"><button type="button" aria-pressed="true">Responder al cliente</button><button type="button" aria-pressed="false">Nota interna</button></div>
+      <label class="sr-only" for="r">Respuesta</label><textarea class="textarea" id="r" placeholder="Escribí la respuesta para Pablo Giménez"></textarea>
+      <div class="foot">Lo ve el cliente y queda en el historial.<button class="btn" type="button">Responder y pasar a En espera</button><button class="btn btn-primary"><i data-i="send"></i>Responder</button></div>
+    </form>
+  </article>
+</div>
 </main>
+</div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Navegación"></nav>
 </body>
 </html>
