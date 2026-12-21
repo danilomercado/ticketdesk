@@ -15,10 +15,12 @@ public class SqlServerFixture : IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
     public AppDbContext CreateContext()
-        => new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(_container.GetConnectionString()).Options);
+        => new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(ConnectionString).Options);
 }
 
 [CollectionDefinition(Name)]

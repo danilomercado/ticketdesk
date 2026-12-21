@@ -11,7 +11,9 @@ public class SmokeTests(SmokeTests.ApiFactory factory) : IClassFixture<SmokeTest
     {
         // Entorno Testing: en Development el arranque corre el seed y exigiría una base real.
         protected override void ConfigureWebHost(IWebHostBuilder builder)
-            => builder.UseEnvironment("Testing").UseSetting("ConnectionStrings:Default", "Server=127.0.0.1,1;Database=Fake;TrustServerCertificate=True");
+            => builder.UseEnvironment("Testing")
+                .UseSetting("ConnectionStrings:Default", "Server=127.0.0.1,1;Database=Fake;TrustServerCertificate=True")
+                .UseSetting("Jwt:Key", Guid.NewGuid().ToString("N"));
     }
 
     [Fact]
@@ -25,12 +27,23 @@ public class SmokeTests(SmokeTests.ApiFactory factory) : IClassFixture<SmokeTest
     }
 
     [Fact]
-    public async Task RutaInexistenteDevuelve404()
+    public async Task OpenApiSinTokenFueraDeDevelopmentDevuelve401()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RutaInexistenteSinTokenDevuelve401()
     {
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/weatherforecast");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        // La FallbackPolicy también alcanza a las rutas que no existen.
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }
