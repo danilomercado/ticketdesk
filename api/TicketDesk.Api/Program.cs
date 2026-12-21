@@ -17,6 +17,29 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Seed");
+    IEnumerable<string> pending;
+    try
+    {
+        pending = await db.Database.GetPendingMigrationsAsync();
+    }
+    catch (Exception ex)
+    {
+        throw new InvalidOperationException("No se pudo conectar a la base para correr el seed. ¿Está levantada (docker compose up -d db) y bien cargada ConnectionStrings:Default?", ex);
+    }
+
+    if (pending.Any())
+    {
+        throw new InvalidOperationException("La base no está migrada. Corré: dotnet ef database update -p TicketDesk.Api");
+    }
+
+    await Seed.RunAsync(db, app.Environment, app.Configuration, logger);
+}
+
+if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
 }
 
