@@ -59,7 +59,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: 5 sistemas (FACT, RRHH, STK, PORT, TES) y 3 usuarios de demo (uno por rol) solo en Development, con contraseña desde user-secrets y `PasswordHasher`. Nada de `HasData` (no van datos en la migración).
 - Criterios de aceptación: el seed corre una sola vez.
 - Tests: correrlo dos veces no duplica; fuera de Development no corre.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.2 Login con JWT
 - Objetivo: `POST /api/auth/login` y `GET /api/auth/me`.
