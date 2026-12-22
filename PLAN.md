@@ -97,9 +97,9 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T2.6 Estado, asignación y baja
 - Objetivo: `PATCH /status`, `PATCH /assignee`, `DELETE`.
 - Archivos: `Controllers/TicketsController.cs`, `Services/TicketService.cs`
-- Detalle: tabla de transiciones válidas en el servicio (ej. Cerrado no vuelve a En progreso). Cliente solo Resuelto→Cerrado o Resuelto→Abierto. Asignado debe ser Técnico/Admin activo. Cada cambio de estado crea `TicketStatusChange`.
+- Detalle: tabla de transiciones válidas en el servicio, para Técnico y Admin: Abierto → En progreso, En espera o Resuelto; En progreso → En espera o Resuelto; En espera → En progreso o Resuelto; Resuelto → Cerrado o Abierto; Cerrado es final. Cliente solo Resuelto→Cerrado o Resuelto→Abierto. Asignado debe ser Técnico/Admin activo. Cada cambio de estado crea `TicketStatusChange`.
 - Tests: transición válida; inválida → 400; Cliente intenta En progreso → 403; asignar a un Cliente → 400; Técnico borra → 403; Admin borra → 204.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.7 Comentarios
 - Objetivo: `GET/POST /api/tickets/{id}/comments`.

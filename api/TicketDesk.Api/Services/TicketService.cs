@@ -20,6 +20,16 @@ public class TicketService(AppDbContext db, TimeProvider clock)
     private static readonly TicketStatus[] ActiveStatuses =
         [TicketStatus.Abierto, TicketStatus.EnProgreso, TicketStatus.EnEspera];
 
+    // Cambios de estado permitidos a Tecnico y Admin: desde => hacia. Cerrado es final.
+    private static readonly Dictionary<TicketStatus, TicketStatus[]> Transitions = new()
+    {
+        [TicketStatus.Abierto] = [TicketStatus.EnProgreso, TicketStatus.EnEspera, TicketStatus.Resuelto],
+        [TicketStatus.EnProgreso] = [TicketStatus.EnEspera, TicketStatus.Resuelto],
+        [TicketStatus.EnEspera] = [TicketStatus.EnProgreso, TicketStatus.Resuelto],
+        [TicketStatus.Resuelto] = [TicketStatus.Cerrado, TicketStatus.Abierto],
+        [TicketStatus.Cerrado] = [],
+    };
+
     public async Task<TicketListResponse> ListAsync(TicketQuery filter, CurrentUser user, CancellationToken ct)
     {
         // Un solo "ahora" para el filtro, el orden y los minutos de la respuesta.
@@ -198,23 +208,104 @@ public class TicketService(AppDbContext db, TimeProvider clock)
         ticket.AssignedToId = assigneeId;
         ticket.UpdatedAt = clock.GetUtcNow();
 
-        try
+        return await TrySaveAsync(ct) ? await SavedAsync(id, user, ct) : new(TicketOutcome.Conflict);
+    }
+
+    public async Task<TicketResult> ChangeStatusAsync(int id, StatusRequest request, CurrentUser user, CancellationToken ct)
+    {
+        var ticket = await Visible(user).SingleOrDefaultAsync(t => t.Id == id, ct);
+        if (ticket is null)
         {
-            await db.SaveChangesAsync(ct);
+            return new(TicketOutcome.NotFound);
         }
-        catch (DbUpdateConcurrencyException)
+
+        var from = ticket.Status;
+        var to = request.Status!.Value;
+
+        // Un Cliente solo cierra o reabre lo que ya está resuelto.
+        if (!user.IsStaff && !(from == TicketStatus.Resuelto && to is TicketStatus.Cerrado or TicketStatus.Abierto))
+        {
+            return new(TicketOutcome.Forbidden, Message: "Solo podés cerrar o reabrir un ticket Resuelto.");
+        }
+
+        if (!Transitions[from].Contains(to))
+        {
+            return new(TicketOutcome.Invalid, Field: nameof(StatusRequest.Status), Message: $"No se puede pasar de {from} a {to}.");
+        }
+
+        var now = clock.GetUtcNow();
+        ticket.Status = to;
+        ticket.UpdatedAt = now;
+        // Misma transacción, en dos guardados: primero el ticket y después el historial. Así se bloquea en
+        // el mismo orden que el DELETE (ticket, historial) y no hay deadlock. Sin Commit se deshace todo.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!await TrySaveAsync(ct))
         {
             return new(TicketOutcome.Conflict);
         }
 
+        db.TicketStatusChanges.Add(new TicketStatusChange
+        {
+            TicketId = id,
+            From = from,
+            To = to,
+            ChangedById = user.Id,
+            ChangedAt = now,
+        });
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
         return await SavedAsync(id, user, ct);
+    }
+
+    public async Task<TicketResult> AssignAsync(int id, AssigneeRequest request, CurrentUser user, CancellationToken ct)
+    {
+        var ticket = await Visible(user).SingleOrDefaultAsync(t => t.Id == id, ct);
+        if (ticket is null)
+        {
+            return new(TicketOutcome.NotFound);
+        }
+
+        if (!user.IsStaff)
+        {
+            return new(TicketOutcome.Forbidden, Message: CannotAssign);
+        }
+
+        // Se valida siempre, aunque sea el mismo: acá se está pidiendo asignar.
+        if (await CheckAssigneeAsync(request.AssignedToId, ct) is { } invalid)
+        {
+            return invalid;
+        }
+
+        ticket.AssignedToId = request.AssignedToId;
+        ticket.UpdatedAt = clock.GetUtcNow();
+
+        return await TrySaveAsync(ct) ? await SavedAsync(id, user, ct) : new(TicketOutcome.Conflict);
+    }
+
+    /// <summary>False si no existe. Comentarios e historial se van por la cascada de la base.</summary>
+    public async Task<bool> DeleteAsync(int id, CurrentUser user, CancellationToken ct)
+        => await Visible(user).Where(t => t.Id == id).ExecuteDeleteAsync(ct) > 0;
+
+    // El control de concurrencia es el RowVersion leído por EF: false si la fila cambió o se borró (409).
+    private async Task<bool> TrySaveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
     }
 
     // El ticket pudo borrarse justo después de guardar.
     private async Task<TicketResult> SavedAsync(int id, CurrentUser user, CancellationToken ct)
         => await GetAsync(id, user, ct) is { } detail ? new(TicketOutcome.Ok, detail) : new(TicketOutcome.NotFound);
 
-    // Único filtro de "qué tickets puede ver este usuario": listado, detalle y edición pasan por acá.
+    // Único filtro de "qué tickets puede ver este usuario": toda lectura y cambio de un ticket pasa por acá.
     private IQueryable<Ticket> Visible(CurrentUser user)
         => user.IsStaff ? db.Tickets : db.Tickets.Where(t => t.CreatedById == user.Id);
 
@@ -226,14 +317,15 @@ public class TicketService(AppDbContext db, TimeProvider clock)
             return new(TicketOutcome.Invalid, Field: nameof(TicketRequest.SystemId), Message: "El sistema no existe o está inactivo.");
         }
 
-        if (assigneeId is { } id && id != current?.AssignedToId
-            && !await db.Users.AnyAsync(u => u.Id == id && u.IsActive && (u.Role == Role.Tecnico || u.Role == Role.Admin), ct))
-        {
-            return new(TicketOutcome.Invalid, Field: nameof(TicketRequest.AssignedToId), Message: "El asignado tiene que ser un técnico o admin activo.");
-        }
-
-        return null;
+        return assigneeId == current?.AssignedToId ? null : await CheckAssigneeAsync(assigneeId, ct);
     }
+
+    // Null (sin asignar) siempre vale.
+    private async Task<TicketResult?> CheckAssigneeAsync(int? assigneeId, CancellationToken ct)
+        => assigneeId is { } id
+            && !await db.Users.AnyAsync(u => u.Id == id && u.IsActive && (u.Role == Role.Tecnico || u.Role == Role.Admin), ct)
+            ? new(TicketOutcome.Invalid, Field: nameof(TicketRequest.AssignedToId), Message: "El asignado tiene que ser un técnico o admin activo.")
+            : null;
 
     private static IQueryable<TicketRow> Rows(IQueryable<Ticket> tickets) => tickets.Select(t => new TicketRow
     {

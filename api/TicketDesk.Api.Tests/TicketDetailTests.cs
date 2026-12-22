@@ -3,7 +3,6 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using TicketDesk.Api.Controllers;
 using TicketDesk.Api.Entities;
 
@@ -446,59 +445,4 @@ public sealed class TicketDetailTests : TicketTestBase
 
     private Task<HttpResponseMessage> PutAsync(User? user, int id, JsonObject body)
         => SendAsync(HttpMethod.Put, $"/api/tickets/{id}", user, body.ToJsonString());
-
-    private async Task<Ticket> FindAsync(int id)
-    {
-        await using var db = Fixture.CreateContext();
-        return await db.Tickets.SingleAsync(t => t.Id == id);
-    }
-
-    private static async Task<JsonElement> ReadAsync(HttpResponseMessage response, HttpStatusCode expected)
-    {
-        var body = await response.Content.ReadAsStringAsync();
-        Assert.True(expected == response.StatusCode, $"{(int)response.StatusCode}: {body}");
-        using var json = JsonDocument.Parse(body);
-        return json.RootElement.Clone();
-    }
-
-    // ProblemDetails sin el traceId, que cambia en cada request.
-    private static async Task<string> ProblemAsync(HttpResponseMessage response, HttpStatusCode expected)
-    {
-        using (response)
-        {
-            var problem = await ReadAsync(response, expected);
-            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-            return string.Join(';', problem.EnumerateObject().Where(p => p.Name != "traceId").Select(p => $"{p.Name}={p.Value}"));
-        }
-    }
-
-    // Las claves llegan como "Title" (validación) o "$.priority" (lectura del JSON).
-    private static async Task FieldErrorAsync(HttpResponseMessage response, string field)
-    {
-        using (response)
-        {
-            var problem = await ReadAsync(response, HttpStatusCode.BadRequest);
-            Assert.Contains(
-                problem.GetProperty("errors").EnumerateObject(),
-                e => e.Name.EndsWith(field, StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
-    private sealed class SaveHook : SaveChangesInterceptor
-    {
-        public Func<Task>? BeforeSave { get; set; }
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData,
-            InterceptionResult<int> result,
-            CancellationToken cancellationToken = default)
-        {
-            if (BeforeSave is { } hook)
-            {
-                await hook();
-            }
-
-            return result;
-        }
-    }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicketDesk.Api.Auth;
 using TicketDesk.Api.Dtos;
+using TicketDesk.Api.Entities;
 using TicketDesk.Api.Services;
 
 namespace TicketDesk.Api.Controllers;
@@ -57,6 +58,43 @@ public class TicketsController(TicketService tickets) : ControllerBase
 
         var result = await tickets.UpdateAsync(id, request, user, ct);
         return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+    }
+
+    [HttpPatch("{id:int}/status")]
+    public async Task<ActionResult<TicketDetail>> ChangeStatus(int id, StatusRequest request, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        var result = await tickets.ChangeStatusAsync(id, request, user, ct);
+        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+    }
+
+    [HttpPatch("{id:int}/assignee")]
+    public async Task<ActionResult<TicketDetail>> Assign(int id, AssigneeRequest request, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        var result = await tickets.AssignAsync(id, request, user, ct);
+        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+    }
+
+    // El rol lo chequea el framework antes de entrar: quien no es Admin recibe 403 exista o no el ticket.
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = nameof(Role.Admin))]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        return await tickets.DeleteAsync(id, user, ct) ? NoContent() : Error(new(TicketOutcome.NotFound));
     }
 
     private ActionResult Error(TicketResult result)

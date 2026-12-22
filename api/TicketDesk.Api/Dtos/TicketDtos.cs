@@ -70,6 +70,36 @@ public sealed record UpdateTicketRequest : TicketRequest
     public byte[]? RowVersion { get; init; }
 }
 
+public sealed record StatusRequest
+{
+    [Required]
+    public TicketStatus? Status { get; init; }
+}
+
+public sealed record AssigneeRequest : IValidatableObject
+{
+    // El setter solo corre si el campo viaja: así el null que desasigna no se confunde con un campo ausente.
+    private bool _sent;
+
+    public int? AssignedToId
+    {
+        get;
+        init
+        {
+            field = value;
+            _sent = true;
+        }
+    }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!_sent)
+        {
+            yield return new("El campo es obligatorio; null desasigna.", [nameof(AssignedToId)]);
+        }
+    }
+}
+
 public enum TicketOutcome
 {
     Ok,
@@ -79,7 +109,7 @@ public enum TicketOutcome
     Conflict,
 }
 
-/// <summary>Resultado de un alta o una edición; el controller lo traduce a HTTP.</summary>
+/// <summary>Resultado de un alta o de un cambio; el controller lo traduce a HTTP.</summary>
 public sealed record TicketResult(TicketOutcome Outcome, TicketDetail? Ticket = null, string? Field = null, string? Message = null);
 
 public sealed record TicketHistoryItem(TicketStatus From, TicketStatus To, string ChangedByName, DateTimeOffset ChangedAt);
