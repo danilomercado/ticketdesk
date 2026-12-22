@@ -112,7 +112,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T2.8 ABM de usuarios
 - Objetivo: `GET/POST/PUT/DELETE /api/users` y `GET /api/users/assignable`.
 - Archivos: `Controllers/UsersController.cs`, `Services/UserService.cs`, `Dtos/UserDtos.cs`
-- Detalle: DELETE desactiva. Contraseña inicial en el alta (mín. 10). Empresa obligatoria si es Cliente.
+- Detalle: DELETE desactiva y revoca todos los refresh tokens del usuario (si no, al reactivarlo volverían a servir). Contraseña inicial en el alta (mín. 10). Empresa obligatoria si es Cliente.
 - Seguridad: solo Admin (salvo `assignable`: Técnico y Admin). Admin no puede desactivarse ni bajarse el rol.
 - Tests: Técnico lista usuarios → 403; email duplicado → 409; admin se desactiva → 400; respuesta nunca incluye `PasswordHash`.
 - Estado: pendiente
@@ -127,7 +127,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T2.10 Endurecer la API
 - Objetivo: headers de seguridad, ProblemDetails global, CORS de producción, `/health`.
 - Archivos: `Program.cs`, `Auth/SecurityHeadersMiddleware.cs`
-- Detalle: CSP, HSTS (fuera de Development), `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Excepciones no manejadas → 500 sin detalle fuera de Development. CORS solo con el origen configurado.
+- Detalle: CSP, HSTS (fuera de Development), `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Excepciones no manejadas → 500 sin detalle fuera de Development. CORS solo con el origen configurado. Rate limit propio en `/api/auth/refresh`, más holgado que el de login. Los 401 y 429 del middleware también salen como ProblemDetails.
 - Tests: headers presentes; excepción forzada no filtra stack trace en Production.
 - Estado: pendiente
 
@@ -183,7 +183,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T4.2 Interceptors
 - Objetivo: `authInterceptor` (header Authorization y reintento con refresh ante 401) y `errorInterceptor` (ProblemDetails a mensaje).
 - Archivos: `core/interceptors/auth.interceptor.ts`, `core/interceptors/error.interceptor.ts`
-- Detalle: un solo refresh en vuelo aunque fallen varias requests a la vez. Si el refresh falla, logout y al login.
+- Detalle: un solo refresh en vuelo aunque fallen varias requests a la vez, y coordinado entre pestañas (por ejemplo, Web Locks): dos pestañas que refrescan juntas cuentan como reuso y cierran la sesión. Si el refresh falla, logout y al login.
 - Tests: agrega el header; ante 401 refresca y reintenta una vez; si vuelve a fallar navega a `/login`.
 - Estado: pendiente
 
@@ -298,6 +298,9 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: pasar la skill `seguridad-fullstack` y un chequeo AA (teclado, foco, contraste) de todas las pantallas.
 - Detalle: corregir lo que salga en tareas nuevas, no acá.
 - Estado: pendiente
+
+### Deuda anotada
+- Los refresh tokens vencidos no se borran nunca: la tabla `RefreshTokens` crece con cada refresh. No molesta en la demo; en producción haría falta una limpieza periódica.
 
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.

@@ -32,6 +32,7 @@ Vos no escribís código de la tarea: preparás, delegás, decidís y me inform�
 
 5. Informame, corto y en español rioplatense:
    - Resumen por arriba de lo que se hizo y por qué, en 4 a 6 líneas: qué queda andando, cómo encaja en la arquitectura y la decisión principal que se tomó. Los diffs los miro yo.
+   - Explicación del código (obligatoria, no la reemplaza el resumen): qué hace cada archivo y el recorrido paso a paso de un pedido o de una acción en pantalla, con archivo:línea, y por qué se resolvió así. En palabras simples, para que yo lo pueda contar sin abrir el diff.
    - Archivos tocados (git diff --stat real) y qué hace cada cambio.
    - Veredicto de Agus y cuántas vueltas hubo.
    - Qué tengo que entender sí o sí, con los conceptos nuevos definidos en una línea.

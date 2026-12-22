@@ -33,6 +33,7 @@ Gestor de incidencias con tres roles (Cliente carga, Técnico resuelve, Admin su
 - Una tarea no está terminada sin sus tests (caso feliz y casos que fallan) y con tests, linter y build en verde. Lo que no se pudo probar se dice. Al cerrarla, actualizá su estado en `PLAN.md`.
 - **Una tarea** ("hacé T1.2"): rama `feat/T1.2-<tema>`; implementá, probá, informá y frená.
 - **Un lote** ("hacé T2.1 a T2.5"): una sola rama `feat/lote-N-<tema>`, un commit local por tarea (`T2.1: <qué hace>`), sin push. Cortá el lote si una tarea falla dos veces, necesita una decisión que no está en el plan, pasa las 300 líneas o toca algo fuera del plan.
+- Al cerrar cada tarea (también dentro de un lote), el informe explica el código: qué hace cada archivo, el recorrido paso a paso con `archivo:línea` y por qué se hizo así. Un resumen de resultados no alcanza.
 - Agentes: `miqueas` (Sonnet) implementa y `agus` (Opus) audita; el orquestador no escribe código de la tarea. Definiciones en `.claude/agents/`.
 - Confirmá la rama con `git branch --show-current` antes de tocar código. No cambies decisiones de `docs/arquitectura.md` ni sumes librerías sin preguntar. Fuera de lotes no hagas commits; push y merge los hace Danilo.
 
