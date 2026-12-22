@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -5,7 +7,7 @@ using TicketDesk.Api.Entities;
 
 namespace TicketDesk.Api.Services;
 
-/// <summary>Emite los access tokens y define cómo se validan.</summary>
+/// <summary>Emite los access y refresh tokens y define cómo se validan los primeros.</summary>
 public sealed class TokenService(SymmetricSecurityKey key)
 {
     public const string Issuer = "TicketDesk.Api";
@@ -15,6 +17,13 @@ public sealed class TokenService(SymmetricSecurityKey key)
     public const int MinKeyBytes = 32;
 
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(7);
+
+    /// <summary>Token opaco de 32 bytes aleatorios.</summary>
+    public static string CreateRefreshToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>Lo único que se guarda en la base. Sin sal: la entrada ya es aleatoria.</summary>
+    public static string HashRefreshToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     public static SymmetricSecurityKey CreateKey(IConfiguration config)
     {
