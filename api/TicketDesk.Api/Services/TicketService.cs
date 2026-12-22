@@ -287,6 +287,80 @@ public class TicketService(AppDbContext db, TimeProvider clock)
     public async Task<bool> DeleteAsync(int id, CurrentUser user, CancellationToken ct)
         => await Visible(user).Where(t => t.Id == id).ExecuteDeleteAsync(ct) > 0;
 
+    /// <summary>Null si no existe o si es de otro Cliente. Las notas internas no salen de la base para un Cliente.</summary>
+    public async Task<IReadOnlyList<CommentItem>?> ListCommentsAsync(int ticketId, CurrentUser user, CancellationToken ct)
+    {
+        if (!await Visible(user).AnyAsync(t => t.Id == ticketId, ct))
+        {
+            return null;
+        }
+
+        var comments = db.Comments.Where(c => c.TicketId == ticketId);
+        if (!user.IsStaff)
+        {
+            comments = comments.Where(c => !c.IsInternal);
+        }
+
+        return await comments
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
+            .Select(c => new CommentItem(c.Id, c.Body, c.IsInternal, c.AuthorId, c.Author!.Name, c.Author.Role, c.CreatedAt))
+            .ToListAsync(ct);
+    }
+
+    public async Task<CommentResult> AddCommentAsync(int ticketId, CommentRequest request, CurrentUser user, CancellationToken ct)
+    {
+        // UPDLOCK: el ticket queda tomado hasta el Commit. Otro comentario, un cambio de estado o el DELETE
+        // esperan, así que lo que se chequea acá sigue valiendo al guardar. Es el primer bloqueo de la
+        // transacción, el mismo orden que usan esas otras escrituras: entre ellas (comentario, /status y
+        // DELETE) no hay deadlock. Las lecturas quedan fuera de esa garantía.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var locked = db.Tickets.FromSql($"SELECT * FROM [Tickets] WITH (UPDLOCK) WHERE [Id] = {ticketId}");
+        var ticket = await Visible(user, locked).SingleOrDefaultAsync(ct);
+        if (ticket is null)
+        {
+            return new(null, new(TicketOutcome.NotFound));
+        }
+
+        if (!user.IsStaff && request.IsInternal)
+        {
+            return new(null, new(TicketOutcome.Forbidden, Message: "Un cliente no puede dejar notas internas."));
+        }
+
+        if (ticket.Status == TicketStatus.Cerrado)
+        {
+            return new(null, new(TicketOutcome.Conflict, Message: "El ticket está Cerrado y no admite comentarios."));
+        }
+
+        // La hora se toma con el bloqueo en la mano: el orden de las fechas es el orden en que se guardó.
+        var now = clock.GetUtcNow();
+        var comment = new Comment
+        {
+            TicketId = ticketId,
+            AuthorId = user.Id,
+            Body = request.Body,
+            IsInternal = request.IsInternal,
+            CreatedAt = now,
+        };
+        db.Comments.Add(comment);
+
+        // Una nota interna no toca el ticket: ni fechas ni RowVersion, que el Cliente ve en el detalle.
+        if (!request.IsInternal)
+        {
+            ticket.UpdatedAt = now;
+            if (user.IsStaff)
+            {
+                ticket.LastClientReplyAt = now;
+                ticket.FirstResponseAt ??= now;
+            }
+        }
+
+        var author = await db.Users.Where(u => u.Id == user.Id).Select(u => new { u.Name, u.Role }).SingleAsync(ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return new(new CommentItem(comment.Id, comment.Body, comment.IsInternal, user.Id, author.Name, author.Role, now));
+    }
+
     // El control de concurrencia es el RowVersion leído por EF: false si la fila cambió o se borró (409).
     private async Task<bool> TrySaveAsync(CancellationToken ct)
     {
@@ -306,8 +380,12 @@ public class TicketService(AppDbContext db, TimeProvider clock)
         => await GetAsync(id, user, ct) is { } detail ? new(TicketOutcome.Ok, detail) : new(TicketOutcome.NotFound);
 
     // Único filtro de "qué tickets puede ver este usuario": toda lectura y cambio de un ticket pasa por acá.
-    private IQueryable<Ticket> Visible(CurrentUser user)
-        => user.IsStaff ? db.Tickets : db.Tickets.Where(t => t.CreatedById == user.Id);
+    // source permite partir de otra consulta sobre Tickets (la que bloquea la fila).
+    private IQueryable<Ticket> Visible(CurrentUser user, IQueryable<Ticket>? source = null)
+    {
+        var tickets = source ?? db.Tickets;
+        return user.IsStaff ? tickets : tickets.Where(t => t.CreatedById == user.Id);
+    }
 
     // En una edición (current), lo que no cambia no se revalida.
     private async Task<TicketResult?> CheckReferencesAsync(int systemId, int? assigneeId, Ticket? current, CancellationToken ct)

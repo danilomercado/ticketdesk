@@ -104,10 +104,10 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T2.7 Comentarios
 - Objetivo: `GET/POST /api/tickets/{id}/comments`.
 - Archivos: `Controllers/CommentsController.cs`, `Services/TicketService.cs`, `Dtos/CommentDtos.cs`
-- Detalle: autor y fecha los pone el servidor. Body 1–2000. Orden cronológico. `isInternal` solo lo pueden mandar Técnico/Admin; una respuesta pública de técnico actualiza `LastClientReplyAt` (y `FirstResponseAt` si es la primera).
+- Detalle: autor y fecha los pone el servidor. Body 1–2000. Orden cronológico. `isInternal` solo lo pueden mandar Técnico/Admin; una respuesta pública de técnico actualiza `LastClientReplyAt` (y `FirstResponseAt` si es la primera). Una nota interna no toca el ticket (ni `UpdatedAt` ni el reloj), para que el Cliente no note actividad interna. Un ticket Cerrado no admite comentarios nuevos (409). El GET devuelve la conversación entera: es la excepción a la regla de paginar.
 - Seguridad: el Cliente nunca recibe notas internas (filtrar en la consulta, no en el front).
 - Tests: comentar ok; vacío → 400; Cliente en ticket ajeno → 404; Cliente manda `isInternal=true` → 403; Cliente lista comentarios y no ve notas internas.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.8 ABM de usuarios
 - Objetivo: `GET/POST/PUT/DELETE /api/users` y `GET /api/users/assignable`.

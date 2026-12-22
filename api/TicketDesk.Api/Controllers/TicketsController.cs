@@ -31,7 +31,7 @@ public class TicketsController(TicketService tickets) : ControllerBase
             return Unauthorized();
         }
 
-        return await tickets.GetAsync(id, user, ct) is { } ticket ? ticket : Error(new(TicketOutcome.NotFound));
+        return await tickets.GetAsync(id, user, ct) is { } ticket ? ticket : this.TicketError(new(TicketOutcome.NotFound));
     }
 
     [HttpPost]
@@ -45,7 +45,7 @@ public class TicketsController(TicketService tickets) : ControllerBase
         var result = await tickets.CreateAsync(request, user, ct);
         return result.Outcome == TicketOutcome.Ok
             ? CreatedAtAction(nameof(Get), new { id = result.Ticket!.Id }, result.Ticket)
-            : Error(result);
+            : this.TicketError(result);
     }
 
     [HttpPut("{id:int}")]
@@ -57,7 +57,7 @@ public class TicketsController(TicketService tickets) : ControllerBase
         }
 
         var result = await tickets.UpdateAsync(id, request, user, ct);
-        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : this.TicketError(result);
     }
 
     [HttpPatch("{id:int}/status")]
@@ -69,7 +69,7 @@ public class TicketsController(TicketService tickets) : ControllerBase
         }
 
         var result = await tickets.ChangeStatusAsync(id, request, user, ct);
-        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : this.TicketError(result);
     }
 
     [HttpPatch("{id:int}/assignee")]
@@ -81,7 +81,7 @@ public class TicketsController(TicketService tickets) : ControllerBase
         }
 
         var result = await tickets.AssignAsync(id, request, user, ct);
-        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : this.TicketError(result);
     }
 
     // El rol lo chequea el framework antes de entrar: quien no es Admin recibe 403 exista o no el ticket.
@@ -94,22 +94,28 @@ public class TicketsController(TicketService tickets) : ControllerBase
             return Unauthorized();
         }
 
-        return await tickets.DeleteAsync(id, user, ct) ? NoContent() : Error(new(TicketOutcome.NotFound));
+        return await tickets.DeleteAsync(id, user, ct) ? NoContent() : this.TicketError(new(TicketOutcome.NotFound));
     }
+}
 
-    private ActionResult Error(TicketResult result)
+// Traducción a HTTP de los fallos del servicio; la usan los tickets y sus comentarios.
+internal static class TicketErrors
+{
+    public static ActionResult TicketError(this ControllerBase controller, TicketResult result)
     {
         switch (result.Outcome)
         {
             case TicketOutcome.NotFound:
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "El ticket no existe.");
+                return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "El ticket no existe.");
             case TicketOutcome.Forbidden:
-                return Problem(statusCode: StatusCodes.Status403Forbidden, title: result.Message);
+                return controller.Problem(statusCode: StatusCodes.Status403Forbidden, title: result.Message);
             case TicketOutcome.Conflict:
-                return Problem(statusCode: StatusCodes.Status409Conflict, title: "El ticket cambió mientras lo editabas. Volvé a cargarlo.");
+                return controller.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: result.Message ?? "El ticket cambió mientras lo editabas. Volvé a cargarlo.");
             default:
-                ModelState.AddModelError(result.Field!, result.Message!);
-                return ValidationProblem(ModelState);
+                controller.ModelState.AddModelError(result.Field!, result.Message!);
+                return controller.ValidationProblem(controller.ModelState);
         }
     }
 }
