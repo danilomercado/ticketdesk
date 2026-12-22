@@ -76,7 +76,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: token opaco aleatorio de 32 bytes, se guarda hasheado (SHA-256), 7 días, rotación en cada uso; reusar uno ya rotado revoca toda la cadena. Cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`.
 - Criterios de aceptación: con la cookie se obtiene un access token nuevo; tras logout, refresh → 401.
 - Tests: refresh ok; refresh vencido → 401; refresh reusado → 401 y cadena revocada; logout revoca.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.4 Listado de tickets paginado
 - Objetivo: `GET /api/tickets` con filtros, orden y paginación en servidor.
@@ -306,5 +306,5 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T8.3 Deploy (opcional)
 - Objetivo: front en Cloudflare Pages, API y base en Azure, con el checklist de `docs/arquitectura.md §6`.
-- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta.
+- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta. Detrás de Cloudflare, configurar `ForwardedHeaders` solo con proxies conocidos (si no, el límite de login cuenta la IP del proxy). Front y API tienen que compartir dominio registrable (dominio propio con subdominios, o proxy de `/api`): con `SameSite=Strict` la cookie de refresh no viaja entre los dominios gratuitos de Pages y Azure.
 - Estado: pendiente
