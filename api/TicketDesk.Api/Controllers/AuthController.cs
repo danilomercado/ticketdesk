@@ -1,8 +1,7 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.IdentityModel.JsonWebTokens;
+using TicketDesk.Api.Auth;
 using TicketDesk.Api.Dtos;
 using TicketDesk.Api.Services;
 
@@ -56,9 +55,8 @@ public class AuthController(AuthService auth) : ControllerBase
     [Authorize]
     public async Task<ActionResult<UserResponse>> Me(CancellationToken ct)
     {
-        var sub = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        var user = int.TryParse(sub, CultureInfo.InvariantCulture, out var id)
-            ? await auth.GetActiveUserAsync(id, ct)
+        var user = CurrentUser.From(User) is { } current
+            ? await auth.GetActiveUserAsync(current.Id, ct)
             : null;
 
         return user is null ? Unauthorized() : user;
