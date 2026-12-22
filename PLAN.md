@@ -84,7 +84,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: filtros `status` (uno o varios), `priority`, `systemId`, `q` (título, id o empresa), `view` (`all`, `mine`, `unassigned`, `overdue`, `waiting`, `resolved`), igual que las vistas de la bandeja. Orden por defecto: más urgentes primero (vencidos, después por fracción del plazo consumida). Cada ítem trae `waitingMinutes` y `slaMinutes` para la barrita de tiempo. `pageSize` 1–50 (default 10). Respuesta `{ items, page, pageSize, total }`. Proyección a DTO con `Select`, sin N+1.
 - Seguridad: si el rol es Cliente se filtra por `CreatedById` en el servicio, ignore lo que pida.
 - Tests: Cliente solo recibe los suyos; filtros combinados; `pageSize=500` → 400; `q` con comillas no rompe.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.5 Detalle, alta y edición de ticket
 - Objetivo: `GET /api/tickets/{id}`, `POST`, `PUT`.
