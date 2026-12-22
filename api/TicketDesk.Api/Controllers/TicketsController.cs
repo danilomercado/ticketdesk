@@ -21,4 +21,57 @@ public class TicketsController(TicketService tickets) : ControllerBase
 
         return await tickets.ListAsync(filter, user, ct);
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<TicketDetail>> Get(int id, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        return await tickets.GetAsync(id, user, ct) is { } ticket ? ticket : Error(new(TicketOutcome.NotFound));
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<TicketDetail>> Create(TicketRequest request, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        var result = await tickets.CreateAsync(request, user, ct);
+        return result.Outcome == TicketOutcome.Ok
+            ? CreatedAtAction(nameof(Get), new { id = result.Ticket!.Id }, result.Ticket)
+            : Error(result);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<TicketDetail>> Update(int id, UpdateTicketRequest request, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        var result = await tickets.UpdateAsync(id, request, user, ct);
+        return result.Outcome == TicketOutcome.Ok ? result.Ticket! : Error(result);
+    }
+
+    private ActionResult Error(TicketResult result)
+    {
+        switch (result.Outcome)
+        {
+            case TicketOutcome.NotFound:
+                return Problem(statusCode: StatusCodes.Status404NotFound, title: "El ticket no existe.");
+            case TicketOutcome.Forbidden:
+                return Problem(statusCode: StatusCodes.Status403Forbidden, title: result.Message);
+            case TicketOutcome.Conflict:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "El ticket cambió mientras lo editabas. Volvé a cargarlo.");
+            default:
+                ModelState.AddModelError(result.Field!, result.Message!);
+                return ValidationProblem(ModelState);
+        }
+    }
 }

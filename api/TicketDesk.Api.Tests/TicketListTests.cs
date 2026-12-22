@@ -1,114 +1,28 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
-using TicketDesk.Api.Data;
 using TicketDesk.Api.Entities;
-using TicketDesk.Api.Services;
 
 namespace TicketDesk.Api.Tests;
 
 // La base se comparte: cada test crea sus usuarios y su sistema, y el personal filtra por ese sistema.
 [Collection(SqlServerDefinition.Name)]
-public sealed class TicketListTests : IAsyncLifetime
+public sealed class TicketListTests : TicketTestBase
 {
-    private readonly SqlServerFixture _fixture;
-    private readonly FixedClock _clock = new(DateTimeOffset.UtcNow);
-    private readonly QueryCounter _queries = new();
-    private readonly WebApplicationFactory<Program> _factory;
-    private readonly HttpClient _client;
-    private AffectedSystem _system = null!;
+    private readonly QueryCounter _queries;
 
     public TicketListTests(SqlServerFixture fixture)
+        : this(fixture, new QueryCounter())
     {
-        _fixture = fixture;
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder => builder.UseEnvironment("Testing")
-                .UseSetting("ConnectionStrings:Default", fixture.ConnectionString)
-                .UseSetting("Jwt:Key", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"))
-                .ConfigureTestServices(services =>
-                {
-                    services.AddSingleton<TimeProvider>(_clock);
-                    services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(_queries));
-                }));
-        _client = _factory.CreateClient();
     }
 
-    public async Task InitializeAsync() => _system = await CreateSystemAsync();
+    private TicketListTests(SqlServerFixture fixture, QueryCounter queries)
+        : base(fixture, queries) => _queries = queries;
 
-    public Task DisposeAsync()
-    {
-        _client.Dispose();
-        _factory.Dispose();
-        return Task.CompletedTask;
-    }
-
-    private DateTimeOffset Ago(int minutes) => _clock.Now.AddMinutes(-minutes);
-
-    private async Task<T> SaveAsync<T>(T entity)
-        where T : class
-    {
-        await using var db = _fixture.CreateContext();
-        db.Add(entity);
-        await db.SaveChangesAsync();
-        return entity;
-    }
-
-    private Task<AffectedSystem> CreateSystemAsync()
-        => SaveAsync(new AffectedSystem { Code = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), Name = "Facturación" });
-
-    private Task<User> CreateUserAsync(Role role = Role.Cliente, string company = "Acme") => SaveAsync(new User
-    {
-        Name = $"Persona {role}",
-        Email = $"{Guid.NewGuid():N}@example.com",
-        PasswordHash = "hash",
-        Role = role,
-        Company = role == Role.Cliente ? company : null,
-        CreatedAt = _clock.Now,
-    });
-
-    private Task<Ticket> CreateTicketAsync(
-        User author,
-        int minutesAgo = 10,
-        TicketPriority priority = TicketPriority.Media,
-        TicketStatus status = TicketStatus.Abierto,
-        User? assignee = null,
-        string title = "No carga el módulo",
-        DateTimeOffset? createdAt = null,
-        DateTimeOffset? lastReplyAt = null,
-        DateTimeOffset? updatedAt = null,
-        int? systemId = null) => SaveAsync(new Ticket
-        {
-            Title = title,
-            Description = "Al abrir el módulo queda cargando para siempre.",
-            Priority = priority,
-            Status = status,
-            SystemId = systemId ?? _system.Id,
-            CreatedById = author.Id,
-            AssignedToId = assignee?.Id,
-            CreatedAt = createdAt ?? Ago(minutesAgo),
-            UpdatedAt = updatedAt ?? createdAt ?? Ago(minutesAgo),
-            LastClientReplyAt = lastReplyAt,
-        });
-
-    private async Task<HttpResponseMessage> GetAsync(User? user, string query = "")
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/tickets?{query}");
-        if (user is not null)
-        {
-            var (token, _) = _factory.Services.GetRequiredService<TokenService>().Create(user);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
-
-        return await _client.SendAsync(request);
-    }
+    private Task<HttpResponseMessage> GetAsync(User? user, string query = "")
+        => SendAsync(HttpMethod.Get, $"/api/tickets?{query}", user);
 
     private async Task<JsonElement> ListAsync(User user, string query = "")
     {
@@ -158,7 +72,7 @@ public sealed class TicketListTests : IAsyncLifetime
         };
 
         AssertTickets(await ListAsync(mine, $"view={view}"), expected);
-        AssertTickets(await ListAsync(mine, $"view={view}&systemId={_system.Id}&q=Misma"), expected);
+        AssertTickets(await ListAsync(mine, $"view={view}&systemId={Sys.Id}&q=Misma"), expected);
     }
 
     [Fact]
@@ -182,7 +96,7 @@ public sealed class TicketListTests : IAsyncLifetime
         var first = await CreateTicketAsync(await CreateUserAsync());
         var second = await CreateTicketAsync(await CreateUserAsync());
 
-        AssertTickets(await ListAsync(await CreateUserAsync(role), $"systemId={_system.Id}"), first, second);
+        AssertTickets(await ListAsync(await CreateUserAsync(role), $"systemId={Sys.Id}"), first, second);
     }
 
     [Fact]
@@ -192,7 +106,7 @@ public sealed class TicketListTests : IAsyncLifetime
         var user = await CreateUserAsync(Role.Tecnico);
         user.Role = (Role)99;
 
-        AssertTickets(await ListAsync(user, $"systemId={_system.Id}"));
+        AssertTickets(await ListAsync(user, $"systemId={Sys.Id}"));
     }
 
     [Fact]
@@ -215,7 +129,7 @@ public sealed class TicketListTests : IAsyncLifetime
         var waiting = await CreateTicketAsync(client, status: TicketStatus.EnEspera);
         var resolved = await CreateTicketAsync(client, minutesAgo: 9000, status: TicketStatus.Resuelto, assignee: tech);
         var closed = await CreateTicketAsync(client, minutesAgo: 9000, status: TicketStatus.Cerrado);
-        var scope = $"systemId={_system.Id}&view=";
+        var scope = $"systemId={Sys.Id}&view=";
 
         AssertTickets(await ListAsync(tech, scope + "all"), free, late, waiting, resolved, closed);
         AssertTickets(await ListAsync(tech, scope + "mine"), late, resolved);
@@ -237,7 +151,7 @@ public sealed class TicketListTests : IAsyncLifetime
         await CreateTicketAsync(client, title: "Error de remito");
         await CreateTicketAsync(client, priority: High, title: "Otra cosa");
         await CreateTicketAsync(client, priority: High, title: "Error de remito", systemId: otherSystem.Id);
-        var filters = $"status=Abierto&status=EnProgreso&priority=Alta&systemId={_system.Id}&q=remito";
+        var filters = $"status=Abierto&status=EnProgreso&priority=Alta&systemId={Sys.Id}&q=remito";
 
         AssertTickets(await ListAsync(client, filters), open, progress);
         AssertTickets(await ListAsync(client, filters + "&view=waiting"));
@@ -402,7 +316,7 @@ public sealed class TicketListTests : IAsyncLifetime
         var waiting = await CreateTicketAsync(client, status: TicketStatus.EnEspera);
         await CreateTicketAsync(client, status: TicketStatus.Resuelto);
 
-        AssertTickets(await ListAsync(client, string.Format(CultureInfo.InvariantCulture, query, _system.Id)), open, waiting);
+        AssertTickets(await ListAsync(client, string.Format(CultureInfo.InvariantCulture, query, Sys.Id)), open, waiting);
     }
 
     [Fact]
@@ -470,7 +384,7 @@ public sealed class TicketListTests : IAsyncLifetime
         Assert.Equal(ticket.Id, item.GetProperty("id").GetInt32());
         Assert.Equal("EnEspera", item.GetProperty("status").GetString());
         Assert.Equal("Media", item.GetProperty("priority").GetString());
-        Assert.Equal(_system.Code, item.GetProperty("systemCode").GetString());
+        Assert.Equal(Sys.Code, item.GetProperty("systemCode").GetString());
         Assert.Equal("Acme", item.GetProperty("company").GetString());
         Assert.Equal(client.Name, item.GetProperty("createdByName").GetString());
         Assert.Equal(tech.Id, item.GetProperty("assignedToId").GetInt32());
@@ -483,7 +397,7 @@ public sealed class TicketListTests : IAsyncLifetime
         var admin = await CreateUserAsync(Role.Admin);
         await CreateTicketAsync(await CreateUserAsync(), assignee: admin);
         _queries.Count = 0;
-        await ListAsync(admin, $"systemId={_system.Id}");
+        await ListAsync(admin, $"systemId={Sys.Id}");
         var withOne = _queries.Count;
 
         for (var i = 0; i < 5; i++)
@@ -492,17 +406,10 @@ public sealed class TicketListTests : IAsyncLifetime
         }
 
         _queries.Count = 0;
-        Assert.Equal(6, Ids(await ListAsync(admin, $"systemId={_system.Id}")).Length);
+        Assert.Equal(6, Ids(await ListAsync(admin, $"systemId={Sys.Id}")).Length);
 
         Assert.Equal(2, withOne);
         Assert.Equal(2, _queries.Count);
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; } = now;
-
-        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class QueryCounter : DbCommandInterceptor

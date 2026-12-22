@@ -92,7 +92,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: alta siempre en Abierto; registra el primer `TicketStatusChange`. Detalle incluye historial de estados. Edición con `RowVersion` (conflicto → 409).
 - Seguridad: Cliente ajeno → 404. Cliente no puede asignar ni editar si el ticket no está Abierto (403).
 - Tests: alta válida; título corto → 400; sistema inexistente → 400; Cliente lee ajeno → 404; Cliente edita en progreso → 403; edición con RowVersion vieja → 409.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.6 Estado, asignación y baja
 - Objetivo: `PATCH /status`, `PATCH /assignee`, `DELETE`.
