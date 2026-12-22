@@ -1,0 +1,122 @@
+using System.Net.Http.Headers;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using TicketDesk.Api.Data;
+using TicketDesk.Api.Entities;
+using TicketDesk.Api.Services;
+
+namespace TicketDesk.Api.Tests;
+
+// La base se comparte: cada test crea sus usuarios y su sistema, y el personal filtra por ese sistema.
+public abstract class TicketTestBase : IAsyncLifetime
+{
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HttpClient _client;
+
+    protected TicketTestBase(SqlServerFixture fixture, params IInterceptor[] interceptors)
+    {
+        Fixture = fixture;
+        _factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Testing")
+                .UseSetting("ConnectionStrings:Default", fixture.ConnectionString)
+                .UseSetting("Jwt:Key", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"))
+                .ConfigureTestServices(services =>
+                {
+                    services.AddSingleton<TimeProvider>(Clock);
+                    services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(interceptors));
+                }));
+        _client = _factory.CreateClient();
+    }
+
+    protected SqlServerFixture Fixture { get; }
+
+    protected FixedClock Clock { get; } = new(DateTimeOffset.UtcNow);
+
+    protected AffectedSystem Sys { get; private set; } = null!;
+
+    public async Task InitializeAsync() => Sys = await CreateSystemAsync();
+
+    public Task DisposeAsync()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        return Task.CompletedTask;
+    }
+
+    protected DateTimeOffset Ago(int minutes) => Clock.Now.AddMinutes(-minutes);
+
+    protected async Task<T> SaveAsync<T>(T entity)
+        where T : class
+    {
+        await using var db = Fixture.CreateContext();
+        db.Add(entity);
+        await db.SaveChangesAsync();
+        return entity;
+    }
+
+    protected Task<AffectedSystem> CreateSystemAsync()
+        => SaveAsync(new AffectedSystem { Code = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), Name = "Facturación" });
+
+    protected Task<User> CreateUserAsync(Role role = Role.Cliente, string company = "Acme") => SaveAsync(new User
+    {
+        Name = $"Persona {role}",
+        Email = $"{Guid.NewGuid():N}@example.com",
+        PasswordHash = "hash",
+        Role = role,
+        Company = role == Role.Cliente ? company : null,
+        CreatedAt = Clock.Now,
+    });
+
+    protected Task<Ticket> CreateTicketAsync(
+        User author,
+        int minutesAgo = 10,
+        TicketPriority priority = TicketPriority.Media,
+        TicketStatus status = TicketStatus.Abierto,
+        User? assignee = null,
+        string title = "No carga el módulo",
+        DateTimeOffset? createdAt = null,
+        DateTimeOffset? lastReplyAt = null,
+        DateTimeOffset? updatedAt = null,
+        int? systemId = null) => SaveAsync(new Ticket
+        {
+            Title = title,
+            Description = "Al abrir el módulo queda cargando para siempre.",
+            Priority = priority,
+            Status = status,
+            SystemId = systemId ?? Sys.Id,
+            CreatedById = author.Id,
+            AssignedToId = assignee?.Id,
+            CreatedAt = createdAt ?? Ago(minutesAgo),
+            UpdatedAt = updatedAt ?? createdAt ?? Ago(minutesAgo),
+            LastClientReplyAt = lastReplyAt,
+        });
+
+    protected async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, User? user, string? json = null)
+    {
+        using var request = new HttpRequestMessage(method, url);
+        if (user is not null)
+        {
+            var (token, _) = _factory.Services.GetRequiredService<TokenService>().Create(user);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        if (json is not null)
+        {
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        }
+
+        return await _client.SendAsync(request);
+    }
+
+    protected sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+}

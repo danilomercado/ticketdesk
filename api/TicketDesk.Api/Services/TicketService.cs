@@ -15,6 +15,8 @@ public class TicketService(AppDbContext db, TimeProvider clock)
     private const int MediaSla = 1440;
     private const int BajaSla = 4320;
 
+    private const string CannotAssign = "Un cliente no puede asignar tickets.";
+
     private static readonly TicketStatus[] ActiveStatuses =
         [TicketStatus.Abierto, TicketStatus.EnProgreso, TicketStatus.EnEspera];
 
@@ -22,13 +24,8 @@ public class TicketService(AppDbContext db, TimeProvider clock)
     {
         // Un solo "ahora" para el filtro, el orden y los minutos de la respuesta.
         var now = clock.GetUtcNow();
-        var tickets = db.Tickets.AsNoTracking();
-
         // Permiso: va primero, así ningún filtro posterior ni el total ven tickets ajenos.
-        if (!user.IsStaff)
-        {
-            tickets = tickets.Where(t => t.CreatedById == user.Id);
-        }
+        var tickets = Visible(user).AsNoTracking();
 
         if (filter.Status.Length > 0)
         {
@@ -54,16 +51,7 @@ public class TicketService(AppDbContext db, TimeProvider clock)
             tickets = tickets.Where(t => t.Title.Contains(q) || t.CreatedBy!.Company!.Contains(q) || t.Id == id);
         }
 
-        var rows = tickets.Select(t => new
-        {
-            Ticket = t,
-            Active = ActiveStatuses.Contains(t.Status),
-            ClockStart = t.LastClientReplyAt ?? t.CreatedAt,
-            Sla = t.Priority == TicketPriority.Critica ? CriticaSla
-                : t.Priority == TicketPriority.Alta ? AltaSla
-                : t.Priority == TicketPriority.Media ? MediaSla
-                : BajaSla,
-        });
+        var rows = Rows(tickets);
 
         rows = filter.View switch
         {
@@ -88,31 +76,204 @@ public class TicketService(AppDbContext db, TimeProvider clock)
                 .ThenByDescending(r => r.Active ? (DateTimeOffset?)null : r.Ticket.UpdatedAt)
                 .ThenByDescending(r => r.Ticket.Id);
 
-        var items = await sorted
-            .Skip((filter.Page - 1) * filter.PageSize)
-            .Take(filter.PageSize)
-            .Select(r => new TicketListItem(
-                r.Ticket.Id,
-                r.Ticket.Title,
-                r.Ticket.Status,
-                r.Ticket.Priority,
-                r.Ticket.System!.Code,
-                r.Ticket.System.Name,
-                r.Ticket.CreatedBy!.Company,
-                r.Ticket.CreatedBy.Name,
-                r.Ticket.AssignedToId,
-                r.Ticket.AssignedTo!.Name,
-                r.Ticket.CreatedAt,
-                r.Ticket.UpdatedAt,
-                r.Ticket.LastClientReplyAt,
-                WaitingMinutes(r.Active, r.ClockStart, now),
-                r.Sla))
+        var items = await Items(sorted.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize), now)
             .ToListAsync(ct);
 
         return new TicketListResponse(items, filter.Page, filter.PageSize, total);
     }
 
+    /// <summary>Null si no existe o si es de otro Cliente: desde afuera no se distinguen.</summary>
+    public async Task<TicketDetail?> GetAsync(int id, CurrentUser user, CancellationToken ct)
+    {
+        // La versión se lee antes que el resto: si alguien guarda en el medio queda vieja y el PUT da 409.
+        var own = await Visible(user)
+            .Where(t => t.Id == id)
+            .Select(t => new { t.Description, t.SystemId, t.CreatedById, t.FirstResponseAt, t.RowVersion })
+            .SingleOrDefaultAsync(ct);
+        if (own is null)
+        {
+            return null;
+        }
+
+        var item = await Items(Rows(Visible(user).AsNoTracking().Where(t => t.Id == id)), clock.GetUtcNow())
+            .SingleOrDefaultAsync(ct);
+        // Borrado entre las dos lecturas: para quien pregunta, ya no existe.
+        if (item is null)
+        {
+            return null;
+        }
+
+        var history = await db.TicketStatusChanges
+            .Where(c => c.TicketId == id)
+            .OrderBy(c => c.ChangedAt).ThenBy(c => c.Id)
+            .Select(c => new TicketHistoryItem(c.From, c.To, c.ChangedBy!.Name, c.ChangedAt))
+            .ToListAsync(ct);
+
+        return new TicketDetail(item)
+        {
+            Description = own.Description,
+            SystemId = own.SystemId,
+            CreatedById = own.CreatedById,
+            FirstResponseAt = own.FirstResponseAt,
+            RowVersion = own.RowVersion,
+            History = history,
+        };
+    }
+
+    public async Task<TicketResult> CreateAsync(TicketRequest request, CurrentUser user, CancellationToken ct)
+    {
+        if (!user.IsStaff && request.AssignedToId is not null)
+        {
+            return new(TicketOutcome.Forbidden, Message: CannotAssign);
+        }
+
+        if (await CheckReferencesAsync(request.SystemId!.Value, request.AssignedToId, current: null, ct) is { } invalid)
+        {
+            return invalid;
+        }
+
+        var now = clock.GetUtcNow();
+        var ticket = new Ticket
+        {
+            Title = request.Title,
+            Description = request.Description,
+            Priority = request.Priority!.Value,
+            Status = TicketStatus.Abierto,
+            SystemId = request.SystemId.Value,
+            CreatedById = user.Id,
+            AssignedToId = request.AssignedToId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        // Un solo SaveChanges: ticket y primer registro del historial van en la misma transacción.
+        db.TicketStatusChanges.Add(new TicketStatusChange
+        {
+            Ticket = ticket,
+            From = TicketStatus.Abierto,
+            To = TicketStatus.Abierto,
+            ChangedById = user.Id,
+            ChangedAt = now,
+        });
+        await db.SaveChangesAsync(ct);
+
+        return await SavedAsync(ticket.Id, user, ct);
+    }
+
+    public async Task<TicketResult> UpdateAsync(int id, UpdateTicketRequest request, CurrentUser user, CancellationToken ct)
+    {
+        var ticket = await Visible(user).SingleOrDefaultAsync(t => t.Id == id, ct);
+        if (ticket is null)
+        {
+            return new(TicketOutcome.NotFound);
+        }
+
+        if (!user.IsStaff && ticket.Status != TicketStatus.Abierto)
+        {
+            return new(TicketOutcome.Forbidden, Message: "Solo se puede editar un ticket mientras está Abierto.");
+        }
+
+        if (!user.IsStaff && request.AssignedToId is not null)
+        {
+            return new(TicketOutcome.Forbidden, Message: CannotAssign);
+        }
+
+        var systemId = request.SystemId!.Value;
+        var assigneeId = user.IsStaff ? request.AssignedToId : ticket.AssignedToId;
+        if (await CheckReferencesAsync(systemId, assigneeId, ticket, ct) is { } invalid)
+        {
+            return invalid;
+        }
+
+        // La versión que mandó el cliente tiene que ser la leída. EF usa esa lectura como valor original
+        // (UPDATE ... WHERE RowVersion = leída), así que un cambio posterior también termina en 409.
+        if (!ticket.RowVersion.SequenceEqual(request.RowVersion!))
+        {
+            return new(TicketOutcome.Conflict);
+        }
+
+        ticket.Title = request.Title;
+        ticket.Description = request.Description;
+        ticket.Priority = request.Priority!.Value;
+        ticket.SystemId = systemId;
+        ticket.AssignedToId = assigneeId;
+        ticket.UpdatedAt = clock.GetUtcNow();
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(TicketOutcome.Conflict);
+        }
+
+        return await SavedAsync(id, user, ct);
+    }
+
+    // El ticket pudo borrarse justo después de guardar.
+    private async Task<TicketResult> SavedAsync(int id, CurrentUser user, CancellationToken ct)
+        => await GetAsync(id, user, ct) is { } detail ? new(TicketOutcome.Ok, detail) : new(TicketOutcome.NotFound);
+
+    // Único filtro de "qué tickets puede ver este usuario": listado, detalle y edición pasan por acá.
+    private IQueryable<Ticket> Visible(CurrentUser user)
+        => user.IsStaff ? db.Tickets : db.Tickets.Where(t => t.CreatedById == user.Id);
+
+    // En una edición (current), lo que no cambia no se revalida.
+    private async Task<TicketResult?> CheckReferencesAsync(int systemId, int? assigneeId, Ticket? current, CancellationToken ct)
+    {
+        if (systemId != current?.SystemId && !await db.Systems.AnyAsync(s => s.Id == systemId && s.IsActive, ct))
+        {
+            return new(TicketOutcome.Invalid, Field: nameof(TicketRequest.SystemId), Message: "El sistema no existe o está inactivo.");
+        }
+
+        if (assigneeId is { } id && id != current?.AssignedToId
+            && !await db.Users.AnyAsync(u => u.Id == id && u.IsActive && (u.Role == Role.Tecnico || u.Role == Role.Admin), ct))
+        {
+            return new(TicketOutcome.Invalid, Field: nameof(TicketRequest.AssignedToId), Message: "El asignado tiene que ser un técnico o admin activo.");
+        }
+
+        return null;
+    }
+
+    private static IQueryable<TicketRow> Rows(IQueryable<Ticket> tickets) => tickets.Select(t => new TicketRow
+    {
+        Ticket = t,
+        Active = ActiveStatuses.Contains(t.Status),
+        ClockStart = t.LastClientReplyAt ?? t.CreatedAt,
+        Sla = t.Priority == TicketPriority.Critica ? CriticaSla
+            : t.Priority == TicketPriority.Alta ? AltaSla
+            : t.Priority == TicketPriority.Media ? MediaSla
+            : BajaSla,
+    });
+
+    private static IQueryable<TicketListItem> Items(IQueryable<TicketRow> rows, DateTimeOffset now)
+        => rows.Select(r => new TicketListItem(
+            r.Ticket.Id,
+            r.Ticket.Title,
+            r.Ticket.Status,
+            r.Ticket.Priority,
+            r.Ticket.System!.Code,
+            r.Ticket.System.Name,
+            r.Ticket.CreatedBy!.Company,
+            r.Ticket.CreatedBy.Name,
+            r.Ticket.AssignedToId,
+            r.Ticket.AssignedTo!.Name,
+            r.Ticket.CreatedAt,
+            r.Ticket.UpdatedAt,
+            r.Ticket.LastClientReplyAt,
+            WaitingMinutes(r.Active, r.ClockStart, now),
+            r.Sla));
+
     // Se calcula en C# con la fecha leída: DATEDIFF cuenta cambios de minuto, no minutos cumplidos.
     private static int? WaitingMinutes(bool active, DateTimeOffset start, DateTimeOffset now)
         => active ? (int)Math.Max(0, (now - start).Ticks / TimeSpan.TicksPerMinute) : null;
+
+    // Clase con inicializador (no constructor) para que EF traduzca los filtros sobre sus propiedades.
+    private sealed class TicketRow
+    {
+        public required Ticket Ticket { get; init; }
+        public bool Active { get; init; }
+        public DateTimeOffset ClockStart { get; init; }
+        public int Sla { get; init; }
+    }
 }

@@ -26,9 +26,9 @@ public sealed class EnumNameBinder : IModelBinderProvider, IModelBinder
         {
             bindingContext.Result = ModelBindingResult.Success(null);
         }
-        else if (Enum.GetNames(type).Contains(value, StringComparer.OrdinalIgnoreCase))
+        else if (EnumNames.TryParse(type, value, out var parsed))
         {
-            bindingContext.Result = ModelBindingResult.Success(Enum.Parse(type, value!, ignoreCase: true));
+            bindingContext.Result = ModelBindingResult.Success(parsed);
         }
         else
         {

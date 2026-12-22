@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -45,10 +44,10 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
-// Los enums viajan como texto ("EnProgreso"), en el JSON y en la URL; no se aceptan números.
+// Los enums viajan como texto ("EnProgreso"), en el JSON y en la URL; no se aceptan números ni listas.
 builder.Services.AddControllers(options => options.ModelBinderProviders.Insert(0, new EnumNameBinder()))
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+        options.JsonSerializerOptions.Converters.Add(new EnumNameJsonConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
