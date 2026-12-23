@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.MsSql;
 using TicketDesk.Api.Data;
@@ -15,7 +16,9 @@ public class SqlServerFixture : IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
-    public string ConnectionString => _container.GetConnectionString();
+    // Base propia, no master: EF le activa READ_COMMITTED_SNAPSHOT al crearla, como a la de la aplicación.
+    public string ConnectionString
+        => new SqlConnectionStringBuilder(_container.GetConnectionString()) { InitialCatalog = "TicketDesk" }.ConnectionString;
 
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
