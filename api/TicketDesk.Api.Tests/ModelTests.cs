@@ -53,6 +53,19 @@ public class ModelTests(SqlServerFixture fixture)
         Assert.NotEmpty(saved.RowVersion);
     }
 
+    // Sin esto las lecturas esperan a las escrituras sin confirmar, y los tests probarían otra cosa que la base real.
+    [Fact]
+    public async Task LaBaseTieneReadCommittedSnapshot()
+    {
+        await using var db = fixture.CreateContext();
+
+        var enabled = await db.Database
+            .SqlQuery<bool>($"SELECT is_read_committed_snapshot_on AS Value FROM sys.databases WHERE database_id = DB_ID()")
+            .SingleAsync();
+
+        Assert.True(enabled);
+    }
+
     [Fact]
     public async Task EmailDuplicadoFallaPorRestriccion()
     {

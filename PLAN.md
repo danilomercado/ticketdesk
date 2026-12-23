@@ -117,6 +117,12 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: Técnico lista usuarios → 403; email duplicado → 409; admin se desactiva → 400; respuesta nunca incluye `PasswordHash`.
 - Estado: hecha
 
+### T2.8b Tests con el mismo aislamiento que la base real
+- Objetivo: que los tests corran con `READ_COMMITTED_SNAPSHOT`, como la base que crea EF Core (antes usaban `master`, que no lo admite).
+- Archivos: `SqlServerFixture.cs`, `ModelTests.cs`, `TicketDetailTests.cs`, `docs/arquitectura.md`
+- Tests: la base tiene RCSI activo; leer un ticket con una escritura sin confirmar no se bloquea.
+- Estado: hecha
+
 ### T2.9 Sistemas y tablero
 - Objetivo: `GET /api/systems` y `GET /api/dashboard/summary`.
 - Archivos: `Controllers/SystemsController.cs`, `Controllers/DashboardController.cs`, `Services/DashboardService.cs`

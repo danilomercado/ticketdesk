@@ -362,6 +362,31 @@ public sealed class TicketDetailTests : TicketTestBase
         Assert.Equal(ticket.Title, (await FindAsync(ticket.Id)).Title);
     }
 
+    // Una escritura sin confirmar no frena la lectura: se responde con el último dato confirmado.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LeerDuranteUnaEscrituraSinConfirmarNoEspera(bool deleting)
+    {
+        var tech = await CreateUserAsync(Role.Tecnico);
+        var ticket = await CreateTicketAsync(await CreateUserAsync());
+        await SaveAsync(new TicketStatusChange { TicketId = ticket.Id, ChangedById = tech.Id, ChangedAt = Clock.Now });
+        await using var db = Fixture.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var rows = db.Tickets.Where(t => t.Id == ticket.Id);
+        var affected = deleting
+            ? await rows.ExecuteDeleteAsync()
+            : await rows.ExecuteUpdateAsync(s => s.SetProperty(t => t.Title, "Todavía sin confirmar"));
+        Assert.Equal(1, affected);
+
+        // Si la lectura se bloquea, falla acá; al salir, la transacción se deshace y la suelta.
+        using var response = await SendAsync(HttpMethod.Get, $"/api/tickets/{ticket.Id}", tech).WaitAsync(TimeSpan.FromSeconds(10));
+
+        var read = await ReadAsync(response, HttpStatusCode.OK);
+        Assert.Equal(ticket.Title, read.GetProperty("title").GetString());
+        Assert.Equal(1, read.GetProperty("history").GetArrayLength());
+    }
+
     [Fact]
     public async Task DosEdicionesSimultaneasDanUn200YUn409()
     {

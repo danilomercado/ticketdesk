@@ -57,6 +57,8 @@ API en un solo proyecto con carpetas por capa (la de la consigna): es un CRUD ch
 
 Índices: Ticket(Status, Priority), Ticket(CreatedById), Ticket(AssignedToId), Ticket(SystemId). Baja de usuario = `IsActive = false` (no se borra, para no perder autoría).
 
+Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último dato confirmado y no espera a las escrituras, lo que evita deadlocks entre ambas). EF Core lo activa al crear la base con las migraciones; si se crea de otra forma, hay que verificarlo. Por eso, lo que se lee para decidir una escritura se protege aparte: `RowVersion`, UPDATE condicional, `UPDLOCK` o `sp_getapplock`.
+
 ## 4. Endpoints y permisos
 
 | Método y ruta | Quién | Notas |
@@ -74,14 +76,14 @@ API en un solo proyecto con carpetas por capa (la de la consigna): es un CRUD ch
 | `GET/POST /api/tickets/{id}/comments` | Dueño, Técnico, Admin | |
 | `GET /api/systems` | Autenticado | |
 | `GET /api/users/assignable` | Técnico, Admin | Para el select de "Asignado a". |
-| `GET/POST/PUT /api/users`, `DELETE /api/users/{id}` | Admin | DELETE desactiva. Un admin no puede desactivarse ni quitarse el rol a sí mismo. |
+| `GET/POST/PUT /api/users`, `DELETE /api/users/{id}` | Admin | DELETE desactiva. Un admin no puede desactivarse ni quitarse el rol a sí mismo. Siempre queda al menos un admin activo (409). |
 | `GET /api/dashboard/summary` | Admin | Conteo por estado, críticos abiertos, activos por sistema. |
 
 ## 5. Seguridad
 
 - **Auth**: JWT de acceso de 15 min guardado **en memoria** (un signal en `AuthService`), refresh token opaco de 7 días en cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, guardado hasheado y rotado en cada uso. Así no hay token en `localStorage` (un script inyectado no lo puede leer) y es un buen tema de entrevista.
 - **Contraseñas**: `PasswordHasher<User>` de ASP.NET Core Identity (sin montar Identity entero). Mínimo 10 caracteres. Bloqueo de login por rate limiting.
-- **Autorización**: políticas por rol en cada controller + chequeo de propiedad en el servicio (sin IDOR: un Cliente nunca lee ni edita un ticket ajeno). El guard del front solo esconde pantallas.
+- **Autorización**: políticas por rol en cada controller + chequeo de propiedad en el servicio (sin IDOR: un Cliente nunca lee ni edita un ticket ajeno). El guard del front solo esconde pantallas. El rol viaja en el JWT, así que una baja o un cambio de rol tarda hasta 15 min en notarse en tickets; el ABM de usuarios no espera: verifica en la base que quien llama siga siendo admin activo.
 - **Entrada**: DataAnnotations en los DTOs, `[ApiController]` devuelve ProblemDetails 400. Enums validados. EF Core parametriza todo.
 - **Config**: secretos (clave JWT, connection string) en user-secrets en local y variables de entorno en deploy. En dev no hay CORS: `proxy.conf.json` manda `/api` a la API (mismo origen, la cookie funciona). En prod, CORS solo con el origen del front.
 - **Headers**: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Sin stack traces fuera de Development.
