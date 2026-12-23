@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using TicketDesk.Api.Controllers;
 using TicketDesk.Api.Data;
 using TicketDesk.Api.Entities;
@@ -14,7 +15,10 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException(
         "Falta ConnectionStrings:Default. Cargala con: dotnet user-secrets set \"ConnectionStrings:Default\" \"<cadena>\" --project TicketDesk.Api");
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+// EF registra la excepción de un guardado fallido antes de que el servicio la capture, y la de un índice
+// único repetido trae el valor (el email). Los errores que nadie captura se registran igual más arriba.
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString)
+    .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.SaveChangesFailed)));
 
 var jwtKey = TokenService.CreateKey(builder.Configuration);
 
@@ -22,6 +26,7 @@ builder.Services.AddSingleton(new TokenService(jwtKey));
 builder.Services.AddSingleton<PasswordHasher<User>>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TicketService>();
+builder.Services.AddScoped<UserService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

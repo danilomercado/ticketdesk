@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TicketDesk.Api.Data;
 using TicketDesk.Api.Entities;
 using TicketDesk.Api.Services;
@@ -30,6 +32,7 @@ public abstract class TicketTestBase : IAsyncLifetime
                 .ConfigureTestServices(services =>
                 {
                     services.AddSingleton<TimeProvider>(Clock);
+                    services.AddSingleton<ILoggerProvider>(Logs);
                     services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(interceptors));
                 }));
         _client = _factory.CreateClient();
@@ -40,6 +43,9 @@ public abstract class TicketTestBase : IAsyncLifetime
     protected FixedClock Clock { get; } = new(DateTimeOffset.UtcNow);
 
     protected AffectedSystem Sys { get; private set; } = null!;
+
+    /// <summary>Todo lo que la API registra, con el texto de las excepciones.</summary>
+    protected LogCapture Logs { get; } = new();
 
     public async Task InitializeAsync() => Sys = await CreateSystemAsync();
 
@@ -98,13 +104,18 @@ public abstract class TicketTestBase : IAsyncLifetime
             LastClientReplyAt = lastReplyAt,
         });
 
-    protected async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, User? user, string? json = null)
+    protected async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, User? user, string? json = null, string? cookie = null)
     {
         using var request = new HttpRequestMessage(method, url);
         if (user is not null)
         {
             var (token, _) = _factory.Services.GetRequiredService<TokenService>().Create(user);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
         }
 
         if (json is not null)
@@ -149,6 +160,26 @@ public abstract class TicketTestBase : IAsyncLifetime
             Assert.Contains(
                 problem.GetProperty("errors").EnumerateObject(),
                 e => e.Name.EndsWith(field, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    protected sealed class LogCapture : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Entries { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Enqueue($"{formatter(state, exception)} {exception}");
+
+        public void Dispose()
+        {
         }
     }
 
