@@ -115,7 +115,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: DELETE desactiva y revoca todos los refresh tokens del usuario (si no, al reactivarlo volverían a servir). Contraseña inicial en el alta (mín. 10). Empresa obligatoria si es Cliente.
 - Seguridad: solo Admin (salvo `assignable`: Técnico y Admin). Admin no puede desactivarse ni bajarse el rol.
 - Tests: Técnico lista usuarios → 403; email duplicado → 409; admin se desactiva → 400; respuesta nunca incluye `PasswordHash`.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.9 Sistemas y tablero
 - Objetivo: `GET /api/systems` y `GET /api/dashboard/summary`.
