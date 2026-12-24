@@ -316,8 +316,15 @@ public sealed class RefreshTokenTests : IDisposable
     public async Task DosRefreshSimultaneosRepetidosNuncaDejanTokensActivos()
     {
         var user = await CreateUserAsync();
+        var client = _client;
         for (var i = 0; i < 20; i++)
         {
+            // Un host nuevo a la mitad: cada uno admite 30 refresh por minuto.
+            if (i == 10)
+            {
+                client = CreateClient(_factory.WithWebHostBuilder(_ => { }));
+            }
+
             await using (var db = _fixture.CreateContext())
             {
                 await db.RefreshTokens.Where(t => t.UserId == user.Id)
@@ -326,7 +333,7 @@ public sealed class RefreshTokenTests : IDisposable
             }
 
             var token = await IssueAsync(user);
-            var responses = await Task.WhenAll(PostAsync("refresh", token), PostAsync("refresh", token));
+            var responses = await Task.WhenAll(PostAsync("refresh", token, client), PostAsync("refresh", token, client));
 
             await AssertOneWinnerAsync(user, responses);
         }

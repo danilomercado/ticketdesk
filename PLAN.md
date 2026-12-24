@@ -135,7 +135,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `Program.cs`, `Auth/SecurityHeadersMiddleware.cs`
 - Detalle: CSP, HSTS (fuera de Development), `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Excepciones no manejadas → 500 sin detalle fuera de Development. CORS solo con el origen configurado. Rate limit propio en `/api/auth/refresh`, más holgado que el de login. Los 401 y 429 del middleware también salen como ProblemDetails.
 - Tests: headers presentes; excepción forzada no filtra stack trace en Production.
-- Estado: pendiente
+- Estado: hecha
 
 ---
 
@@ -315,5 +315,5 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T8.3 Deploy (opcional)
 - Objetivo: front en Cloudflare Pages, API y base en Azure, con el checklist de `docs/arquitectura.md §6`.
-- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta. Detrás de Cloudflare, configurar `ForwardedHeaders` solo con proxies conocidos (si no, el límite de login cuenta la IP del proxy). Front y API tienen que compartir dominio registrable (dominio propio con subdominios, o proxy de `/api`): con `SameSite=Strict` la cookie de refresh no viaja entre los dominios gratuitos de Pages y Azure.
+- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta. Detrás de Cloudflare, configurar `ForwardedHeaders` solo con proxies conocidos (si no, los límites de login y refresh cuentan la IP del proxy, y HSTS no sale porque la API ve HTTP). Front y API tienen que compartir dominio registrable (dominio propio con subdominios, o proxy de `/api`): con `SameSite=Strict` la cookie de refresh no viaja entre los dominios gratuitos de Pages y Azure.
 - Estado: pendiente

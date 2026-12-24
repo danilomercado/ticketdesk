@@ -64,7 +64,7 @@ Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último da
 | Método y ruta | Quién | Notas |
 |---|---|---|
 | `POST /api/auth/login` | Anónimo | Rate limit 5/min por IP. Devuelve access token y setea cookie de refresh. |
-| `POST /api/auth/refresh` · `POST /api/auth/logout` | Con cookie | Rota el refresh; logout lo revoca. |
+| `POST /api/auth/refresh` · `POST /api/auth/logout` | Con cookie | Rota el refresh; logout lo revoca. Rate limit del refresh: 30/min por IP. |
 | `GET /api/auth/me` | Autenticado | |
 | `GET /api/tickets` | Autenticado | Filtros `status, priority, systemId, q, view=mine|unassigned|all`, `page, pageSize (máx 50), sort`. Un Cliente solo recibe los suyos, lo fuerza el back. |
 | `GET /api/tickets/{id}` | Dueño, Técnico, Admin | Cliente ajeno: 404 (no se revela que existe). |
@@ -85,7 +85,7 @@ Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último da
 - **Contraseñas**: `PasswordHasher<User>` de ASP.NET Core Identity (sin montar Identity entero). Mínimo 10 caracteres. Bloqueo de login por rate limiting.
 - **Autorización**: políticas por rol en cada controller + chequeo de propiedad en el servicio (sin IDOR: un Cliente nunca lee ni edita un ticket ajeno). El guard del front solo esconde pantallas. El rol viaja en el JWT, así que una baja o un cambio de rol tarda hasta 15 min en notarse en tickets; el ABM de usuarios no espera: verifica en la base que quien llama siga siendo admin activo.
 - **Entrada**: DataAnnotations en los DTOs, `[ApiController]` devuelve ProblemDetails 400. Enums validados. EF Core parametriza todo.
-- **Config**: secretos (clave JWT, connection string) en user-secrets en local y variables de entorno en deploy. En dev no hay CORS: `proxy.conf.json` manda `/api` a la API (mismo origen, la cookie funciona). En prod, CORS solo con el origen del front.
+- **Config**: secretos (clave JWT, connection string) en user-secrets en local y variables de entorno en deploy. En dev no hay CORS: `proxy.conf.json` manda `/api` a la API (mismo origen, la cookie funciona). En prod, CORS solo con el origen exacto del front (`Cors:AllowedOrigin`; sin configurar no se permite ninguno, y si es inválido la API no arranca).
 - **Headers**: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Sin stack traces fuera de Development.
 - **Datos personales**: nombre, email y empresa. No van a logs. El listado de tickets devuelve solo nombre del autor y asignado, no emails.
 - **XSS**: los comentarios se muestran con interpolación de Angular (escapa solo); prohibido `innerHTML` con datos del usuario.
