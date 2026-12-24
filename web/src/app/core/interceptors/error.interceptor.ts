@@ -14,8 +14,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       const apiError = toApiError(error);
       // Acá un 401 ya es definitivo: authInterceptor va por dentro y agotó el reintento.
-      if (apiError.status === 401 && isProtectedApi(req.url)) {
-        auth.clearSession();
+      // Si queda una sesión, el 401 era de una anterior.
+      if (apiError.status === 401 && isProtectedApi(req.url) && !auth.isLoggedIn()) {
         if (!router.url.startsWith('/login')) {
           void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
         }

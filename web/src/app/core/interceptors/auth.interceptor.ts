@@ -14,18 +14,27 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const send = (token: string | null) =>
     next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
   const sent = auth.token();
+  const sentBy = auth.user()?.id;
 
   return send(sent).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Con token al salir y sin token ahora: se cerró la sesión mientras viajaba.
-      if (error.status !== 401 || (sent && !auth.token())) return throwError(() => error);
+      if (error.status !== 401) return throwError(() => error);
 
       // Si otro pedido ya renovó el token, no hace falta refrescar de nuevo.
       const renewed = auth.token() !== sent ? of(undefined) : auth.refresh();
       return renewed.pipe(
         switchMap(() => {
           const token = auth.token();
-          return token ? send(token) : throwError(() => error);
+          // Sin sesión, o con la de otro usuario: el pedido no se repite.
+          if (!token || (sentBy !== undefined && auth.user()?.id !== sentBy)) {
+            return throwError(() => error);
+          }
+          return send(token).pipe(
+            catchError((retryError: HttpErrorResponse) => {
+              if (retryError.status === 401) auth.clearSession(token);
+              return throwError(() => retryError);
+            }),
+          );
         }),
       );
     }),

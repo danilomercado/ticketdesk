@@ -8,10 +8,10 @@ import { LoginResponse } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { ApiError } from '../http/api-error';
 
-const session = (accessToken: string): LoginResponse => ({
+const session = (accessToken: string, id = 2): LoginResponse => ({
   accessToken,
   expiresAt: '2026-12-24T12:00:00Z',
-  user: { id: 2, name: 'Tomás', email: 'tomas@ticketdesk.test', role: 'Tecnico', company: null },
+  user: { id, name: 'Tomás', email: 'tomas@ticketdesk.test', role: 'Tecnico', company: null },
 });
 const tick = () => new Promise((resolve) => setTimeout(resolve));
 const fail = (status: number) => [null, { status, statusText: 'Error' }] as const;
@@ -122,6 +122,82 @@ describe('interceptors', () => {
     late.flush(...fail(401));
     http.expectNone('/api/auth/refresh');
     await expect(done).rejects.toMatchObject({ status: 401 });
+  });
+
+  /** En la misma pestaña: sale un usuario y entra otro. */
+  async function switchUser() {
+    const out = firstValueFrom(auth.logout());
+    http.expectOne('/api/auth/logout').flush(null);
+    await out;
+    const login = firstValueFrom(auth.login('otra@ticketdesk.test', 'clave'));
+    await tick();
+    http.expectOne('/api/auth/login').flush(session('token-b', 3));
+    await login;
+  }
+  const post = () => firstValueFrom(client.post('/api/tickets/1/comments', { body: 'x' }));
+  const COMMENTS = '/api/tickets/1/comments';
+
+  it('no reintenta un POST si otra pestaña cambió de cuenta, ni al insistir', async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const done = post();
+      http.expectOne(COMMENTS).flush(...fail(401));
+      http.expectOne('/api/auth/refresh').flush(session('token-b', 3));
+
+      await expect(done).rejects.toMatchObject({ status: 403 });
+      http.expectNone(COMMENTS);
+    }
+    expect(auth.token()).toBe('token-1');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('no reintenta un POST con el usuario que entró después en la misma pestaña', async () => {
+    const done = post();
+    const late = http.expectOne(COMMENTS);
+    await switchUser();
+    late.flush(...fail(401));
+
+    await expect(done).rejects.toMatchObject({ status: 401 });
+    http.expectNone(COMMENTS);
+    expect(auth.token()).toBe('token-b');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('el 401 de un reintento viejo no vacía la sesión nueva', async () => {
+    const done = post();
+    http.expectOne(COMMENTS).flush(...fail(401));
+    http.expectOne('/api/auth/refresh').flush(session('token-2'));
+    await tick();
+    const retry = http.expectOne(COMMENTS);
+    await switchUser();
+    retry.flush(...fail(401));
+
+    await expect(done).rejects.toMatchObject({ status: 401 });
+    expect(auth.token()).toBe('token-b');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('un segundo 401 lleva al login aunque el pedido saliera sin sesión', async () => {
+    auth.clearSession('token-1');
+    const done = get('/api/tickets');
+    http.expectOne('/api/tickets').flush(...fail(401));
+    http.expectOne('/api/auth/refresh').flush(session('token-2'));
+    await tick();
+    http.expectOne('/api/tickets').flush(...fail(401));
+
+    await expect(done).rejects.toMatchObject({ status: 401 });
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('estando en /login un 401 no anida returnUrl', async () => {
+    await TestBed.inject(Router).navigateByUrl('/login?returnUrl=%2Ftickets');
+    auth.clearSession('token-1');
+    const done = get('/api/tickets');
+    http.expectOne('/api/tickets').flush(...fail(401));
+    http.expectOne('/api/auth/refresh').flush(...fail(401));
+
+    await expect(done).rejects.toMatchObject({ status: 401 });
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('si el refresh da 401 manda al login', async () => {

@@ -155,6 +155,102 @@ describe('AuthService', () => {
     });
   }
 
+  it('logout durante un login deja la sesión vacía', async () => {
+    const login = firstValueFrom(auth.login('x@y.test', 'clave-de-prueba'));
+    const logout = firstValueFrom(auth.logout());
+    http.expectOne('/api/auth/logout').flush(null);
+    http.expectOne('/api/auth/login').flush(SESSION);
+    await Promise.all([login, logout]);
+    expect(auth.isLoggedIn()).toBe(false);
+  });
+
+  it('login usa el lock', async () => {
+    const names = stubLocks();
+    await signIn();
+    expect(names).toEqual(['ticketdesk.auth']);
+  });
+
+  for (const action of ['login', 'logout'] as const) {
+    it(`un refresh en cola se descarta si hubo un ${action}`, async () => {
+      stubLocks();
+      const other = TestBed.runInInjectionContext(() => new AuthService());
+      const holder = firstValueFrom(other.refresh());
+      const queued = firstValueFrom(auth.refresh());
+      const next = firstValueFrom<unknown>(
+        action === 'login' ? auth.login('x@y.test', 'clave') : auth.logout(),
+      );
+      await tick();
+      http.expectOne('/api/auth/refresh').flush(SESSION);
+      await Promise.all([holder, queued]);
+      await tick();
+
+      http.expectNone('/api/auth/refresh');
+      http.expectOne(`/api/auth/${action}`).flush(action === 'login' ? SESSION : null);
+      await next;
+    });
+  }
+
+  it('el final de un refresh viejo no borra el pendiente nuevo', async () => {
+    const old = firstValueFrom(auth.refresh());
+    const oldRequest = http.expectOne('/api/auth/refresh');
+    const logout = firstValueFrom(auth.logout());
+    http.expectOne('/api/auth/logout').flush(null);
+    const current = firstValueFrom(auth.refresh());
+    const currentRequest = http.expectOne('/api/auth/refresh');
+    oldRequest.flush(SESSION);
+    await Promise.all([old, logout]);
+    await tick();
+
+    const shared = firstValueFrom(auth.refresh());
+    http.expectNone('/api/auth/refresh');
+    currentRequest.flush(SESSION);
+    await Promise.all([current, shared]);
+  });
+
+  it('un refresh con otra cuenta no reemplaza la sesión, ni al insistir', async () => {
+    await signIn();
+    const other = { ...SESSION, accessToken: 'token-b', user: { ...SESSION.user, id: 3 } };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const done = firstValueFrom(auth.refresh());
+      http.expectOne('/api/auth/refresh').flush(other);
+      await expect(done).rejects.toMatchObject({
+        status: 403,
+        message: 'Se abrió otra cuenta en otra pestaña. Recargá la página.',
+      });
+      expect(auth.token()).toBe('token-1');
+    }
+  });
+
+  for (const action of ['refresh', 'login', 'logout'] as const) {
+    it(`${action} colgado se corta a los 15 s como falla de red y suelta el lock`, async () => {
+      await signIn();
+      stubLocks();
+      vi.useFakeTimers();
+      try {
+        const done = firstValueFrom<unknown>(
+          action === 'login' ? auth.login('x@y.test', 'clave') : auth[action](),
+        );
+        const failed = expect(done).rejects.toMatchObject({
+          status: 0,
+          message: 'No se pudo conectar con el servidor. Revisá tu conexión.',
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        const request = http.expectOne(`/api/auth/${action}`);
+        await vi.advanceTimersByTimeAsync(15_000);
+        await failed;
+
+        expect(request.cancelled).toBe(true);
+        // Solo logout vacía la sesión; un timeout de refresh o login la conserva.
+        expect(auth.token()).toBe(action === 'logout' ? null : 'token-1');
+        auth.logout().subscribe();
+        await vi.advanceTimersByTimeAsync(0);
+        http.expectOne('/api/auth/logout').flush(null);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  }
+
   it('con Web Locks, logout espera al refresh en curso antes de salir', async () => {
     const names = stubLocks();
     const refresh = firstValueFrom(auth.refresh());
@@ -203,6 +299,18 @@ describe('arranque de la app', () => {
     request.flush(SESSION);
     await status.donePromise;
     expect(auth.user()).toEqual(SESSION.user);
+  });
+
+  it('arranca igual si el refresh no responde', async () => {
+    vi.useFakeTimers();
+    try {
+      const { status, auth } = await start();
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(status.done).toBe(true);
+      expect(auth.isLoggedIn()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   for (const code of [401, 429, 500, 0]) {
