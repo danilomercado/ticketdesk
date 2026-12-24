@@ -184,7 +184,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: token en memoria. Al arrancar la app intenta `refresh` para recuperar la sesión (`provideAppInitializer`).
 - Seguridad: nunca escribir el token en `localStorage`/`sessionStorage`.
 - Tests: login guarda usuario; logout limpia; refresh fallido deja sesión vacía.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### T4.2 Interceptors
 - Objetivo: `authInterceptor` (header Authorization y reintento con refresh ante 401) y `errorInterceptor` (ProblemDetails a mensaje).
