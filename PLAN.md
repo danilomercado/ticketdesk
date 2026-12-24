@@ -184,7 +184,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: token en memoria. Al arrancar la app intenta `refresh` para recuperar la sesión (`provideAppInitializer`).
 - Seguridad: nunca escribir el token en `localStorage`/`sessionStorage`.
 - Tests: login guarda usuario; logout limpia; refresh fallido deja sesión vacía.
-- Estado: pendiente
+- Estado: hecha
 
 ### T4.2 Interceptors
 - Objetivo: `authInterceptor` (header Authorization y reintento con refresh ante 401) y `errorInterceptor` (ProblemDetails a mensaje).
@@ -192,13 +192,20 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: un solo refresh en vuelo aunque fallen varias requests a la vez, y coordinado entre pestañas (por ejemplo, Web Locks): dos pestañas que refrescan juntas cuentan como reuso y cierran la sesión. Si el refresh falla, logout y al login.
 - Tests: agrega el header; ante 401 refresca y reintenta una vez; si vuelve a fallar navega a `/login`.
 - Pendiente anotado: "Salir" hoy es solo un link a `/login`; tiene que llamar a `POST /api/auth/logout`, si no la cookie de refresh sigue viva.
+- Estado: hecha
+
+### T4.2b Usuario real y menú de cuenta en el shell
+- Objetivo: el shell muestra el usuario de la sesión y se puede salir y llegar a todas las vistas en cualquier ancho.
+- Archivos: `core/layout/shell.component.ts|html|scss`
+- Detalle: reemplaza `MOCK_USER` por `AuthService`. A 1280 px o menos (y en la barra superior del celular) el avatar abre un menú con "Salir"; en el celular suma las vistas y los sistemas. "Salir" llama a `POST /api/auth/logout`. El menú no está en el prototipo: usa sus tokens y piezas. Si el logout falla, avisar y ofrecer reintentar en lugar de navegar como si hubiera salido, porque la cookie sigue viva.
+- Tests: "Salir" cierra la sesión y navega a `/login`; el menú se maneja con teclado (Escape cierra y devuelve el foco); el rol sale de la sesión.
 - Estado: pendiente
 
 ### T4.3 Pantalla de login
 - Objetivo: login como `design/login.html` con Reactive Forms.
 - Referencia visual: `design/screens/login-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
 - Archivos: `features/auth/login.component.ts|html|scss`
-- Detalle: errores solo con `touched`. Botón con estado cargando. Botones de demo solo si `environment.demo` es true.
+- Detalle: errores solo con `touched`. Botón con estado cargando. Botones de demo solo si `environment.demo` es true. `returnUrl` se usa con `router.navigateByUrl` y solo si empieza con una sola `/`.
 - Tests: email inválido no envía; credenciales malas muestran la alerta; ok navega según rol.
 - Estado: pendiente
 

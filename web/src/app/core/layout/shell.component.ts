@@ -20,8 +20,9 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
+import type { Role } from '../auth/auth.model';
 
-export type Role = 'Cliente' | 'Tecnico' | 'Admin';
+export type { Role };
 
 export interface ShellUser {
   name: string;
