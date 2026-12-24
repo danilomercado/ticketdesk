@@ -194,6 +194,13 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Pendiente anotado: "Salir" hoy es solo un link a `/login`; tiene que llamar a `POST /api/auth/logout`, si no la cookie de refresh sigue viva.
 - Estado: pendiente
 
+### T4.2b Usuario real y menú de cuenta en el shell
+- Objetivo: el shell muestra el usuario de la sesión y se puede salir y llegar a todas las vistas en cualquier ancho.
+- Archivos: `core/layout/shell.component.ts|html|scss`
+- Detalle: reemplaza `MOCK_USER` por `AuthService`. A 1280 px o menos (y en la barra superior del celular) el avatar abre un menú con "Salir"; en el celular suma las vistas y los sistemas. "Salir" llama a `POST /api/auth/logout`. El menú no está en el prototipo: usa sus tokens y piezas.
+- Tests: "Salir" cierra la sesión y navega a `/login`; el menú se maneja con teclado (Escape cierra y devuelve el foco); el rol sale de la sesión.
+- Estado: pendiente
+
 ### T4.3 Pantalla de login
 - Objetivo: login como `design/login.html` con Reactive Forms.
 - Referencia visual: `design/screens/login-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
