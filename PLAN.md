@@ -156,7 +156,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: los links salen de una lista por rol (como `design/shell.js`). Por ahora el usuario es un mock.
 - Criterios de aceptación: igual a `design/tickets.html` en 1920 y 390 px.
 - Tests: con rol Admin muestra Tablero y Usuarios; con Cliente no.
-- Estado: pendiente
+- Estado: hecha
 
 ### T3.3 Piezas compartidas del ticket
 - Objetivo: `StatusBadgeComponent` (punto + texto), `PriorityTagComponent` (etiqueta con texto), `WaitTimeComponent` (tiempo sin respuesta con barrita contra el plazo, normal / por vencer al 75 % / vencido) y `ticket-meta.ts` (textos, colores y plazos por prioridad).
@@ -191,6 +191,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `core/interceptors/auth.interceptor.ts`, `core/interceptors/error.interceptor.ts`
 - Detalle: un solo refresh en vuelo aunque fallen varias requests a la vez, y coordinado entre pestañas (por ejemplo, Web Locks): dos pestañas que refrescan juntas cuentan como reuso y cierran la sesión. Si el refresh falla, logout y al login.
 - Tests: agrega el header; ante 401 refresca y reintenta una vez; si vuelve a fallar navega a `/login`.
+- Pendiente anotado: "Salir" hoy es solo un link a `/login`; tiene que llamar a `POST /api/auth/logout`, si no la cookie de refresh sigue viva.
 - Estado: pendiente
 
 ### T4.3 Pantalla de login
@@ -207,6 +208,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/tickets.service.ts`, `features/tickets/ticket-list.component.*`
 - Detalle: estados de `design/estados.html` (esqueleto, vacío, error con reintentar).
 - Tests: muestra esqueleto mientras carga; vacío; error con botón que reintenta.
+- Pendiente anotado: los sistemas y las cantidades de la barra lateral son de prueba (`shell.component.ts`); los sistemas salen de `GET /api/systems` y falta definir de dónde salen las cantidades.
 - Estado: pendiente
 
 ---
@@ -218,6 +220,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `app.routes.ts`, `features/not-found.component.ts`
 - Detalle: `loadComponent` en todas menos login; `withComponentInputBinding()` para recibir `id` como input. Comodín `**` al final.
 - Tests: ruta inexistente muestra 404.
+- Pendiente anotado: reemplazar la ruta comodín provisoria. La barra lateral marca la vista por coincidencia exacta de query params: al sumar filtros, página, `sel` o el detalle, comparar solo ruta, `view` y `systemId`, y tratar `/tickets/:id` como bandeja.
 - Estado: pendiente
 
 ### T5.2 Guards
