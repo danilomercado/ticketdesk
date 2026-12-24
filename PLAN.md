@@ -128,7 +128,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `Controllers/SystemsController.cs`, `Controllers/DashboardController.cs`, `Services/DashboardService.cs`
 - Detalle: summary = vencidos (cantidad y lista), sin asignar (cantidad y el más viejo), mediana de primera respuesta, resueltos y reabiertos del período, matriz estado × sistema, carga por técnico por estado. Agregaciones en SQL (`GroupBy`), no en memoria; la mediana puede calcularse en memoria sobre los tiempos del período.
 - Tests: conteos correctos con datos sembrados en el test; Técnico → 403.
-- Estado: pendiente
+- Estado: hecha
 
 ### T2.10 Endurecer la API
 - Objetivo: headers de seguridad, ProblemDetails global, CORS de producción, `/health`.

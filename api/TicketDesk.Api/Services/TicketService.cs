@@ -17,7 +17,7 @@ public class TicketService(AppDbContext db, TimeProvider clock)
 
     private const string CannotAssign = "Un cliente no puede asignar tickets.";
 
-    private static readonly TicketStatus[] ActiveStatuses =
+    internal static readonly TicketStatus[] ActiveStatuses =
         [TicketStatus.Abierto, TicketStatus.EnProgreso, TicketStatus.EnEspera];
 
     // Cambios de estado permitidos a Tecnico y Admin: desde => hacia. Cerrado es final.
@@ -68,7 +68,7 @@ public class TicketService(AppDbContext db, TimeProvider clock)
             // Para un Cliente "mis tickets" ya son los que creó.
             TicketView.Mine when user.IsStaff => rows.Where(r => r.Ticket.AssignedToId == user.Id),
             TicketView.Unassigned => rows.Where(r => r.Active && r.Ticket.AssignedToId == null),
-            TicketView.Overdue => rows.Where(r => r.Active && r.ClockStart <= now.AddMinutes(-r.Sla)),
+            TicketView.Overdue => Overdue(rows, now),
             TicketView.Waiting => rows.Where(r => r.Ticket.Status == TicketStatus.EnEspera),
             TicketView.Resolved => rows.Where(r => r.Ticket.Status == TicketStatus.Resuelto),
             _ => rows,
@@ -78,13 +78,7 @@ public class TicketService(AppDbContext db, TimeProvider clock)
 
         var sorted = filter.Sort == TicketSort.Newest
             ? rows.OrderByDescending(r => r.Ticket.CreatedAt).ThenByDescending(r => r.Ticket.Id)
-            : rows.OrderByDescending(r => r.Active)
-                // Misma condición que la vista de vencidos, para que ninguno quede debajo de uno en plazo.
-                .ThenByDescending(r => r.Active && r.ClockStart <= now.AddMinutes(-r.Sla))
-                // Fracción del plazo consumida; 60.0 evita la división entera.
-                .ThenByDescending(r => r.Active ? EF.Functions.DateDiffSecond(r.ClockStart, now) / (r.Sla * 60.0) : 0)
-                .ThenByDescending(r => r.Active ? (DateTimeOffset?)null : r.Ticket.UpdatedAt)
-                .ThenByDescending(r => r.Ticket.Id);
+            : ByUrgency(rows, now);
 
         var items = await Items(sorted.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize), now)
             .ToListAsync(ct);
@@ -405,7 +399,7 @@ public class TicketService(AppDbContext db, TimeProvider clock)
             ? new(TicketOutcome.Invalid, Field: nameof(TicketRequest.AssignedToId), Message: "El asignado tiene que ser un técnico o admin activo.")
             : null;
 
-    private static IQueryable<TicketRow> Rows(IQueryable<Ticket> tickets) => tickets.Select(t => new TicketRow
+    internal static IQueryable<TicketRow> Rows(IQueryable<Ticket> tickets) => tickets.Select(t => new TicketRow
     {
         Ticket = t,
         Active = ActiveStatuses.Contains(t.Status),
@@ -416,7 +410,20 @@ public class TicketService(AppDbContext db, TimeProvider clock)
             : BajaSla,
     });
 
-    private static IQueryable<TicketListItem> Items(IQueryable<TicketRow> rows, DateTimeOffset now)
+    // Única definición de "vencido": la usan la vista de la bandeja, su orden y el tablero.
+    internal static IQueryable<TicketRow> Overdue(IQueryable<TicketRow> rows, DateTimeOffset now)
+        => rows.Where(r => r.Active && r.ClockStart <= now.AddMinutes(-r.Sla));
+
+    internal static IOrderedQueryable<TicketRow> ByUrgency(IQueryable<TicketRow> rows, DateTimeOffset now)
+        => rows.OrderByDescending(r => r.Active)
+            // Misma condición que Overdue, para que ningún vencido quede debajo de uno en plazo.
+            .ThenByDescending(r => r.Active && r.ClockStart <= now.AddMinutes(-r.Sla))
+            // Fracción del plazo consumida; 60.0 evita la división entera.
+            .ThenByDescending(r => r.Active ? EF.Functions.DateDiffSecond(r.ClockStart, now) / (r.Sla * 60.0) : 0)
+            .ThenByDescending(r => r.Active ? (DateTimeOffset?)null : r.Ticket.UpdatedAt)
+            .ThenByDescending(r => r.Ticket.Id);
+
+    internal static IQueryable<TicketListItem> Items(IQueryable<TicketRow> rows, DateTimeOffset now)
         => rows.Select(r => new TicketListItem(
             r.Ticket.Id,
             r.Ticket.Title,
@@ -439,7 +446,7 @@ public class TicketService(AppDbContext db, TimeProvider clock)
         => active ? (int)Math.Max(0, (now - start).Ticks / TimeSpan.TicksPerMinute) : null;
 
     // Clase con inicializador (no constructor) para que EF traduzca los filtros sobre sus propiedades.
-    private sealed class TicketRow
+    internal sealed class TicketRow
     {
         public required Ticket Ticket { get; init; }
         public bool Active { get; init; }

@@ -47,7 +47,7 @@ public abstract class TicketTestBase : IAsyncLifetime
     /// <summary>Todo lo que la API registra, con el texto de las excepciones.</summary>
     protected LogCapture Logs { get; } = new();
 
-    public async Task InitializeAsync() => Sys = await CreateSystemAsync();
+    public virtual async Task InitializeAsync() => Sys = await CreateSystemAsync();
 
     public Task DisposeAsync()
     {
