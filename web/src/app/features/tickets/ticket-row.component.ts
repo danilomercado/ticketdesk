@@ -80,6 +80,9 @@ import { TicketListItem } from './ticket.model';
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    :host(.unread) .title {
+      font-weight: 650;
+    }
     .l2 {
       display: flex;
       gap: 12px;
@@ -127,6 +130,7 @@ import { TicketListItem } from './ticket.model';
     role: 'option',
     tabindex: '0',
     '[attr.aria-selected]': 'active()',
+    '[class.unread]': 'unread()',
     '(click)': 'select()',
     '(keydown.enter)': 'select()',
     '(keydown.space)': 'selectWithSpace($event)',
@@ -136,6 +140,7 @@ import { TicketListItem } from './ticket.model';
 export class TicketRowComponent {
   readonly ticket = input.required<TicketListItem>();
   readonly active = input(false);
+  readonly unread = input(false);
   readonly selected = output<number>();
 
   protected readonly assigneeInitials = computed(() =>

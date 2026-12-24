@@ -207,7 +207,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/auth/login.component.ts|html|scss`
 - Detalle: errores solo con `touched`. Botón con estado cargando. Botones de demo solo si `environment.demo` es true. `returnUrl` se usa con `router.navigateByUrl` y solo si empieza con una sola `/`.
 - Tests: email inválido no envía; credenciales malas muestran la alerta; ok navega según rol.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### T4.4 Listado con datos reales
 - Objetivo: `TicketsService` y el listado contra la API, con carga, vacío y error.
