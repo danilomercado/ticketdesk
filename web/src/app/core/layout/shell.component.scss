@@ -1,0 +1,207 @@
+// Shell de design/app.css: barra lateral, barra superior y pestañas.
+:host {
+  display: block;
+}
+.app {
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: var(--ground);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px;
+  gap: 18px;
+  overflow: auto;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+.brand b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 11px var(--mono);
+}
+.topbar .brand {
+  padding: 0;
+}
+.side .new {
+  width: 100%;
+}
+.group h2 {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  margin: 0 8px 4px;
+}
+.group a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.group a:hover {
+  background: var(--sunken);
+}
+.group a[aria-current] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.group a .n {
+  margin-left: auto;
+  font: 500 12px var(--mono);
+  color: var(--ink-3);
+}
+.group a .n.hot {
+  color: #fff;
+  background: var(--late);
+  border-radius: var(--r-sm);
+  padding: 0 6px;
+}
+.group .code {
+  width: 16px;
+  font: 600 10.5px var(--mono);
+  color: var(--ink-3);
+}
+.me {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+.me small {
+  display: block;
+  color: var(--ink-3);
+}
+.me .btn {
+  margin-left: auto;
+}
+.topbar,
+.tabbar {
+  display: none;
+}
+.main {
+  min-width: 0;
+}
+// El foco llega acá solo por "Ir al contenido": no se enmarca toda la página.
+.main:focus {
+  outline: none;
+}
+
+@media (max-width: 1280px) {
+  .side {
+    align-items: center;
+    padding: 14px 8px;
+  }
+  .side .label,
+  .side h2,
+  .side .n,
+  .me div,
+  .me .btn,
+  .brand span,
+  .side .new span {
+    display: none;
+  }
+  .side .new {
+    width: 40px;
+    padding: 0;
+  }
+  .group a {
+    justify-content: center;
+    width: 44px;
+  }
+  .group {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    display: none;
+  }
+  .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar .end {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .tabbar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar a {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 8px 4px;
+    min-height: 56px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .tabbar a[aria-current] {
+    color: var(--ink);
+  }
+  .tabbar a[aria-current] .i {
+    color: var(--accent);
+  }
+  .tabbar .i {
+    width: 20px;
+    height: 20px;
+  }
+  .main {
+    padding-bottom: 64px;
+  }
+}
+
+@media (pointer: coarse) {
+  .group a {
+    min-height: 44px;
+  }
+}

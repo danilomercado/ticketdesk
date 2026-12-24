@@ -1,0 +1,71 @@
+<a class="skip" href="#main" (click)="skipToMain($event, main)">Ir al contenido</a>
+<div class="app">
+  <nav class="side" aria-label="Navegación">
+    <div class="brand"><b>TD</b><span>TicketDesk</span></div>
+    <a class="btn btn-primary new" routerLink="/tickets/nuevo" aria-label="Nuevo ticket">
+      <svg class="i" [lucideIcon]="plusIcon"></svg><span>Nuevo ticket</span>
+    </a>
+    @for (group of groups(); track group.title) {
+      <div class="group">
+        <h2>{{ group.title }}</h2>
+        @for (link of group.links; track link.label) {
+          <a
+            [routerLink]="link.path"
+            [queryParams]="link.params"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="exact"
+            [attr.aria-label]="
+              link.count === undefined ? link.label : link.label + ', ' + link.count
+            "
+          >
+            @if (link.icon; as icon) {
+              <svg class="i" [lucideIcon]="icon"></svg>
+            } @else {
+              <span class="code">{{ link.code }}</span>
+            }
+            <span class="label">{{ link.label }}</span>
+            @if (link.count !== undefined) {
+              <span class="n" [class.hot]="link.hot">{{ link.count }}</span>
+            }
+          </a>
+        }
+      </div>
+    }
+    <div class="me">
+      <span class="av">{{ user().initials }}</span>
+      <div>
+        {{ user().name }}<small>{{ user().roleLabel }}</small>
+      </div>
+      <a class="btn btn-ghost btn-icon" routerLink="/login" aria-label="Salir">
+        <svg class="i" [lucideIcon]="logoutIcon"></svg>
+      </a>
+    </div>
+  </nav>
+  <div>
+    <header class="topbar">
+      <div class="brand"><b>TD</b>TicketDesk</div>
+      <div class="end">
+        <span class="av" [title]="user().name">{{ user().initials }}</span>
+      </div>
+    </header>
+    <main class="main" id="main" tabindex="-1" #main>
+      <router-outlet />
+    </main>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Navegación móvil">
+  @for (tab of tabs(); track tab.label) {
+    <a
+      [routerLink]="tab.path"
+      routerLinkActive
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="tab.anyParams ? anyParams : exact"
+    >
+      @if (tab.icon; as icon) {
+        <svg class="i" [lucideIcon]="icon"></svg>
+      }
+      {{ tab.label }}
+    </a>
+  }
+</nav>

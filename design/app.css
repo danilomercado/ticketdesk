@@ -49,6 +49,7 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .btn-primary:hover { background: #2c2f36; }
 .btn-danger { color: var(--late); border-color: #e0b4b4; }
 .btn-danger-solid { background: var(--late); border-color: var(--late); color: #fff; }
+.btn-danger-solid:hover { background: #9a1d23; }
 .btn-ghost { border-color: transparent; background: transparent; }
 .btn-ghost:hover { background: var(--sunken); }
 .btn-icon { width: 32px; padding: 0; }
