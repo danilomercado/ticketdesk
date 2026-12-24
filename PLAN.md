@@ -199,7 +199,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `core/layout/shell.component.ts|html|scss`
 - Detalle: reemplaza `MOCK_USER` por `AuthService`. A 1280 px o menos (y en la barra superior del celular) el avatar abre un menú con "Salir"; en el celular suma las vistas y los sistemas. "Salir" llama a `POST /api/auth/logout`. El menú no está en el prototipo: usa sus tokens y piezas. Si el logout falla, avisar y ofrecer reintentar en lugar de navegar como si hubiera salido, porque la cookie sigue viva.
 - Tests: "Salir" cierra la sesión y navega a `/login`; el menú se maneja con teclado (Escape cierra y devuelve el foco); el rol sale de la sesión.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### T4.3 Pantalla de login
 - Objetivo: login como `design/login.html` con Reactive Forms.

@@ -83,22 +83,70 @@ describe('AuthService', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('logout limpia la sesión', async () => {
+  it('logout limpia la sesión recién cuando la API confirma', async () => {
     await signIn();
     const done = firstValueFrom(auth.logout());
-    expect(auth.isLoggedIn()).toBe(false);
-    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    const request = http.expectOne('/api/auth/logout');
+    expect(auth.isLoggedIn()).toBe(true);
+    request.flush(null, { status: 204, statusText: 'No Content' });
     await done;
     expect(auth.token()).toBeNull();
+    expect(auth.user()).toBeNull();
   });
 
-  it('logout con la API caída vacía la sesión y avisa el error', async () => {
-    await signIn();
-    const done = firstValueFrom(auth.logout());
-    http.expectOne('/api/auth/logout').flush(...fail(500));
+  for (const status of [0, 429, 500]) {
+    it(`logout que falla con ${status} conserva la sesión, avisa y se puede reintentar`, async () => {
+      await signIn();
+      const done = firstValueFrom(auth.logout());
+      http.expectOne('/api/auth/logout').flush(...fail(status));
 
-    await expect(done).rejects.toMatchObject({ status: 500 });
+      await expect(done).rejects.toMatchObject({ status });
+      expect(auth.token()).toBe('token-1');
+
+      const retry = firstValueFrom(auth.logout());
+      http.expectOne('/api/auth/logout').flush(null);
+      await retry;
+      expect(auth.isLoggedIn()).toBe(false);
+    });
+  }
+
+  it('un refresh anterior a un logout fallido no toca la sesión', async () => {
+    await signIn();
+    const refresh = firstValueFrom(auth.refresh());
+    const old = http.expectOne('/api/auth/refresh');
+    const logout = firstValueFrom(auth.logout());
+    http.expectOne('/api/auth/logout').flush(...fail(500));
+    old.flush({ ...SESSION, accessToken: 'viejo' });
+
+    await refresh;
+    await expect(logout).rejects.toMatchObject({ status: 500 });
+    expect(auth.token()).toBe('token-1');
+  });
+
+  it('un refresh pedido mientras se sale no revive la sesión confirmada', async () => {
+    await signIn();
+    const logout = firstValueFrom(auth.logout());
+    const out = http.expectOne('/api/auth/logout');
+    const refresh = firstValueFrom(auth.refresh());
+    const late = http.expectOne('/api/auth/refresh');
+    out.flush(null);
+    await logout;
+    late.flush(SESSION);
+    await refresh;
+
     expect(auth.isLoggedIn()).toBe(false);
+  });
+
+  it('un login pedido mientras se sale queda vigente', async () => {
+    await signIn();
+    const logout = firstValueFrom(auth.logout());
+    const login = firstValueFrom(auth.login('x@y.test', 'clave-de-prueba'));
+    http.expectOne('/api/auth/logout').flush(null);
+    await logout;
+    http.expectOne('/api/auth/login').flush({ ...SESSION, accessToken: 'token-2' });
+    await login;
+
+    expect(auth.token()).toBe('token-2');
   });
 
   it('refresh con 401 deja la sesión vacía', async () => {
@@ -195,10 +243,11 @@ describe('AuthService', () => {
     const oldRequest = http.expectOne('/api/auth/refresh');
     const logout = firstValueFrom(auth.logout());
     http.expectOne('/api/auth/logout').flush(null);
+    await logout;
     const current = firstValueFrom(auth.refresh());
     const currentRequest = http.expectOne('/api/auth/refresh');
     oldRequest.flush(SESSION);
-    await Promise.all([old, logout]);
+    await old;
     await tick();
 
     const shared = firstValueFrom(auth.refresh());
@@ -240,8 +289,8 @@ describe('AuthService', () => {
         await failed;
 
         expect(request.cancelled).toBe(true);
-        // Solo logout vacía la sesión; un timeout de refresh o login la conserva.
-        expect(auth.token()).toBe(action === 'logout' ? null : 'token-1');
+        // Sin respuesta no hay confirmación de nada: la sesión se conserva.
+        expect(auth.token()).toBe('token-1');
         auth.logout().subscribe();
         await vi.advanceTimersByTimeAsync(0);
         http.expectOne('/api/auth/logout').flush(null);

@@ -40,13 +40,19 @@ export class AuthService {
     return defer(() => (this.pendingRefresh ??= this.startRefresh()));
   }
 
-  /** La sesión local se vacía ya; si la API falla, el error llega porque la cookie puede seguir viva. */
+  /**
+   * La sesión local se vacía recién cuando la API confirma: si falla, la cookie sigue viva y decir
+   * que salió sería falso.
+   */
   logout(): Observable<void> {
     return defer(() => {
-      this.newGeneration();
-      this.session.set(null);
+      // Al empezar: un refresh ya en curso no puede tocar la sesión.
+      const generation = this.newGeneration();
       return this.withLock(async () => {
         await this.post<void>('/api/auth/logout');
+        this.session.set(null);
+        // Al confirmar: tampoco lo pedido mientras se salía. Un login posterior manda él.
+        if (generation === this.generation) this.newGeneration();
       });
     });
   }

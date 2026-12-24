@@ -116,12 +116,43 @@ describe('interceptors', () => {
   it('un 401 de un pedido anterior al logout no refresca', async () => {
     const done = get('/api/tickets');
     const late = http.expectOne('/api/tickets');
-    auth.logout().subscribe();
+    const out = firstValueFrom(auth.logout());
     http.expectOne('/api/auth/logout').flush(null);
+    await out;
 
     late.flush(...fail(401));
     http.expectNone('/api/auth/refresh');
     await expect(done).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('tras un logout fallido la sesión sigue abierta y un pedido la renueva', async () => {
+    const out = firstValueFrom(auth.logout());
+    http.expectOne('/api/auth/logout').flush(...fail(500));
+    await expect(out).rejects.toMatchObject({ status: 500 });
+    expect(auth.isLoggedIn()).toBe(true);
+
+    const done = get('/api/tickets');
+    http.expectOne('/api/tickets').flush(...fail(401));
+    http.expectOne('/api/auth/refresh').flush(session('token-2'));
+    await tick();
+    http.expectOne('/api/tickets').flush([]);
+    await done;
+    expect(auth.token()).toBe('token-2');
+  });
+
+  it('un 401 mientras se sale no revive la sesión ya cerrada', async () => {
+    const out = firstValueFrom(auth.logout());
+    const logout = http.expectOne('/api/auth/logout');
+    const done = get('/api/tickets');
+    http.expectOne('/api/tickets').flush(...fail(401));
+    const refresh = http.expectOne('/api/auth/refresh');
+    logout.flush(null);
+    await out;
+    refresh.flush(session('token-2'));
+
+    await expect(done).rejects.toMatchObject({ status: 401 });
+    http.expectNone('/api/tickets');
+    expect(auth.isLoggedIn()).toBe(false);
   });
 
   /** En la misma pestaña: sale un usuario y entra otro. */

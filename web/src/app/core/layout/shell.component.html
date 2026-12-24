@@ -1,52 +1,81 @@
 <a class="skip" href="#main" (click)="skipToMain($event, main)">Ir al contenido</a>
+<!-- Los grupos se declaran una vez: los usan la barra lateral y el menú del celular. -->
+<ng-template #navGroups>
+  @for (group of groups(); track group.title) {
+    <div class="group">
+      <h2>{{ group.title }}</h2>
+      @for (link of group.links; track link.label) {
+        <a
+          [routerLink]="link.path"
+          [queryParams]="link.params"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="exact"
+          [attr.aria-label]="link.count === undefined ? link.label : link.label + ', ' + link.count"
+        >
+          @if (link.icon; as icon) {
+            <svg class="i" [lucideIcon]="icon"></svg>
+          } @else {
+            <span class="code">{{ link.code }}</span>
+          }
+          <span class="label">{{ link.label }}</span>
+          @if (link.count !== undefined) {
+            <span class="n" [class.hot]="link.hot">{{ link.count }}</span>
+          }
+        </a>
+      }
+    </div>
+  }
+</ng-template>
 <div class="app">
   <nav class="side" aria-label="Navegación">
     <div class="brand"><b>TD</b><span>TicketDesk</span></div>
     <a class="btn btn-primary new" routerLink="/tickets/nuevo" aria-label="Nuevo ticket">
       <svg class="i" [lucideIcon]="plusIcon"></svg><span>Nuevo ticket</span>
     </a>
-    @for (group of groups(); track group.title) {
-      <div class="group">
-        <h2>{{ group.title }}</h2>
-        @for (link of group.links; track link.label) {
-          <a
-            [routerLink]="link.path"
-            [queryParams]="link.params"
-            routerLinkActive
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="exact"
-            [attr.aria-label]="
-              link.count === undefined ? link.label : link.label + ', ' + link.count
-            "
-          >
-            @if (link.icon; as icon) {
-              <svg class="i" [lucideIcon]="icon"></svg>
-            } @else {
-              <span class="code">{{ link.code }}</span>
-            }
-            <span class="label">{{ link.label }}</span>
-            @if (link.count !== undefined) {
-              <span class="n" [class.hot]="link.hot">{{ link.count }}</span>
-            }
-          </a>
-        }
+    <ng-container [ngTemplateOutlet]="navGroups" />
+    @if (account(); as me) {
+      <div class="me">
+        <span class="av">{{ me.initials }}</span>
+        <app-account-menu
+          class="from-side"
+          [name]="me.name"
+          [initials]="me.initials"
+          [roleLabel]="me.roleLabel"
+          [leaving]="leaving()"
+          (leave)="signOut()"
+        />
+        <div>
+          {{ me.name }}<small>{{ me.roleLabel }}</small>
+        </div>
+        <button
+          class="btn btn-ghost btn-icon"
+          type="button"
+          aria-label="Salir"
+          [disabled]="leaving()"
+          (click)="signOut()"
+        >
+          <svg class="i" [lucideIcon]="logoutIcon"></svg>
+        </button>
       </div>
     }
-    <div class="me">
-      <span class="av">{{ user().initials }}</span>
-      <div>
-        {{ user().name }}<small>{{ user().roleLabel }}</small>
-      </div>
-      <a class="btn btn-ghost btn-icon" routerLink="/login" aria-label="Salir">
-        <svg class="i" [lucideIcon]="logoutIcon"></svg>
-      </a>
-    </div>
   </nav>
   <div>
     <header class="topbar">
       <div class="brand"><b>TD</b>TicketDesk</div>
       <div class="end">
-        <span class="av" [title]="user().name">{{ user().initials }}</span>
+        @if (account(); as me) {
+          <app-account-menu
+            class="from-top"
+            [name]="me.name"
+            [initials]="me.initials"
+            [roleLabel]="me.roleLabel"
+            [leaving]="leaving()"
+            (leave)="signOut()"
+          >
+            <ng-container [ngTemplateOutlet]="navGroups" />
+          </app-account-menu>
+        }
       </div>
     </header>
     <main class="main" id="main" tabindex="-1" #main>
@@ -54,18 +83,27 @@
     </main>
   </div>
 </div>
-<nav class="tabbar" aria-label="Navegación móvil">
-  @for (tab of tabs(); track tab.label) {
-    <a
-      [routerLink]="tab.path"
-      routerLinkActive
-      ariaCurrentWhenActive="page"
-      [routerLinkActiveOptions]="tab.anyParams ? anyParams : exact"
-    >
-      @if (tab.icon; as icon) {
-        <svg class="i" [lucideIcon]="icon"></svg>
-      }
-      {{ tab.label }}
-    </a>
-  }
-</nav>
+@if (tabs().length) {
+  <nav class="tabbar" aria-label="Navegación móvil">
+    @for (tab of tabs(); track tab.label) {
+      <a
+        [routerLink]="tab.path"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="tab.anyParams ? anyParams : exact"
+      >
+        @if (tab.icon; as icon) {
+          <svg class="i" [lucideIcon]="icon"></svg>
+        }
+        {{ tab.label }}
+      </a>
+    }
+  </nav>
+}
+@if (logoutFailed()) {
+  <div class="alert logout-error" role="alert">
+    <svg class="i" [lucideIcon]="alertIcon"></svg>
+    <span>No se pudo cerrar la sesión.</span>
+    <button class="btn" type="button" (click)="signOut()">Reintentar</button>
+  </div>
+}

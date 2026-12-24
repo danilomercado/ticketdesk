@@ -18,23 +18,8 @@
   padding: 14px 10px;
   gap: 18px;
   overflow: auto;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  padding: 4px 8px;
-}
-.brand b {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  background: var(--ink);
-  color: #fff;
-  font: 600 11px var(--mono);
+  // Sticky crea su propio contexto: sin esto el menú de cuenta quedaría detrás del contenido.
+  z-index: 20;
 }
 .topbar .brand {
   padding: 0;
@@ -98,6 +83,19 @@
 .me .btn {
   margin-left: auto;
 }
+// Hasta 1280 px el avatar es el botón del menú; arriba, la fila completa del diseño.
+.me app-account-menu {
+  display: none;
+}
+.logout-error {
+  position: fixed;
+  inset: auto 16px 16px;
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  align-items: center;
+}
 .topbar,
 .tabbar {
   display: none;
@@ -118,6 +116,7 @@
   .side .label,
   .side h2,
   .side .n,
+  .me > .av,
   .me div,
   .me .btn,
   .brand span,
@@ -128,11 +127,15 @@
     width: 40px;
     padding: 0;
   }
-  .group a {
+  .me app-account-menu {
+    display: flex;
+  }
+  // Solo la barra lateral: en el menú del celular los mismos grupos van completos.
+  .side .group a {
     justify-content: center;
     width: 44px;
   }
-  .group {
+  .side .group {
     display: grid;
     justify-items: center;
     gap: 2px;
@@ -150,7 +153,7 @@
     display: flex;
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
     align-items: center;
     gap: 10px;
     height: 52px;
@@ -194,6 +197,9 @@
   .tabbar .i {
     width: 20px;
     height: 20px;
+  }
+  .logout-error {
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
   .main {
     padding-bottom: 64px;

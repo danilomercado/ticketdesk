@@ -266,6 +266,24 @@ svg.i {
   box-shadow: 0 0 0 1px var(--line);
 }
 
+/* ---------- marca (shell y login) ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+.brand b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 11px var(--mono);
+}
 /* ---------- avatar y código de sistema ---------- */
 .sys {
   font: 600 12px var(--mono);

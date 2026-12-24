@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   IsActiveMatchOptions,
   Params,
+  Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
@@ -17,19 +19,20 @@ import {
   LucideList,
   LucideLogOut,
   LucidePlus,
+  LucideTriangleAlert,
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
 import type { Role } from '../auth/auth.model';
+import { AuthService } from '../auth/auth.service';
+import { initials } from '../../shared/initials';
+import { AccountMenuComponent } from './account-menu.component';
 
-export type { Role };
-
-export interface ShellUser {
-  name: string;
-  initials: string;
-  role: Role;
-  roleLabel: string;
-}
+const ROLE_LABELS: Record<Role, string> = {
+  Cliente: 'Cliente',
+  Tecnico: 'Técnico',
+  Admin: 'Admin',
+};
 
 interface NavLink {
   label: string;
@@ -48,14 +51,7 @@ interface NavGroup {
   links: NavLink[];
 }
 
-// Usuario y cantidades de prueba: los reales llegan con auth y la API (fase 4).
-const MOCK_USER: ShellUser = {
-  name: 'Lucía Ferreyra',
-  initials: 'LF',
-  role: 'Tecnico',
-  roleLabel: 'Técnica',
-};
-
+// Cantidades y sistemas de prueba: los reales llegan con la API (T4.4).
 const view = (label: string, icon: LucideIconInput, count: number, name?: string): NavLink => ({
   label,
   icon,
@@ -135,22 +131,41 @@ const EXACT: IsActiveMatchOptions = {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, LucideDynamicIcon],
+  imports: [
+    AccountMenuComponent,
+    LucideDynamicIcon,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+  ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {
-  readonly user = input<ShellUser>(MOCK_USER);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected readonly leaving = signal(false);
+  protected readonly logoutFailed = signal(false);
+
+  protected readonly account = computed(() => {
+    const user = this.auth.user();
+    if (!user) return null;
+    return { name: user.name, initials: initials(user.name), roleLabel: ROLE_LABELS[user.role] };
+  });
 
   protected readonly groups = computed(() => {
-    const role = this.user().role;
+    const role = this.auth.role();
+    if (!role) return [];
     if (role === 'Cliente') return CLIENT_GROUPS;
     return role === 'Admin' ? [...STAFF_GROUPS, ADMIN_GROUP] : STAFF_GROUPS;
   });
 
   protected readonly tabs = computed(() => {
-    const role = this.user().role;
+    const role = this.auth.role();
+    if (!role) return [];
     if (role === 'Cliente') return CLIENT_TABS;
     return role === 'Admin' ? ADMIN_TABS : STAFF_TABS;
   });
@@ -159,6 +174,20 @@ export class ShellComponent {
   protected readonly anyParams: IsActiveMatchOptions = { ...EXACT, queryParams: 'ignored' };
   protected readonly plusIcon = LucidePlus;
   protected readonly logoutIcon = LucideLogOut;
+  protected readonly alertIcon = LucideTriangleAlert;
+
+  protected signOut(): void {
+    if (this.leaving()) return;
+    this.leaving.set(true);
+    this.logoutFailed.set(false);
+    this.auth.logout().subscribe({
+      next: () => void this.router.navigateByUrl('/login'),
+      error: () => {
+        this.leaving.set(false);
+        this.logoutFailed.set(true);
+      },
+    });
+  }
 
   // Con <base href="/">, seguir "#main" cambiaría de ruta: se mueve solo el foco.
   protected skipToMain(event: Event, main: HTMLElement): void {

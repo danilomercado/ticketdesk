@@ -1,9 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
 import { routes } from '../../app.routes';
-import { Role, ShellComponent } from './shell.component';
+import { Role, User } from '../auth/auth.model';
+import { AuthService } from '../auth/auth.service';
+import { ShellComponent } from './shell.component';
 
 const BANDEJA = [
   'Activos del equipo, 11',
@@ -38,25 +41,47 @@ const CASES: { role: Role; side: string[]; tabs: string[] }[] = [
 @Component({ template: '' })
 class Blank {}
 
+const user = (role: Role): User => ({
+  id: 1,
+  name: 'Ana María Paz',
+  email: 'ana@ticketdesk.test',
+  role,
+  company: null,
+});
+
 describe('ShellComponent', () => {
+  const session = signal<User | null>(null);
+  let logout: Subject<void>;
+  const auth = {
+    user: session,
+    role: () => session()?.role ?? null,
+    logout: vi.fn(() => (logout = new Subject<void>())),
+  };
+
   // El shell se crea a mano: con las rutas reales su outlet montaría un segundo shell adentro.
   beforeEach(() => {
+    auth.logout.mockClear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: '**', component: Blank }])],
+      providers: [
+        provideRouter([{ path: '**', component: Blank }]),
+        { provide: AuthService, useValue: auth },
+      ],
     });
   });
 
-  async function render(role: Role = 'Tecnico') {
+  async function render(role: Role | null = 'Tecnico') {
+    session.set(role ? user(role) : null);
     const fixture = TestBed.createComponent(ShellComponent);
-    fixture.componentRef.setInput('user', { name: 'Ana', initials: 'AN', role, roleLabel: role });
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const all = (selector: string) => Array.from(el.querySelectorAll<HTMLElement>(selector));
+    const get = (selector: string) => el.querySelector<HTMLElement>(selector)!;
+    const stable = () => fixture.whenStable();
     const go = async (url: string) => {
       await TestBed.inject(Router).navigateByUrl(url);
       await fixture.whenStable();
     };
-    return { el, all, go };
+    return { el, all, get, go, stable };
   }
 
   const names = (links: HTMLElement[]) => links.map((a) => a.getAttribute('aria-label'));
@@ -83,7 +108,6 @@ describe('ShellComponent', () => {
       ...[1, 2, 3, 4, 5].map((id) => `/tickets?systemId=${id}`),
       '/admin/tablero',
       '/admin/usuarios',
-      '/login',
     ]);
   });
 
@@ -118,7 +142,7 @@ describe('ShellComponent', () => {
   it('da nombre a las dos navegaciones y a los botones de ícono', async () => {
     const { all } = await render();
     expect(names(all('nav'))).toEqual(['Navegación', 'Navegación móvil']);
-    expect(names(all('.side .new, .me a'))).toEqual(['Nuevo ticket', 'Salir']);
+    expect(names(all('.side .new, .me > button'))).toEqual(['Nuevo ticket', 'Salir']);
   });
 
   it('"Ir al contenido" mueve el foco a main sin cambiar la URL', async () => {
@@ -133,8 +157,78 @@ describe('ShellComponent', () => {
     expect(TestBed.inject(Router).url).toBe('/tickets?view=mine');
   });
 
+  for (const [role, label] of [
+    ['Cliente', 'Cliente'],
+    ['Tecnico', 'Técnico'],
+    ['Admin', 'Admin'],
+  ] as const) {
+    it(`${role}: nombre, iniciales y rol salen de la sesión`, async () => {
+      const { get, all } = await render(role);
+      expect(get('.me > .av').textContent).toBe('AP');
+      expect(get('.me > div').textContent).toContain('Ana María Paz');
+      expect(get('.me > div small').textContent).toBe(label);
+      expect(all('.trigger').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Cuenta de Ana María Paz',
+        'Cuenta de Ana María Paz',
+      ]);
+    });
+  }
+
+  it('el menú del celular lleva las mismas vistas que la barra lateral; el de al lado, no', async () => {
+    const { all } = await render('Admin');
+    expect(names(all('.topbar .panel .group a'))).toEqual(names(all('.side > .group a')));
+    expect(all('.me .panel a')).toEqual([]);
+  });
+
+  it('sin sesión no muestra vistas ni cuenta', async () => {
+    const { all } = await render(null);
+    expect(all('.group, .me, app-account-menu, .tabbar')).toEqual([]);
+    expect(all('.side .new')).toHaveLength(1);
+  });
+
+  for (const selector of ['.me > button', '.me .panel .btn', '.topbar .panel .btn']) {
+    it(`"Salir" (${selector}) cierra la sesión y navega a /login`, async () => {
+      const { get, stable } = await render();
+      const button = get(selector) as HTMLButtonElement;
+
+      button.click();
+      await stable();
+      expect(button.disabled).toBe(true);
+      expect(TestBed.inject(Router).url).not.toBe('/login');
+
+      logout.next();
+      logout.complete();
+      await stable();
+      expect(auth.logout).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(Router).url).toBe('/login');
+    });
+  }
+
+  it('si "Salir" falla avisa, no navega y deja reintentar', async () => {
+    const { get, all, go, stable } = await render();
+    await go('/tickets');
+    get('.me > button').click();
+    logout.error(new Error('caída'));
+    await stable();
+
+    const alert = get('[role="alert"]');
+    expect(alert.textContent).toContain('No se pudo cerrar la sesión.');
+    expect((get('.me > button') as HTMLButtonElement).disabled).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/tickets');
+
+    alert.querySelector('button')!.click();
+    await stable();
+    expect(all('[role="alert"]')).toEqual([]);
+    logout.next();
+    await stable();
+    expect(auth.logout).toHaveBeenCalledTimes(2);
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
   it('cualquier URL muestra un único shell mientras no existan las pantallas', async () => {
-    TestBed.resetTestingModule().configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.resetTestingModule().configureTestingModule({
+      providers: [provideRouter(routes), { provide: AuthService, useValue: auth }],
+    });
     const harness = await RouterTestingHarness.create('/ruta/que/no/existe');
     await harness.fixture.whenStable();
     const el = harness.fixture.nativeElement as HTMLElement;
