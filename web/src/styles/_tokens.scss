@@ -1,0 +1,63 @@
+// Tokens de design/app.css. Mismos nombres y valores: custom properties, no variables Sass.
+:root {
+  /* superficie */
+  --ground: #f4f4f2;
+  --surface: #ffffff;
+  --sunken: #ecece8;
+  --hover: #fafaf8;
+  /* tinta */
+  --ink: #17191e;
+  --ink-2: #4a4f58;
+  --ink-3: #676c76;
+  /* líneas */
+  --line: #e2e2de;
+  --line-2: #cfcfca;
+  --control: #8a8f98;
+  /* acento y selección */
+  --accent: #2f55d4;
+  --select: #e9eefc;
+  /* señales */
+  --late: #b4232a;
+  --late-soft: #fbe9e9;
+  --warn: #8a5a00;
+  --warn-soft: #fbf1dc;
+  --ok: #2c7a43;
+  --ok-soft: #e4f2e8;
+  /* estados */
+  --st-abierto: #2f5aa8;
+  --st-progreso: #6a3fb5;
+  --st-espera: #8a5a00;
+  --st-resuelto: #2c7a43;
+  --st-cerrado: #5f6670;
+  /* tipografía */
+  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  /* espacio y forma */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --side-w: 240px;
+  --row-h: 64px;
+  /* movimiento */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur: 150ms;
+}
+
+@media (max-width: 1280px) {
+  :root {
+    --side-w: 64px;
+  }
+}

@@ -1,3 +1,7 @@
+@use 'styles/tokens';
+@use 'styles/base';
+
+// Fuentes locales (sin Google Fonts).
 @import '@fontsource/ibm-plex-sans/latin-400.css';
 @import '@fontsource/ibm-plex-sans/latin-500.css';
 @import '@fontsource/ibm-plex-sans/latin-600.css';
@@ -5,8 +9,3 @@
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 @import '@fontsource/ibm-plex-mono/latin-600.css';
-
-body {
-  margin: 0;
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
-}
