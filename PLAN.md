@@ -147,7 +147,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `web/src/styles/_tokens.scss`, `web/src/styles/_base.scss`, `web/src/styles.scss`
 - Detalle: pasar los tokens (`:root`) y los componentes base (botones, campos, chips, segmentado, panel, tabla) de `design/app.css` a SCSS. Fuentes IBM Plex Sans y Mono. Lo específico de cada pantalla va en el SCSS de su componente.
 - Criterios de aceptación: una página de prueba con botones e inputs se ve igual que `design/estados.html`.
-- Estado: pendiente
+- Estado: hecha
 
 ### T3.2 Layout con barra lateral por rol
 - Objetivo: `ShellComponent` con barra lateral de vistas (desktop; íconos entre 1100 y 1280 px) y barra superior + pestañas (menos de 760 px), y `<router-outlet>`.

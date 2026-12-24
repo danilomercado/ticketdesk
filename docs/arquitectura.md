@@ -7,8 +7,8 @@ Recomendación de la etapa de planificación. Lo que acá está decidido, el eje
 | Parte | Elección | Por qué |
 |---|---|---|
 | Front | Angular 22 (standalone, zoneless, `OnPush`), TypeScript estricto, SCSS | Lo pide la técnica. Zoneless es el default desde v21. |
-| Estilos | SCSS propio con los tokens de `design/tokens.css`. Sin librería de componentes | El proyecto tiene que mostrar Angular, no Angular Material. |
-| Fuentes | `@fontsource/archivo` y `@fontsource/jetbrains-mono` (self-host) | Sin pedir a Google en runtime. |
+| Estilos | SCSS propio con los tokens de `design/app.css`. Sin librería de componentes | El proyecto tiene que mostrar Angular, no Angular Material. |
+| Fuentes | `@fontsource/ibm-plex-sans` y `@fontsource/ibm-plex-mono` (self-host) | Sin pedir a Google en runtime. |
 | Íconos | `@lucide/angular` | Mismo set que el prototipo. |
 | Tests front | El runner que trae `ng new` (Vitest desde v21) | Lo estándar del CLI. |
 | Lint | angular-eslint + Prettier | Calidad por herramienta, no por memoria. |
