@@ -74,10 +74,10 @@ Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último da
 | `PATCH /api/tickets/{id}/assignee` | Técnico, Admin | El asignado tiene que ser Técnico o Admin activo. |
 | `DELETE /api/tickets/{id}` | Admin | |
 | `GET/POST /api/tickets/{id}/comments` | Dueño, Técnico, Admin | |
-| `GET /api/systems` | Autenticado | |
+| `GET /api/systems` | Autenticado | Solo activos. |
 | `GET /api/users/assignable` | Técnico, Admin | Para el select de "Asignado a". |
 | `GET/POST/PUT /api/users`, `DELETE /api/users/{id}` | Admin | DELETE desactiva. Un admin no puede desactivarse ni quitarse el rol a sí mismo. Siempre queda al menos un admin activo (409). |
-| `GET /api/dashboard/summary` | Admin | Conteo por estado, críticos abiertos, activos por sistema. |
+| `GET /api/dashboard/summary` | Admin | `days` 7 o 30 (por defecto 30). Vencidos, sin asignar, mediana de primera respuesta, resueltos y reabiertos del período (tickets distintos), estado × sistema y carga por técnico. |
 
 ## 5. Seguridad
 
