@@ -12,6 +12,7 @@ namespace TicketDesk.Api.Controllers;
 public class AuthController(AuthService auth) : ControllerBase
 {
     public const string LoginRateLimit = "login";
+    public const string RefreshRateLimit = "refresh";
     public const string RefreshCookie = "refreshToken";
 
     [HttpPost("login")]
@@ -30,6 +31,7 @@ public class AuthController(AuthService auth) : ControllerBase
     // Anónimo: se autentica con la cookie, porque el access token puede estar vencido.
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting(RefreshRateLimit)]
     public async Task<ActionResult<LoginResponse>> Refresh(CancellationToken ct)
     {
         var session = await auth.RefreshAsync(Request.Cookies[RefreshCookie], ct);

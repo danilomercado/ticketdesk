@@ -171,7 +171,12 @@ public sealed class TicketActionTests : TicketTestBase
         // Token de un usuario que no está en la base: el UPDATE pasa y el INSERT del historial viola la clave foránea.
         var ghost = new User { Id = int.MaxValue, Name = "Fantasma", Email = "fantasma@example.com", Role = Role.Tecnico };
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => StatusAsync(ghost, ticket.Id, "Resuelto"));
+        using var response = await StatusAsync(ghost, ticket.Id, "Resuelto");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        // El 500 tiene que venir del INSERT del historial, o sea después del UPDATE.
+        Assert.Contains(Logs.Entries, e => e.Contains(nameof(DbUpdateException), StringComparison.Ordinal)
+            && e.Contains("FK_TicketStatusChanges", StringComparison.Ordinal));
 
         var saved = await FindAsync(ticket.Id);
         Assert.Equal(TicketStatus.Abierto, saved.Status);
