@@ -1,7 +1,7 @@
 import { TICKET_PRIORITY, TICKET_STATUS } from './ticket-meta';
 
 describe('ticket-meta', () => {
-  it('usa los mismos plazos por prioridad que la API', () => {
+  it('define el plazo de cada prioridad', () => {
     expect(Object.values(TICKET_PRIORITY).map((p) => p.slaMinutes)).toEqual([4320, 1440, 120, 60]);
   });
 

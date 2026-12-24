@@ -172,7 +172,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/ticket-list.component.*`, `features/tickets/ticket-row.component.ts`
 - Detalle: la fila recibe el ticket con `input()` y emite `selected` con `output()` (concepto "sí o sí" de la etapa 1). `@for` con `track ticket.id`.
 - Tests: renderiza N filas; clic en la fila emite el id.
-- Estado: pendiente
+- Estado: hecha
 
 ---
 
