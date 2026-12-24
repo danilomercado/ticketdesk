@@ -164,7 +164,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `shared/ticket-meta.ts`, `shared/ticket-badges.component.ts` (estado y prioridad), `shared/wait-time.component.ts`
 - Detalle: reciben datos con `input()`. Siempre renderizan el texto. `WaitTime` calcula la fracción con `computed`.
 - Tests: cada estado muestra su texto; 80 % del plazo da "por vencer"; 100 % da "vencido"; resuelto muestra solo la fecha.
-- Estado: pendiente
+- Estado: hecha
 
 ### T3.4 Listado con datos de prueba y fila hija
 - Objetivo: `TicketListComponent` con datos escritos a mano y `TicketRowComponent` hijo.
