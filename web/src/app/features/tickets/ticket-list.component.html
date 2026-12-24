@@ -1,0 +1,49 @@
+<section class="list" aria-labelledby="h-list">
+  <div class="list-head">
+    <div class="top">
+      <h1 id="h-list">Activos del equipo</h1>
+      <span class="muted num count">{{ countLabel() }}</span>
+      <button class="sort" type="button">
+        Más urgentes primero <svg class="i" [lucideIcon]="downIcon"></svg>
+      </button>
+    </div>
+    <label class="search">
+      <svg class="i" [lucideIcon]="searchIcon"></svg>
+      <span class="sr-only">Buscar tickets</span>
+      <input placeholder="Buscar por número, título o cliente" />
+      <span class="kbd" aria-hidden="true">/</span>
+    </label>
+    <div class="chips">
+      <button class="chip" type="button">Estado <b>activos</b></button>
+      <button class="chip" type="button">Prioridad <b>todas</b></button>
+      <button class="chip" type="button">Sistema <b>todos</b></button>
+      <button class="chip add" type="button">
+        <svg class="i" [lucideIcon]="filterIcon"></svg>Filtro
+      </button>
+    </div>
+  </div>
+  <div class="rows" role="listbox" aria-label="Tickets">
+    @for (ticket of tickets(); track ticket.id) {
+      <app-ticket-row
+        [ticket]="ticket"
+        [active]="ticket.id === selectedId()"
+        (selected)="selectedId.set($event)"
+      />
+    }
+  </div>
+  <div class="list-foot">
+    <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
+    <span class="keys"><span class="kbd">A</span> asignarme</span>
+    <span class="keys"><span class="kbd">E</span> estado</span>
+    <span class="keys"><span class="kbd">R</span> responder</span>
+    <span class="pager">
+      <span class="num">{{ range() }}</span>
+      <button class="btn btn-ghost btn-icon" type="button" disabled aria-label="Página anterior">
+        <svg class="i" [lucideIcon]="prevIcon"></svg>
+      </button>
+      <button class="btn btn-ghost btn-icon" type="button" disabled aria-label="Página siguiente">
+        <svg class="i" [lucideIcon]="nextIcon"></svg>
+      </button>
+    </span>
+  </div>
+</section>

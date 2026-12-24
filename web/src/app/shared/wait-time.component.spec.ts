@@ -37,7 +37,11 @@ describe('WaitTimeComponent', () => {
     }
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    const text = el.textContent?.replace(/\s+/g, ' ').replace(' ,', ',').trim();
+    // El salto de línea del template deja un espacio antes del texto oculto de "por vencer".
+    const text = el.textContent
+      ?.replace(/\s+/g, ' ')
+      .replace(' , por vencer', ', por vencer')
+      .trim();
     const bar = el.querySelector<HTMLElement>('.bar');
     const level = el.classList.contains('late')
       ? 'late'
