@@ -49,6 +49,11 @@ export class AuthService {
     });
   }
 
+  /** Vacía la sesión local sin llamar a la API: la usa errorInterceptor ante un 401 definitivo. */
+  clearSession(): void {
+    this.session.set(null);
+  }
+
   private startRefresh(): Promise<void> {
     const generation = this.generation;
     const request: Promise<void> = this.withLock(async () => {

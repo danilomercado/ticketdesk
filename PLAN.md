@@ -192,7 +192,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: un solo refresh en vuelo aunque fallen varias requests a la vez, y coordinado entre pestañas (por ejemplo, Web Locks): dos pestañas que refrescan juntas cuentan como reuso y cierran la sesión. Si el refresh falla, logout y al login.
 - Tests: agrega el header; ante 401 refresca y reintenta una vez; si vuelve a fallar navega a `/login`.
 - Pendiente anotado: "Salir" hoy es solo un link a `/login`; tiene que llamar a `POST /api/auth/logout`, si no la cookie de refresh sigue viva.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### T4.2b Usuario real y menú de cuenta en el shell
 - Objetivo: el shell muestra el usuario de la sesión y se puede salir y llegar a todas las vistas en cualquier ancho.
