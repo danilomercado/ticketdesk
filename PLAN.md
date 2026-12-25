@@ -199,7 +199,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `core/layout/shell.component.ts|html|scss`
 - Detalle: reemplaza `MOCK_USER` por `AuthService`. A 1280 px o menos (y en la barra superior del celular) el avatar abre un menú con "Salir"; en el celular suma las vistas y los sistemas. "Salir" llama a `POST /api/auth/logout`. El menú no está en el prototipo: usa sus tokens y piezas. Si el logout falla, avisar y ofrecer reintentar en lugar de navegar como si hubiera salido, porque la cookie sigue viva.
 - Tests: "Salir" cierra la sesión y navega a `/login`; el menú se maneja con teclado (Escape cierra y devuelve el foco); el rol sale de la sesión.
-- Estado: hecha (pendiente de auditoría)
+- Estado: hecha
 
 ### T4.3 Pantalla de login
 - Objetivo: login como `design/login.html` con Reactive Forms.
@@ -207,7 +207,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/auth/login.component.ts|html|scss`
 - Detalle: errores solo con `touched`. Botón con estado cargando. Botones de demo solo si `environment.demo` es true. `returnUrl` se usa con `router.navigateByUrl` y solo si empieza con una sola `/`.
 - Tests: email inválido no envía; credenciales malas muestran la alerta; ok navega según rol.
-- Estado: hecha (pendiente de auditoría)
+- Estado: hecha
 
 ### T4.4 Listado con datos reales
 - Objetivo: `TicketsService` y el listado contra la API, con carga, vacío y error.
@@ -317,6 +317,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### Deuda anotada
 - Los refresh tokens vencidos no se borran nunca: la tabla `RefreshTokens` crece con cada refresh. No molesta en la demo; en producción haría falta una limpieza periódica.
+- El login dice que un admin puede restablecer la contraseña (texto del diseño), pero la API todavía no lo permite: hace falta un endpoint y su lugar en la pantalla de usuarios.
 
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.

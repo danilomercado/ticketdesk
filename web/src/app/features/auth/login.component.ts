@@ -16,13 +16,6 @@ import { TicketRowComponent } from '../tickets/ticket-row.component';
 import { LOGIN_SAMPLE } from './login-sample';
 import { safeReturnUrl } from './return-url';
 
-// Las cuentas de Data/Seed.cs. Solo el email: la contraseña de demo es un secreto.
-const DEMO_ACCOUNTS = [
-  { label: 'Cliente', email: 'pablo.gimenez@paranasur.test' },
-  { label: 'Técnico', email: 'tomas.rinaldi@ticketdesk.test' },
-  { label: 'Admin', email: 'martin.acosta@ticketdesk.test' },
-];
-
 @Component({
   selector: 'app-login',
   imports: [LucideDynamicIcon, ReactiveFormsModule, TicketRowComponent],
@@ -47,7 +40,6 @@ export class LoginComponent {
   protected readonly error = signal<ApiError | null>(null);
 
   protected readonly demo = environment.demo;
-  protected readonly demoAccounts = DEMO_ACCOUNTS;
   protected readonly sample = LOGIN_SAMPLE;
   protected readonly lockIcon = LucideLock;
   protected readonly alertIcon = LucideTriangleAlert;

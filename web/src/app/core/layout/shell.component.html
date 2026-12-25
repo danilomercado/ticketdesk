@@ -100,10 +100,16 @@
     }
   </nav>
 }
-@if (logoutFailed()) {
+@if (failures()) {
   <div class="alert logout-error" role="alert">
     <svg class="i" [lucideIcon]="alertIcon"></svg>
-    <span>No se pudo cerrar la sesión.</span>
-    <button class="btn" type="button" (click)="signOut()">Reintentar</button>
+    <!-- Un nodo nuevo por fallo: así el lector de pantalla lo vuelve a anunciar. -->
+    @for (failure of [failures()]; track failure) {
+      <span>No se pudo cerrar la sesión.</span>
+    }
+    <!-- aria-disabled y no disabled: el botón no pierde el foco mientras reintenta. -->
+    <button #retry class="btn" type="button" [attr.aria-disabled]="leaving()" (click)="signOut()">
+      Reintentar
+    </button>
   </div>
 }

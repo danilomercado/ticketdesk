@@ -24,6 +24,7 @@ describe('LoginComponent', () => {
   let el: HTMLElement;
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
+  const demoAccounts = environment.demo.accounts;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -42,7 +43,7 @@ describe('LoginComponent', () => {
   afterEach(() => {
     http.verify();
     el.remove();
-    environment.demo = true;
+    environment.demo.accounts = demoAccounts;
   });
 
   const get = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
@@ -148,7 +149,11 @@ describe('LoginComponent', () => {
   });
 
   for (const [status, body, message] of [
-    [401, { title: 'Email o contraseña incorrectos.' }, 'Email o contraseña incorrectos.'],
+    [
+      401,
+      { title: 'Email o contraseña incorrectos.' },
+      'Email o contraseña incorrectosRevisá los datos. Si no recordás la contraseña, pedile a un admin que la restablezca.',
+    ],
     [429, null, 'Demasiados pedidos. Probá de nuevo en un rato.'],
     [0, null, 'No se pudo conectar con el servidor. Revisá tu conexión.'],
   ] as const) {
@@ -158,7 +163,10 @@ describe('LoginComponent', () => {
       http.expectOne('/api/auth/login').flush(body, { status, statusText: 'x' });
       await stable();
 
-      expect(get('[role="alert"]').textContent?.trim()).toBe(message);
+      const alert = get('[role="alert"]');
+      expect(alert.textContent?.replace(/\s+/g, ' ').trim()).toBe(message);
+      // Mismo marcado que design/estados.html: título y ayuda solo en el 401.
+      expect(alert.querySelector(':scope > div > b + span') !== null).toBe(status === 401);
       expect(get('#l-p').value).toBe('');
       expect(get('#l-e').value).toBe('ana@ticketdesk.test');
       expect(el.querySelector('#l-p-error')).toBeNull();
@@ -218,8 +226,8 @@ describe('LoginComponent', () => {
     http.expectNone('/api/auth/login');
   });
 
-  it('sin environment.demo no hay botones de demo', async () => {
-    environment.demo = false;
+  it('sin cuentas de demo no hay botones ni texto', async () => {
+    environment.demo.accounts = [];
     await render();
     expect(el.querySelector('.demo')).toBeNull();
   });

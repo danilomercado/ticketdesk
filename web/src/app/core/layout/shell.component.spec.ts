@@ -205,7 +205,7 @@ describe('ShellComponent', () => {
   }
 
   it('si "Salir" falla avisa, no navega y deja reintentar', async () => {
-    const { get, all, go, stable } = await render();
+    const { get, go, stable } = await render();
     await go('/tickets');
     get('.me > button').click();
     logout.error(new Error('caída'));
@@ -218,11 +218,57 @@ describe('ShellComponent', () => {
 
     alert.querySelector('button')!.click();
     await stable();
-    expect(all('[role="alert"]')).toEqual([]);
     logout.next();
     await stable();
     expect(auth.logout).toHaveBeenCalledTimes(2);
     expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  async function failLogout() {
+    const view = await render();
+    await view.go('/tickets');
+    // En el documento, para poder comprobar el foco.
+    document.body.appendChild(view.el);
+    view.get('.me > button').click();
+    logout.error(new Error('caída'));
+    await view.stable();
+    return { ...view, retry: () => view.get('[role="alert"] button') as HTMLButtonElement };
+  }
+
+  it('al fallar enfoca "Reintentar", que conserva el aviso y el foco mientras reintenta', async () => {
+    const { el, get, retry, stable } = await failLogout();
+    const alert = get('[role="alert"]');
+    const message = alert.querySelector('span');
+    const button = retry();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-disabled')).toBe('false');
+
+    button.click();
+    await stable();
+    expect(get('[role="alert"]')).toBe(alert);
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(button);
+
+    // aria-disabled no frena el clic: lo frena la guarda.
+    button.click();
+    expect(auth.logout).toHaveBeenCalledTimes(2);
+
+    button.blur();
+    logout.error(new Error('caída'));
+    await stable();
+    expect(get('[role="alert"]')).toBe(alert);
+    expect(alert.querySelector('span')).not.toBe(message);
+    expect(button.getAttribute('aria-disabled')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    el.remove();
+  });
+
+  it('oculta el aviso al navegar a otra pantalla', async () => {
+    const { el, all, go } = await failLogout();
+    await go('/tickets?view=mine');
+    expect(all('[role="alert"]')).toEqual([]);
+    el.remove();
   });
 
   it('cualquier URL muestra un único shell mientras no existan las pantallas', async () => {

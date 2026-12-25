@@ -8,8 +8,19 @@
       </div>
       @if (error(); as failure) {
         <div class="alert" role="alert">
-          <svg class="i" [lucideIcon]="failure.status === 401 ? lockIcon : alertIcon"></svg>
-          <b>{{ failure.message }}</b>
+          @if (failure.status === 401) {
+            <svg class="i" [lucideIcon]="lockIcon"></svg>
+            <div>
+              <b>Email o contraseña incorrectos</b>
+              <span
+                >Revisá los datos. Si no recordás la contraseña, pedile a un admin que la
+                restablezca.</span
+              >
+            </div>
+          } @else {
+            <svg class="i" [lucideIcon]="alertIcon"></svg>
+            <b>{{ failure.message }}</b>
+          }
         </div>
       }
       <div class="field">
@@ -50,11 +61,11 @@
         }
         Ingresar
       </button>
-      @if (demo) {
+      @if (demo.accounts.length) {
         <div class="demo">
-          <span class="hint">Cuentas de prueba del portfolio</span>
+          <span class="hint">{{ demo.title }}</span>
           <div>
-            @for (account of demoAccounts; track account.email) {
+            @for (account of demo.accounts; track account.email) {
               <button class="btn" type="button" (click)="useDemo(account.email)">
                 {{ account.label }}
               </button>

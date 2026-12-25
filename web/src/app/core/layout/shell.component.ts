@@ -1,7 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   IsActiveMatchOptions,
+  NavigationEnd,
   Params,
   Router,
   RouterLink,
@@ -23,6 +34,7 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
+import { filter } from 'rxjs';
 import type { Role } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { initials } from '../../shared/initials';
@@ -148,7 +160,23 @@ export class ShellComponent {
   private readonly router = inject(Router);
 
   protected readonly leaving = signal(false);
-  protected readonly logoutFailed = signal(false);
+  /** Fallos de "Salir" sin atender: con alguno se muestra el aviso, y cada uno se anuncia. */
+  protected readonly failures = signal(0);
+  private readonly retry = viewChild<ElementRef<HTMLButtonElement>>('retry');
+
+  constructor() {
+    // El aviso es de la pantalla donde se intentó salir.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.failures.set(0));
+    // Con cada fallo, el foco va a "Reintentar" una vez que está en el DOM.
+    afterRenderEffect(() => {
+      if (this.failures()) this.retry()?.nativeElement.focus();
+    });
+  }
 
   protected readonly account = computed(() => {
     const user = this.auth.user();
@@ -179,12 +207,11 @@ export class ShellComponent {
   protected signOut(): void {
     if (this.leaving()) return;
     this.leaving.set(true);
-    this.logoutFailed.set(false);
     this.auth.logout().subscribe({
       next: () => void this.router.navigateByUrl('/login'),
       error: () => {
         this.leaving.set(false);
-        this.logoutFailed.set(true);
+        this.failures.update((count) => count + 1);
       },
     });
   }

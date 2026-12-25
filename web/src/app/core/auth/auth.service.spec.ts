@@ -110,17 +110,60 @@ describe('AuthService', () => {
     });
   }
 
-  it('un refresh anterior a un logout fallido no toca la sesión', async () => {
+  it('un refresh anterior a un logout fallido conserva el token nuevo', async () => {
     await signIn();
     const refresh = firstValueFrom(auth.refresh());
     const old = http.expectOne('/api/auth/refresh');
     const logout = firstValueFrom(auth.logout());
     http.expectOne('/api/auth/logout').flush(...fail(500));
-    old.flush({ ...SESSION, accessToken: 'viejo' });
+    old.flush({ ...SESSION, accessToken: 'token-2' });
 
     await refresh;
     await expect(logout).rejects.toMatchObject({ status: 500 });
-    expect(auth.token()).toBe('token-1');
+    expect(auth.token()).toBe('token-2');
+  });
+
+  it('con lock, un refresh en curso y un logout fallido conservan el token nuevo', async () => {
+    await signIn();
+    stubLocks();
+    const refresh = firstValueFrom(auth.refresh());
+    await tick();
+    const logout = firstValueFrom(auth.logout());
+    const failed = expect(logout).rejects.toMatchObject({ status: 500 });
+    http.expectOne('/api/auth/refresh').flush({ ...SESSION, accessToken: 'token-2' });
+    await refresh;
+    await tick();
+    http.expectOne('/api/auth/logout').flush(...fail(500));
+
+    await failed;
+    expect(auth.token()).toBe('token-2');
+  });
+
+  it('con lock, un refresh encolado detrás de un logout confirmado no sale', async () => {
+    await signIn();
+    stubLocks();
+    const logout = firstValueFrom(auth.logout());
+    const refresh = firstValueFrom(auth.refresh());
+    await tick();
+    http.expectNone('/api/auth/refresh');
+    http.expectOne('/api/auth/logout').flush(null);
+    await Promise.all([logout, refresh]);
+
+    http.expectNone('/api/auth/refresh');
+    expect(auth.isLoggedIn()).toBe(false);
+  });
+
+  it('sin lock, un login posterior que falla no deja la sesión vieja', async () => {
+    await signIn();
+    const logout = firstValueFrom(auth.logout());
+    const login = firstValueFrom(auth.login('x@y.test', 'mala'));
+    const failed = expect(login).rejects.toMatchObject({ status: 401 });
+    http.expectOne('/api/auth/logout').flush(null);
+    await logout;
+    http.expectOne('/api/auth/login').flush(...fail(401));
+
+    await failed;
+    expect(auth.isLoggedIn()).toBe(false);
   });
 
   it('un refresh pedido mientras se sale no revive la sesión confirmada', async () => {
@@ -218,25 +261,21 @@ describe('AuthService', () => {
     expect(names).toEqual(['ticketdesk.auth']);
   });
 
-  for (const action of ['login', 'logout'] as const) {
-    it(`un refresh en cola se descarta si hubo un ${action}`, async () => {
-      stubLocks();
-      const other = TestBed.runInInjectionContext(() => new AuthService());
-      const holder = firstValueFrom(other.refresh());
-      const queued = firstValueFrom(auth.refresh());
-      const next = firstValueFrom<unknown>(
-        action === 'login' ? auth.login('x@y.test', 'clave') : auth.logout(),
-      );
-      await tick();
-      http.expectOne('/api/auth/refresh').flush(SESSION);
-      await Promise.all([holder, queued]);
-      await tick();
+  it('un refresh en cola se descarta si hubo un login', async () => {
+    stubLocks();
+    const other = TestBed.runInInjectionContext(() => new AuthService());
+    const holder = firstValueFrom(other.refresh());
+    const queued = firstValueFrom(auth.refresh());
+    const next = firstValueFrom(auth.login('x@y.test', 'clave'));
+    await tick();
+    http.expectOne('/api/auth/refresh').flush(SESSION);
+    await Promise.all([holder, queued]);
+    await tick();
 
-      http.expectNone('/api/auth/refresh');
-      http.expectOne(`/api/auth/${action}`).flush(action === 'login' ? SESSION : null);
-      await next;
-    });
-  }
+    http.expectNone('/api/auth/refresh');
+    http.expectOne('/api/auth/login').flush(SESSION);
+    await next;
+  });
 
   it('el final de un refresh viejo no borra el pendiente nuevo', async () => {
     const old = firstValueFrom(auth.refresh());

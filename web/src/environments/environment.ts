@@ -1,5 +1,5 @@
 // Producción. En desarrollo angular.json lo reemplaza por environment.development.ts.
 export const environment = {
-  /** Muestra en el login los botones de las cuentas de prueba. */
-  demo: false,
+  /** Vacío: ni las cuentas de prueba ni sus textos entran en el bundle. */
+  demo: { title: '', accounts: [] as { label: string; email: string }[] },
 };
