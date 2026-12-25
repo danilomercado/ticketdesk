@@ -13,15 +13,17 @@ export const ASSIGN_LOCATION = new InjectionToken<(url: string) => void>('assign
   selector: 'app-load-error',
   imports: [LucideDynamicIcon],
   template: `
-    <main class="alert" role="alert">
-      <svg class="i" [lucideIcon]="alertIcon"></svg>
-      <div>
-        <b>No pudimos cargar la pantalla</b>
-        <span>Revisá tu conexión y volvé a intentar.</span>
+    <main>
+      <div class="alert" role="alert">
+        <svg class="i" [lucideIcon]="alertIcon"></svg>
+        <div>
+          <b>No pudimos cargar la pantalla</b>
+          <span>Revisá tu conexión y volvé a intentar.</span>
+        </div>
+        <button class="btn" type="button" (click)="retry()">
+          <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+        </button>
       </div>
-      <button class="btn" type="button" (click)="retry()">
-        <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
-      </button>
     </main>
   `,
   styles: `

@@ -2,5 +2,8 @@
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/);
   const last = words.length > 1 ? words[words.length - 1] : '';
-  return `${words[0].charAt(0)}${last.charAt(0)}`.toUpperCase();
+  // Por carácter y no por unidad UTF-16: un emoji no se corta al medio.
+  const [first = ''] = words[0];
+  const [second = ''] = last;
+  return `${first}${second}`.toUpperCase();
 }

@@ -1,0 +1,162 @@
+@let current = state();
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 #heading tabindex="-1">Usuarios</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    <div class="end">
+      <button #create class="btn btn-primary" type="button" (click)="open(null, create)">
+        <svg class="i" [lucideIcon]="plusIcon"></svg>Nuevo usuario
+      </button>
+    </div>
+  </div>
+  @let opened = panel();
+  <div class="split" [class.open]="opened">
+    <section class="panel" aria-label="Listado de usuarios">
+      <div class="panel-head filters">
+        <label class="search">
+          <svg class="i" [lucideIcon]="searchIcon"></svg>
+          <span class="sr-only">Buscar usuarios</span>
+          <input
+            [formControl]="search"
+            maxlength="100"
+            placeholder="Buscar por nombre, email o empresa"
+          />
+        </label>
+        <div class="seg" role="group" aria-label="Rol">
+          @for (tab of tabs; track tab.label) {
+            <button
+              type="button"
+              [attr.aria-pressed]="filter().role === tab.role"
+              (click)="chooseRole(tab.role)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      </div>
+      @switch (current.status) {
+        @case ('loading') {
+          <div class="panel-body skeleton" aria-busy="true">
+            <span class="sr-only">Cargando usuarios</span>
+            @for (n of skeletons; track n) {
+              <span class="skel" aria-hidden="true"></span>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="panel-body">
+            <div class="alert" role="alert">
+              <svg class="i" [lucideIcon]="alertIcon"></svg>
+              <div>
+                <b>No pudimos cargar los usuarios</b>
+                <span>{{ current.message }}</span>
+              </div>
+              <button class="btn" type="button" (click)="retry()">
+                <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+              </button>
+            </div>
+          </div>
+        }
+        @case ('empty') {
+          <div class="empty" role="status">
+            @if (filter().role || filter().q) {
+              <h3>Ningún usuario coincide</h3>
+              <p>Probá cambiar el rol o la búsqueda.</p>
+              <button class="btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+            } @else {
+              <h3>No hay usuarios</h3>
+            }
+          </div>
+        }
+        @case ('ready') {
+          <table class="table responsive" aria-label="Usuarios">
+            <thead>
+              <tr>
+                <th scope="col">Usuario</th>
+                <th scope="col">Rol</th>
+                <th scope="col" class="hide-md">Empresa</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="hide-md">Último ingreso</th>
+                <th scope="col" class="end"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of rows(); track user.id) {
+                <tr [attr.aria-selected]="opened?.user?.id === user.id || null">
+                  <td>
+                    <div class="who">
+                      <span class="av" aria-hidden="true">{{ user.initials }}</span>
+                      <div>
+                        <span class="name">{{ user.name }}</span>
+                        <!-- En el celular no está el botón del lápiz: abre el nombre. -->
+                        <button
+                          #name
+                          class="name-button"
+                          type="button"
+                          [attr.aria-label]="'Editar ' + user.name"
+                          (click)="open(user, name)"
+                        >
+                          {{ user.name }}
+                        </button>
+                        <small>{{ user.email }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="role" [attr.data-r]="user.role">{{ user.roleLabel }}</span>
+                  </td>
+                  <td class="hide-sm hide-md">{{ user.company || '—' }}</td>
+                  <td class="hide-sm">
+                    <span [class]="user.isActive ? 'dot-ok' : 'dot-off'">{{
+                      user.isActive ? 'Activo' : 'Inactivo'
+                    }}</span>
+                  </td>
+                  <td class="hide-sm hide-md num">{{ user.lastLogin }}</td>
+                  <td class="end hide-sm">
+                    <button
+                      #edit
+                      class="btn btn-ghost btn-icon"
+                      type="button"
+                      [attr.aria-label]="'Editar ' + user.name"
+                      (click)="open(user, edit)"
+                    >
+                      <svg class="i" [lucideIcon]="editIcon"></svg>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+      <div class="table-foot">
+        <app-paginator
+          numbered
+          [page]="page()"
+          [pageSize]="pageSize"
+          [total]="current.status === 'ready' ? total() : null"
+          (pageChange)="goTo($event)"
+        />
+      </div>
+    </section>
+    <!-- El track por key crea un formulario limpio en cada apertura. -->
+    @for (current of opened ? [opened] : []; track current.key) {
+      <app-user-form
+        [user]="current.user"
+        [self]="editingSelf()"
+        (closed)="close()"
+        (done)="hide()"
+      />
+    }
+  </div>
+</div>
+<app-confirm-dialog
+  #discard
+  title="¿Descartar los cambios?"
+  text="Lo que escribiste en el formulario no se guardó."
+  keepLabel="Seguir editando"
+  confirmLabel="Descartar"
+  (confirmed)="confirmDiscard()"
+/>

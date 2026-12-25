@@ -1,0 +1,29 @@
+<app-ticket-list
+  #list
+  appInboxKeys
+  [canChangeStatus]="canChangeStatus()"
+  (inboxKey)="onKey($event)"
+  (picked)="choose($event)"
+  (stepped)="step($event)"
+/>
+<!-- En pantallas angostas la vista previa no existe: ni se crea ni pide nada. -->
+@if (wide()) {
+  <div class="pane">
+    @if (list.filter().sel; as id) {
+      <app-ticket-detail preview [id]="id" />
+    } @else if (list.state().status === 'ready') {
+      <div class="empty">
+        <h2>Elegí un ticket</h2>
+        <p>Se abre acá, sin salir de la bandeja.</p>
+      </div>
+    }
+  </div>
+}
+<app-confirm-dialog
+  #discard
+  title="¿Descartar la respuesta?"
+  text="Lo que escribiste no se envió."
+  keepLabel="Seguir escribiendo"
+  confirmLabel="Descartar"
+  (confirmed)="pending?.()"
+/>

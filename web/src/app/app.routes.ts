@@ -12,7 +12,8 @@ import { inboxTexts, isId } from './shared/ticket-views';
 // Con un id que no sea un entero positivo, la ruta no coincide y cae en el 404.
 const ticketId: CanMatchFn = (_route, segments) => isId(segments[1]?.path);
 
-const pending = () => import('./features/pending.component').then((m) => m.PendingComponent);
+const ticketForm = () =>
+  import('./features/tickets/ticket-form.component').then((m) => m.TicketFormComponent);
 
 const adminOnly = { canActivate: [roleGuard], data: { role: 'Admin' } };
 
@@ -48,9 +49,15 @@ export const routes: Routes = [
         path: 'tickets',
         title: () => `${inboxTexts(inject(AuthService).role()).name} · TicketDesk`,
         loadComponent: () =>
-          import('./features/tickets/ticket-list.component').then((m) => m.TicketListComponent),
+          import('./features/tickets/inbox.component').then((m) => m.InboxComponent),
       },
-      { path: 'tickets/nuevo', title: 'Nuevo ticket · TicketDesk', loadComponent: pending },
+      {
+        path: 'tickets/nuevo',
+        title: 'Nuevo ticket · TicketDesk',
+        loadComponent: ticketForm,
+        // El formulario recibe "id" como input: un ?id= en la URL no puede volverlo una edición.
+        data: { id: undefined },
+      },
       {
         path: 'tickets/:id',
         title: 'Ticket · TicketDesk',
@@ -62,18 +69,20 @@ export const routes: Routes = [
         path: 'tickets/:id/editar',
         title: 'Editar ticket · TicketDesk',
         canMatch: [ticketId],
-        loadComponent: pending,
+        loadComponent: ticketForm,
       },
       {
         path: 'admin/tablero',
         title: 'Tablero · TicketDesk',
-        loadComponent: pending,
+        loadComponent: () =>
+          import('./features/admin/dashboard.component').then((m) => m.DashboardComponent),
         ...adminOnly,
       },
       {
         path: 'admin/usuarios',
         title: 'Usuarios · TicketDesk',
-        loadComponent: pending,
+        loadComponent: () =>
+          import('./features/admin/users.component').then((m) => m.UsersComponent),
         ...adminOnly,
       },
       {

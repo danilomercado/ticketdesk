@@ -30,7 +30,7 @@ describe('TicketRowComponent', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const get = (selector: string) => el.querySelector<HTMLElement>(selector)!;
-    return { el, get, emitted };
+    return { fixture, el, get, emitted };
   }
 
   const press = (el: HTMLElement, key: string) =>
@@ -47,6 +47,8 @@ describe('TicketRowComponent', () => {
     expect(get('app-wait-time').textContent).toContain('hace 12 min');
     expect(get('.av').textContent).toBe('LF');
     expect(get('.av').title).toBe('Lucía Ferreyra');
+    expect(get('.av').getAttribute('aria-hidden')).toBe('true');
+    expect(get('.sr-only').textContent).toBe('Asignado a Lucía Ferreyra');
   });
 
   it('el clic emite el id', async () => {
@@ -55,13 +57,16 @@ describe('TicketRowComponent', () => {
     expect(emitted).toEqual([1287]);
   });
 
-  it('se enfoca con teclado y Enter emite el id; otra tecla no', async () => {
-    const { el, emitted } = await render();
+  it('se enfoca con teclado y Enter pide abrirlo; otra tecla no', async () => {
+    const { fixture, el, emitted } = await render();
+    const opened: number[] = [];
+    fixture.componentInstance.opened.subscribe((id) => opened.push(id));
     expect(el.getAttribute('tabindex')).toBe('0');
     press(el, 'a');
-    expect(emitted).toEqual([]);
+    expect(opened).toEqual([]);
     press(el, 'Enter');
-    expect(emitted).toEqual([1287]);
+    expect(opened).toEqual([1287]);
+    expect(emitted).toEqual([]);
   });
 
   it('la barra espaciadora emite el id y no desplaza la página', async () => {
@@ -77,6 +82,8 @@ describe('TicketRowComponent', () => {
     expect(get('.av').classList.contains('none')).toBe(true);
     expect(get('.av').textContent).toBe('?');
     expect(get('.av').title).toBe('Sin asignar');
+    expect(get('.av').getAttribute('aria-hidden')).toBe('true');
+    expect(get('.sr-only').textContent).toBe('Sin asignar');
   });
 
   it('sin empresa muestra quién abrió el ticket', async () => {

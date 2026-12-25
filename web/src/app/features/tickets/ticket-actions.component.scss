@@ -1,0 +1,31 @@
+// Sin caja propia: sus controles son hijos de .actions.
+:host {
+  display: contents;
+}
+.av {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+// La alerta ocupa su propia línea, debajo de "Editar" o "Abrir".
+.alert {
+  flex-basis: 100%;
+  order: 1;
+}
+
+@media (max-width: 760px) {
+  app-option-menu,
+  .btn {
+    flex: 1 1 auto;
+  }
+}

@@ -1,0 +1,180 @@
+@let current = state();
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 #heading tabindex="-1">Tablero</h1>
+      <p>
+        Cómo está la cola ahora.
+        @if (updatedAt(); as time) {
+          Actualizado {{ time }}.
+        }
+      </p>
+    </div>
+    <div class="end">
+      <label class="sr-only" for="period">Período</label>
+      <select #period class="select" id="period" (change)="choosePeriod(period.value)">
+        <option value="30" [selected]="days() === 30">Últimos 30 días</option>
+        <option value="7" [selected]="days() === 7">Últimos 7 días</option>
+      </select>
+    </div>
+  </div>
+  @switch (current.status) {
+    @case ('loading') {
+      <div class="panel panel-body loading" aria-busy="true">
+        <span class="sr-only">Cargando el tablero</span>
+        <span class="skel" aria-hidden="true" style="width: 30%"></span>
+        <span class="skel" aria-hidden="true"></span>
+        <span class="skel" aria-hidden="true" style="width: 60%"></span>
+      </div>
+    }
+    @case ('error') {
+      <div class="alert" role="alert">
+        <svg class="i" [lucideIcon]="alertIcon"></svg>
+        <div>
+          <b>No pudimos cargar el tablero</b>
+          <span>{{ current.message }}</span>
+        </div>
+        <button class="btn" type="button" (click)="retry()">
+          <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @let data = current.data;
+      <dl class="kpis">
+        <div class="kpi" [class.is-late]="data.overdue.count > 0">
+          <dt>Vencidos sin respuesta</dt>
+          <dd>{{ data.overdue.count }}</dd>
+          <dd class="delta">{{ breakdown() }}</dd>
+        </div>
+        <div class="kpi">
+          <dt>Sin asignar</dt>
+          <dd>{{ data.unassigned.count }}</dd>
+          <dd class="delta">{{ oldest() }}</dd>
+        </div>
+        <div class="kpi">
+          <dt>Primera respuesta, mediana</dt>
+          <dd>{{ median() }}</dd>
+          <dd class="delta">Meta: menos de 1 h</dd>
+        </div>
+        <div class="kpi">
+          <dt>Resueltos en {{ data.days }} días</dt>
+          <dd>{{ data.resolved }}</dd>
+          <dd class="delta">Reabiertos: {{ data.reopened }}</dd>
+        </div>
+      </dl>
+      <div class="dash">
+        <section class="panel" aria-labelledby="h-matrix">
+          <div class="panel-head">
+            <h2 id="h-matrix">Tickets por estado y sistema</h2>
+            <span class="end">Activos y resueltos del período</span>
+          </div>
+          @let table = matrix();
+          @if (table.total) {
+            <div class="matrix-wrap">
+              <table class="table matrix" aria-labelledby="h-matrix">
+                <thead>
+                  <tr>
+                    <th scope="col">Sistema</th>
+                    @for (column of columns; track column.status) {
+                      <th scope="col"><app-status-badge [status]="column.status" /></th>
+                    }
+                    <th scope="col">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of table.rows; track row.id) {
+                    <tr>
+                      <th scope="row">{{ row.name }}</th>
+                      @for (cell of row.cells; track cell.status; let i = $index) {
+                        <td class="c">
+                          @if (cell.value) {
+                            <a
+                              routerLink="/tickets"
+                              [queryParams]="cell.params"
+                              [attr.data-h]="cell.heat"
+                              [attr.aria-label]="row.name + ', ' + labels[i] + ': ' + cell.value"
+                              >{{ cell.value }}</a
+                            >
+                          } @else {
+                            <span data-h="0">0</span>
+                          }
+                        </td>
+                      }
+                      <td class="c">
+                        <span>{{ row.total }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    @for (total of table.totals; track $index) {
+                      <td class="c">
+                        <span>{{ total }}</span>
+                      </td>
+                    }
+                    <td class="c">
+                      <span>{{ table.total }}</span>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          } @else {
+            <div class="empty"><p>No hay tickets activos ni resueltos en el período.</p></div>
+          }
+        </section>
+        <section class="panel" aria-labelledby="h-overdue">
+          <div class="panel-head">
+            <h2 id="h-overdue">Vencidos ahora</h2>
+            <a class="end" routerLink="/tickets" [queryParams]="{ view: 'overdue' }"
+              >Ver en la bandeja</a
+            >
+          </div>
+          @if (data.overdue.items.length) {
+            <div role="listbox" aria-labelledby="h-overdue">
+              @for (ticket of data.overdue.items; track ticket.id) {
+                <app-ticket-row
+                  [ticket]="ticket"
+                  (selected)="openTicket($event)"
+                  (opened)="openTicket($event)"
+                />
+              }
+            </div>
+          } @else {
+            <div class="empty"><p>No hay tickets vencidos</p></div>
+          }
+        </section>
+        <section class="panel" aria-labelledby="h-load">
+          <div class="panel-head">
+            <h2 id="h-load">Carga por técnico</h2>
+            <span class="end legend" aria-hidden="true">
+              @for (column of legend; track column.status) {
+                <app-status-badge [status]="column.status" />
+              }
+            </span>
+          </div>
+          <ul class="load">
+            @for (row of load(); track row.id) {
+              <li class="r">
+                <span [class.muted]="row.id === null">{{ row.name }}</span>
+                <span class="track" aria-hidden="true">
+                  <i class="ab" [style.width.%]="row.widths[0]"></i>
+                  <i [style.width.%]="row.widths[1]"></i>
+                  <i class="esp" [style.width.%]="row.widths[2]"></i>
+                </span>
+                <span class="sr-only"
+                  >Abierto {{ row.abierto }}, En progreso {{ row.enProgreso }}, En espera
+                  {{ row.enEspera }}. Total:</span
+                >
+                <span class="num">{{ row.total }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    }
+  }
+</div>

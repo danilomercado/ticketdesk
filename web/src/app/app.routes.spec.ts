@@ -7,6 +7,8 @@ import { defer, NEVER, of } from 'rxjs';
 import { routes } from './app.routes';
 import { Role, User } from './core/auth/auth.model';
 import { AuthService } from './core/auth/auth.service';
+import { DashboardService } from './features/admin/dashboard.service';
+import { UsersService } from './features/admin/users.service';
 import { TicketsService } from './features/tickets/tickets.service';
 
 const user = (role: Role): User => ({
@@ -29,6 +31,8 @@ describe('rutas', () => {
     list: () => NEVER,
     counts: () => NEVER,
     systems: () => NEVER,
+    changes: NEVER,
+    assignees: () => NEVER,
     get: () => NEVER,
     comments: () => NEVER,
   };
@@ -40,6 +44,8 @@ describe('rutas', () => {
         provideRouter(routes, withComponentInputBinding()),
         { provide: AuthService, useValue: auth },
         { provide: TicketsService, useValue: tickets },
+        { provide: DashboardService, useValue: { summary: () => NEVER } },
+        { provide: UsersService, useValue: { list: () => NEVER, changes: NEVER } },
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -50,12 +56,12 @@ describe('rutas', () => {
   }
 
   for (const [url, screen, title] of [
-    ['/tickets', 'app-ticket-list', 'Bandeja'],
-    ['/tickets/nuevo', 'app-pending', 'Nuevo ticket'],
+    ['/tickets', 'app-inbox', 'Bandeja'],
+    ['/tickets/nuevo', 'app-ticket-form', 'Nuevo ticket'],
     ['/tickets/12', 'app-ticket-detail', 'Ticket'],
-    ['/tickets/12/editar', 'app-pending', 'Editar ticket'],
-    ['/admin/tablero', 'app-pending', 'Tablero'],
-    ['/admin/usuarios', 'app-pending', 'Usuarios'],
+    ['/tickets/12/editar', 'app-ticket-form', 'Editar ticket'],
+    ['/admin/tablero', 'app-dashboard', 'Tablero'],
+    ['/admin/usuarios', 'app-users', 'Usuarios'],
   ]) {
     it(`${url} abre su pantalla dentro del shell, con su título de pestaña`, async () => {
       const view = await open(url, url.startsWith('/admin') ? 'Admin' : 'Tecnico');
@@ -106,6 +112,11 @@ describe('rutas', () => {
     });
   }
 
+  it('/tickets/nuevo?id=12 sigue siendo un alta', async () => {
+    const view = await open('/tickets/nuevo?id=12');
+    expect(view.el.querySelector('h1')?.textContent).toBe('Nuevo ticket');
+  });
+
   it('si la sesión se pierde, pasar a otra pantalla del shell lleva al login', async () => {
     const view = await open('/tickets');
     session.set(null);
@@ -118,7 +129,7 @@ describe('rutas', () => {
       it(`${role} en ${url} vuelve a /tickets`, async () => {
         const view = await open(url, role);
         expect(view.url()).toBe('/tickets');
-        expect(view.screen()).toBe('app-ticket-list');
+        expect(view.screen()).toBe('app-inbox');
       });
     }
   }

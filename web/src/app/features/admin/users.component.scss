@@ -1,0 +1,89 @@
+// .split y .role de design/app.css. La columna del panel existe solo con el panel abierto.
+:host {
+  display: block;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.split.open {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+.split > * {
+  min-width: 0;
+}
+.filters {
+  flex-wrap: wrap;
+}
+.search {
+  flex: 1 1 260px;
+}
+.skeleton {
+  display: grid;
+  gap: 16px;
+}
+.name {
+  display: block;
+}
+.name-button {
+  display: none;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  // Más alto que el texto para tocarlo con el dedo, sin mover la fila.
+  padding: 6px 0;
+  margin: -6px 0;
+}
+.who > div {
+  min-width: 0;
+}
+.dot-ok,
+.dot-off {
+  white-space: nowrap;
+}
+.role {
+  display: inline-flex;
+  height: 20px;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--sunken);
+  color: var(--ink-2);
+}
+.role[data-r='Admin'] {
+  background: var(--ink);
+  color: #fff;
+}
+.role[data-r='Tecnico'] {
+  background: var(--select);
+  color: var(--accent);
+}
+
+@media (min-width: 1700px) {
+  .split.open {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .split.open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .who > div {
+    overflow-wrap: anywhere;
+  }
+  .name {
+    display: none;
+  }
+  .name-button {
+    display: block;
+  }
+}

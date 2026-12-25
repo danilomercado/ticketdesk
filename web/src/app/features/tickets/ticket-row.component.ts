@@ -11,9 +11,11 @@ import { TicketListItem } from './ticket.model';
   template: `
     @let t = ticket();
     @if (t.assignedToName; as name) {
-      <span class="av" [title]="name">{{ assigneeInitials() }}</span>
+      <span class="av" aria-hidden="true" [title]="name">{{ assigneeInitials() }}</span>
+      <span class="sr-only">Asignado a {{ name }}</span>
     } @else {
-      <span class="av none" title="Sin asignar">?</span>
+      <span class="av none" aria-hidden="true" title="Sin asignar">?</span>
+      <span class="sr-only">Sin asignar</span>
     }
     <div class="l1">
       <span class="id">#{{ t.id }}</span
@@ -40,6 +42,8 @@ import { TicketListItem } from './ticket.model';
   `,
   styles: `
     :host {
+      /* Contiene al texto oculto: suelto, alargaría la página. */
+      position: relative;
       display: grid;
       grid-template-columns: 26px minmax(0, 1fr) auto;
       gap: 4px 12px;
@@ -47,6 +51,8 @@ import { TicketListItem } from './ticket.model';
       border-bottom: 1px solid var(--line);
       border-left: 3px solid transparent;
       cursor: pointer;
+      /* En el celular la barra superior y las pestañas tapan los bordes. */
+      scroll-margin: 52px 0 64px;
     }
     :host(:hover) {
       background: var(--hover);
@@ -128,11 +134,11 @@ import { TicketListItem } from './ticket.model';
   `,
   host: {
     role: 'option',
-    tabindex: '0',
+    '[attr.tabindex]': 'tabbable() ? 0 : -1',
     '[attr.aria-selected]': 'active()',
     '[class.unread]': 'unread()',
     '(click)': 'select()',
-    '(keydown.enter)': 'select()',
+    '(keydown.enter)': 'open()',
     '(keydown.space)': 'selectWithSpace($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -141,7 +147,12 @@ export class TicketRowComponent {
   readonly ticket = input.required<TicketListItem>();
   readonly active = input(false);
   readonly unread = input(false);
+  /** La lista tiene una sola parada de Tab. */
+  readonly tabbable = input(true);
+  /** Clic o espacio. */
   readonly selected = output<number>();
+  /** Enter: el detalle completo. */
+  readonly opened = output<number>();
 
   protected readonly assigneeInitials = computed(() =>
     initials(this.ticket().assignedToName ?? ''),
@@ -151,6 +162,10 @@ export class TicketRowComponent {
   protected selectWithSpace(event: Event): void {
     event.preventDefault();
     this.select();
+  }
+
+  protected open(): void {
+    this.opened.emit(this.ticket().id);
   }
 
   protected select(): void {

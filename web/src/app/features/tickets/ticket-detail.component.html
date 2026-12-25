@@ -4,9 +4,9 @@
   <div class="empty" role="status">
     <svg class="i" [lucideIcon]="missingIcon"></svg>
     @if (preview()) {
-      <h2>No encontramos este ticket</h2>
+      <h2 #heading tabindex="-1">No encontramos este ticket</h2>
     } @else {
-      <h1>No encontramos este ticket</h1>
+      <h1 #heading tabindex="-1">No encontramos este ticket</h1>
     }
     <p>Puede que se haya eliminado o que no tengas acceso.</p>
     <a class="btn" routerLink="/tickets">{{ back }}</a>
@@ -41,14 +41,25 @@
         }
         @if (t) {
           <div class="actions">
-            <app-status-badge [status]="t.status" />
-            @if (t.assignedToName; as name) {
-              <span class="who"
-                ><span class="av" aria-hidden="true">{{ initials(name) }}</span
-                ><span class="sr-only">Asignado a</span>{{ name }}</span
+            <!-- Atados al id: ni el borrador ni un error pasan a otro ticket. -->
+            @for (item of [t]; track item.id) {
+              <app-ticket-actions [ticket]="item" (changed)="applied($event)" />
+            }
+            @if (preview()) {
+              <a
+                class="btn btn-ghost open"
+                [routerLink]="['/tickets', t.id]"
+                [queryParams]="openParams()"
               >
-            } @else {
-              <span class="who"><span class="av none" aria-hidden="true">?</span>Sin asignar</span>
+                <svg class="i" [lucideIcon]="openIcon"></svg>Abrir
+              </a>
+            } @else if (canEdit()) {
+              <a
+                class="btn"
+                [routerLink]="['/tickets', t.id, 'editar']"
+                queryParamsHandling="preserve"
+                >Editar</a
+              >
             }
           </div>
         }
@@ -82,10 +93,24 @@
           </div>
         }
         @case ('ready') {
+          @if (stale(); as message) {
+            <div class="failed">
+              <div class="alert" role="alert">
+                <svg class="i" [lucideIcon]="alertIcon"></svg>
+                <div>
+                  <b>No pudimos actualizar el ticket</b>
+                  <span>{{ message }}</span>
+                </div>
+                <button class="btn" type="button" (click)="retryRefresh()">
+                  <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+                </button>
+              </div>
+            </div>
+          }
           <dl class="props">
             <div>
               <dt>Prioridad</dt>
-              <dd><app-priority-tag [priority]="current.ticket.priority" /></dd>
+              <dd><app-priority-tag [priority]="t!.priority" /></dd>
             </div>
             <div>
               @if (active()) {
@@ -93,41 +118,44 @@
                 <dd>
                   <app-wait-time
                     format="detail"
-                    [status]="current.ticket.status"
-                    [waitingMinutes]="current.ticket.waitingMinutes"
-                    [slaMinutes]="current.ticket.slaMinutes"
-                    [lastReplyAt]="current.ticket.lastReplyAt"
-                    [updatedAt]="current.ticket.updatedAt"
+                    [status]="t!.status"
+                    [waitingMinutes]="t!.waitingMinutes"
+                    [slaMinutes]="t!.slaMinutes"
+                    [lastReplyAt]="t!.lastReplyAt"
+                    [updatedAt]="t!.updatedAt"
                   />
                 </dd>
               } @else {
                 <dt>Actualizado</dt>
                 <dd class="num">
-                  <time [attr.datetime]="current.ticket.updatedAt">{{
-                    dayTime(current.ticket.updatedAt)
-                  }}</time>
+                  <time [attr.datetime]="t!.updatedAt">{{ dayTime(t!.updatedAt) }}</time>
                 </dd>
               }
             </div>
             <div>
               <dt>Abierto por</dt>
-              <dd>{{ current.ticket.createdByName }}</dd>
+              <dd>{{ t!.createdByName }}</dd>
             </div>
             <div>
               <dt>Creado</dt>
               <dd class="num">
-                <time [attr.datetime]="current.ticket.createdAt">{{
-                  dayTime(current.ticket.createdAt)
-                }}</time>
+                <time [attr.datetime]="t!.createdAt">{{ dayTime(t!.createdAt) }}</time>
               </dd>
             </div>
           </dl>
-          <app-ticket-thread [ticket]="current.ticket" [comments]="current.comments" />
+          <app-ticket-thread [ticket]="t!" [comments]="current.comments" />
+          @for (item of [t!]; track item.id) {
+            <app-ticket-reply [ticket]="item" (changed)="applied()" />
+          }
         }
       }
     </article>
     @if (t && !preview()) {
-      <app-ticket-aside [ticket]="t" />
+      <app-ticket-aside
+        [ticket]="t"
+        [comments]="current.status === 'ready' ? current.comments.length : 0"
+        (gone)="applied()"
+      />
     }
   </div>
 }

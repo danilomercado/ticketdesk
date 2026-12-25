@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Subject } from 'rxjs';
+import { ReplaySubject, Subject } from 'rxjs';
 import { routes } from '../../app.routes';
 import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -53,6 +53,8 @@ describe('TicketListComponent', () => {
     },
     systems: () => (systems = new Subject<SystemItem[]>()),
     counts: () => new Subject(),
+    changes: new Subject<void>(),
+    assignees: () => new Subject(),
   };
 
   beforeEach(() => {
@@ -126,6 +128,17 @@ describe('TicketListComponent', () => {
     expect(text('.pager .num')).toBe('1–1 de 1');
   });
 
+  it('cambiar de página actualiza el rango mostrado', async () => {
+    const { get, text, answer, stable } = await render();
+    await answer(response([1], 42));
+    expect(text('.pager .num')).toBe('1–25 de 42');
+
+    get('[aria-label="Página siguiente"]')!.click();
+    await stable();
+    await answer(response([26], 42, 2));
+    expect(text('.pager .num')).toBe('26–42 de 42');
+  });
+
   for (const [url, query, title, chip] of [
     ['/tickets', { status: ACTIVE }, 'Activos del equipo', 'activos'],
     ['/tickets?view=mine', { view: 'mine', status: ACTIVE }, 'Asignados a mí', 'activos'],
@@ -135,13 +148,183 @@ describe('TicketListComponent', () => {
     ['/tickets?view=resolved', { view: 'resolved' }, 'Resueltos', 'resueltos'],
     ['/tickets?view=nada&systemId=x', { status: ACTIVE }, 'Activos del equipo', 'activos'],
     ['/tickets?view=toString&systemId=0', { status: ACTIVE }, 'Activos del equipo', 'activos'],
-    ['/tickets?view=resolved&systemId=3', { view: 'resolved' }, 'Resueltos', 'resueltos'],
   ] as const) {
     it(`${url}: pide, titula y marca el chip según la vista`, async () => {
       const { text, chips } = await render(url);
       expect(calls.map((c) => c.query)).toEqual([{ ...query, pageSize: 25 }]);
       expect(text('h1')).toBe(title);
       expect(chips()).toEqual([chip, 'todas', 'todos']);
+    });
+  }
+
+  it('vista y sistema se combinan: titula la vista y el chip nombra el sistema', async () => {
+    const { text, chips, stable } = await render('/tickets?view=overdue&systemId=2');
+    expect(calls[0].query).toEqual({ view: 'overdue', systemId: 2, pageSize: 25 });
+    systems.next([{ id: 2, code: 'RRHH', name: 'Legajos' }]);
+    await stable();
+    expect(text('h1')).toBe('Vencidos');
+    expect(chips()).toEqual(['activos', 'todas', 'Legajos']);
+  });
+
+  it('pide lo que dice la URL, así que F5 y un link compartido dan lo mismo', async () => {
+    await render('/tickets?status=Cerrado&priority=Alta&q=%23%26&sort=newest&page=3');
+    expect(calls.map((c) => c.query)).toEqual([
+      { status: ['Cerrado'], priority: 'Alta', q: '#&', sort: 'newest', page: 3, pageSize: 25 },
+    ]);
+  });
+
+  it('"siguiente" y "anterior" suman al historial y conservan los filtros', async () => {
+    const { get, text, answer, stable } = await render('/tickets?view=mine&priority=Alta');
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    await answer(response([1], 60));
+
+    get('[aria-label="Página siguiente"]')!.click();
+    await stable();
+    expect(router.url).toBe('/tickets?view=mine&priority=Alta&page=2');
+    expect(navigate.mock.lastCall?.[1]?.replaceUrl).toBe(false);
+    expect(calls[1].query.page).toBe(2);
+
+    await answer(response([26], 60, 2));
+    expect(text('.pager .num')).toBe('26–50 de 60');
+    get('[aria-label="Página anterior"]')!.click();
+    await stable();
+    // La primera página no se escribe.
+    expect(router.url).toBe('/tickets?view=mine&priority=Alta');
+  });
+
+  it('el botón de página conserva el foco al cargar y al llegar al final', async () => {
+    const { el, get, answer, stable } = await render();
+    document.body.appendChild(el);
+    await answer(response([1], 26));
+    const next = get('[aria-label="Página siguiente"]')!;
+    next.focus();
+    next.click();
+    await stable();
+    expect(document.activeElement).toBe(next);
+    await answer(response([26], 26, 2));
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    el.remove();
+  });
+
+  for (const [url, total, target] of [
+    ['/tickets?view=mine&page=9', 30, '/tickets?view=mine&page=2'],
+    ['/tickets?view=mine&page=9', 10, '/tickets?view=mine'],
+    ['/tickets?view=mine&page=2', 0, '/tickets?view=mine'],
+    // El elegido se conserva al corregir la página.
+    ['/tickets?view=mine&page=9&sel=2', 30, '/tickets?view=mine&page=2&sel=2'],
+    ['/tickets?view=mine&page=9&sel=2', 10, '/tickets?view=mine&sel=2'],
+  ] as const) {
+    it(`${url} con ${total} tickets reemplaza por ${target}`, async () => {
+      const { el, ids, answer } = await render(url);
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigate');
+      const page = calls[0].query.page!;
+
+      await answer(response([], total, page));
+      expect(router.url).toBe(target);
+      expect(navigate.mock.lastCall?.[1]?.replaceUrl).toBe(true);
+      expect(calls).toHaveLength(2);
+      // Mientras tanto sigue el esqueleto, sin "no hay tickets".
+      expect(el.querySelector('.empty')).toBeNull();
+      expect(ids()).toEqual([]);
+    });
+  }
+
+  for (const query of ['status=todos', 'priority=Baja', 'systemId=2', 'q=nada']) {
+    it(`sin resultados con ${query}: "Limpiar filtros" conserva la vista y enfoca el título`, async () => {
+      const { el, get, text, answer, stable } = await render(`/tickets?view=mine&${query}`);
+      document.body.appendChild(el);
+      await answer(response([]));
+      expect(text('.empty h3')).toBe('Ningún ticket coincide');
+      expect(text('.empty p')).toBe('Probá sacar un filtro o cambiar la búsqueda.');
+      expect(get('.empty a')).toBeNull();
+
+      expect(text('.empty button')).toBe('Limpiar filtros');
+      get('.empty button')!.click();
+      await stable();
+      expect(TestBed.inject(Router).url).toBe('/tickets?view=mine');
+      expect(document.activeElement).toBe(get('h1'));
+      el.remove();
+    });
+  }
+
+  it('la cantidad es la región que anuncia, siempre presente y también con cero', async () => {
+    const { el, get, text, answer } = await render();
+    const count = get('.count')!;
+    expect(count.getAttribute('role')).toBe('status');
+    expect(text('.count')).toBe('');
+    await answer(response([]));
+    expect(get('.count')).toBe(count);
+    expect(text('.count')).toBe('0 tickets');
+    expect(el.querySelectorAll('[role="status"]')).toHaveLength(1);
+  });
+
+  for (const [who, url, title] of [
+    ['Tecnico', '/tickets?status=Resuelto', 'Tickets'],
+    ['Tecnico', '/tickets?status=todos&priority=Alta', 'Tickets'],
+    ['Cliente', '/tickets?status=Cerrado', 'Mis tickets'],
+    ['Tecnico', '/tickets?priority=Alta', 'Activos del equipo'],
+    ['Cliente', '/tickets?q=a', 'Abiertos'],
+    ['Tecnico', '/tickets?view=mine&status=todos', 'Asignados a mí'],
+  ] as const) {
+    it(`${who} en ${url}: titula "${title}"`, async () => {
+      role.set(who);
+      const { text } = await render(url);
+      expect(text('h1')).toBe(title);
+    });
+  }
+
+  it('con sistema y estado elegido, el título sigue siendo el sistema', async () => {
+    const { text, stable } = await render('/tickets?status=todos&systemId=2');
+    expect(text('h1')).toBe('Tickets');
+    systems.next([{ id: 2, code: 'RRHH', name: 'Legajos' }]);
+    await stable();
+    expect(text('h1')).toBe('Legajos');
+  });
+
+  it('no corrige la página mientras el usuario está yendo a otra pantalla', async () => {
+    const { stable, last } = await render('/tickets?page=9');
+    const router = TestBed.inject(Router);
+    const gate = new ReplaySubject<boolean>(1);
+    router.resetConfig([
+      ...router.config,
+      { path: 'lenta', component: Blank, canActivate: [() => gate] },
+    ]);
+    const navigation = router.navigateByUrl('/lenta');
+    const navigate = vi.spyOn(router, 'navigate');
+
+    // Sin esperar estabilidad: incluiría la navegación retenida.
+    last().reply.next(response([], 30, 9));
+    expect(navigate).not.toHaveBeenCalled();
+    gate.next(true);
+    gate.complete();
+    expect(await navigation).toBe(true);
+    await stable();
+    expect(router.url).toBe('/lenta');
+  });
+
+  for (const [name, total, url] of [
+    ['corrige la página', 10, '/tickets?sel=3'],
+    ['deja la página, que sigue existiendo', 30, '/tickets?page=2&sel=3'],
+  ] as const) {
+    it(`si la página deja de existir mientras solo cambia "sel", ${name}`, async () => {
+      const { el, ids, answer, stable, last } = await render('/tickets?page=2&sel=2');
+      const router = TestBed.inject(Router);
+      await answer(response([26], 30, 2));
+      tickets.changes.next();
+
+      const navigation = router.navigateByUrl('/tickets?page=2&sel=3');
+      expect(router.currentNavigation()).not.toBeNull();
+      // Sin esperar estabilidad: la respuesta tiene que llegar con la navegación en curso.
+      last().reply.next(total > 25 ? response([27], total, 2) : response([], total, 2));
+      await navigation;
+      await stable();
+      expect(router.url).toBe(url);
+      if (total <= 25) await answer(response([1], total));
+      expect(el.querySelector('.skel-row')).toBeNull();
+      expect(ids()).toEqual([total > 25 ? '#27' : '#1']);
     });
   }
 
@@ -211,7 +394,8 @@ describe('TicketListComponent', () => {
   it('vacío en "Asignados a mí": texto del diseño y link a sin asignar', async () => {
     const { get, text, answer } = await render('/tickets?view=mine');
     await answer(response([]));
-    expect(get('.empty')?.getAttribute('role')).toBe('status');
+    // El anuncio lo hace la cantidad: la caja no suma un segundo mensaje.
+    expect(get('.empty')?.getAttribute('role')).toBeNull();
     expect(text('.empty h3')).toBe('No tenés tickets asignados');
     expect(text('.empty p')).toBe(
       'Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.',

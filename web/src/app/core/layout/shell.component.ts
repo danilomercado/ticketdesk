@@ -26,7 +26,17 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
-import { catchError, combineLatest, filter, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  filter,
+  forkJoin,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { TicketsService } from '../../features/tickets/tickets.service';
 import { initials } from '../../shared/initials';
@@ -104,12 +114,21 @@ export class ShellComponent {
   private readonly url = toSignal(this.navigations.pipe(map(() => this.router.url)), {
     initialValue: this.router.url,
   });
-  // Sistemas y cantidades: al haber sesión y en cada cambio de vista. Con una navegación en curso
-  // alcanza con esperar su final. Cada respuesta queda marcada con la cuenta que la pidió.
+  // Sistemas y cantidades: al haber sesión y al cambiar de ruta, vista o sistema (no al buscar,
+  // filtrar ni paginar). Con una navegación en curso alcanza con esperar su final. Cada respuesta
+  // queda marcada con la cuenta que la pidió.
   private readonly loaded = toSignal(
     combineLatest([
       toObservable(this.userId),
-      this.router.currentNavigation() ? this.navigations : this.navigations.pipe(startWith(null)),
+      (this.router.currentNavigation()
+        ? this.navigations
+        : this.navigations.pipe(startWith(null))
+      ).pipe(
+        map(() => this.countsScope()),
+        distinctUntilChanged(),
+      ),
+      // Y tras cada cambio en un ticket.
+      this.tickets.changes.pipe(startWith(undefined)),
     ]).pipe(
       switchMap(([userId]) => {
         if (userId === undefined) return of(null);
@@ -197,6 +216,12 @@ export class ShellComponent {
   protected readonly plusIcon = LucidePlus;
   protected readonly logoutIcon = LucideLogOut;
   protected readonly alertIcon = LucideTriangleAlert;
+
+  private countsScope(): string {
+    const { queryParamMap } = this.router.parseUrl(this.router.url);
+    const path = this.router.url.split('?')[0];
+    return `${path}|${queryParamMap.get('view')}|${queryParamMap.get('systemId')}`;
+  }
 
   protected isCurrent(link: NavLink): boolean {
     const isClient = this.auth.role() === 'Cliente';

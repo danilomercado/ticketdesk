@@ -50,6 +50,12 @@ public sealed class UserTests : TicketTestBase
         Assert.True(expected == response.StatusCode, $"{(int)response.StatusCode}: {body}");
     }
 
+    private static async Task<string?> CodeAsync(HttpResponseMessage response)
+    {
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return problem.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+
     private async Task<User> UserAsync(int id)
     {
         await using var db = Fixture.CreateContext();
@@ -260,9 +266,22 @@ public sealed class UserTests : TicketTestBase
         var target = await CreateUserAsync();
 
         await StatusAsync(PostAsync(admin, Body(email: $" {existing.Email.ToUpperInvariant()} ")), HttpStatusCode.Conflict);
-        await StatusAsync(PutAsync(admin, target.Id, Body(email: existing.Email)), HttpStatusCode.Conflict);
+        using var update = await PutAsync(admin, target.Id, Body(email: existing.Email));
+        Assert.Equal(HttpStatusCode.Conflict, update.StatusCode);
+        Assert.Equal("duplicate_email", await CodeAsync(update));
 
         Assert.Equal(target.Email, (await UserAsync(target.Id)).Email);
+    }
+
+    [Fact]
+    public async Task OtherErrorsHaveNoCode()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+
+        using var response = await PutAsync(admin, admin.Id, Body(Role.Tecnico, admin.Email));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(await CodeAsync(response));
     }
 
     [Fact]
@@ -379,7 +398,8 @@ public sealed class UserTests : TicketTestBase
         var responses = await Task.WhenAll(Remove(first, second, firstDemotes), Remove(second, first, secondDemotes));
 
         Assert.Single(responses, r => r.IsSuccessStatusCode);
-        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
+        var conflict = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal("last_admin", await CodeAsync(conflict));
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.Users.CountAsync(u => u.Role == Role.Admin && u.IsActive));
     }

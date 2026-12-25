@@ -1,0 +1,144 @@
+<form class="panel" aria-labelledby="h-user" novalidate [formGroup]="form" (ngSubmit)="submit()">
+  <div class="panel-head">
+    <h2 #heading id="h-user" tabindex="-1">{{ user() ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+    <button
+      class="btn btn-ghost btn-icon end"
+      type="button"
+      aria-label="Cerrar"
+      (click)="closed.emit()"
+    >
+      <svg class="i" [lucideIcon]="closeIcon"></svg>
+    </button>
+  </div>
+  <div class="panel-body form-grid">
+    @if (failure(); as message) {
+      <div #alert class="alert" role="alert" tabindex="-1">
+        <svg class="i" [lucideIcon]="alertIcon"></svg>
+        <div>
+          <b>No pudimos guardar el usuario</b>
+          <span>{{ message }}</span>
+        </div>
+      </div>
+    }
+    @let nameError = error('name');
+    <div class="field">
+      <label for="u-name">Nombre</label>
+      <input
+        class="input"
+        id="u-name"
+        formControlName="name"
+        autocomplete="off"
+        [attr.aria-invalid]="!!nameError"
+        [attr.aria-describedby]="nameError ? 'u-name-err' : null"
+      />
+      @if (nameError) {
+        <span class="error-text" id="u-name-err">{{ nameError }}</span>
+      }
+    </div>
+    @let emailError = error('email');
+    <div class="field">
+      <label for="u-email">Email</label>
+      <input
+        class="input"
+        id="u-email"
+        type="email"
+        formControlName="email"
+        autocomplete="off"
+        [attr.aria-invalid]="!!emailError"
+        [attr.aria-describedby]="emailError ? 'u-email-err' : null"
+      />
+      @if (emailError) {
+        <span class="error-text" id="u-email-err">{{ emailError }}</span>
+      }
+    </div>
+    @if (!user()) {
+      @let passwordError = error('password');
+      <div class="field">
+        <label for="u-password">Contraseña inicial</label>
+        <input
+          class="input"
+          id="u-password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          [attr.aria-invalid]="!!passwordError"
+          [attr.aria-describedby]="passwordError ? 'u-password-err' : 'u-password-hint'"
+        />
+        @if (passwordError) {
+          <span class="error-text" id="u-password-err">{{ passwordError }}</span>
+        } @else {
+          <span class="hint" id="u-password-hint">Al menos 10 caracteres.</span>
+        }
+      </div>
+    }
+    <div class="field">
+      <label for="u-role">Rol</label>
+      <select
+        class="select"
+        id="u-role"
+        formControlName="role"
+        [attr.aria-describedby]="self() ? 'u-role-hint u-self' : 'u-role-hint'"
+      >
+        @for (role of roles; track role.value) {
+          <option [value]="role.value">{{ role.label }}</option>
+        }
+      </select>
+      <span class="hint" id="u-role-hint">El rol define qué ve y qué puede hacer.</span>
+    </div>
+    @let companyError = error('company');
+    <div class="field">
+      <label for="u-company">Empresa</label>
+      <input
+        class="input"
+        id="u-company"
+        formControlName="company"
+        autocomplete="off"
+        [placeholder]="form.controls.company.disabled ? 'Solo para clientes' : ''"
+        [attr.aria-invalid]="!!companyError"
+        [attr.aria-describedby]="companyError ? 'u-company-err' : null"
+      />
+      @if (companyError) {
+        <span class="error-text" id="u-company-err">{{ companyError }}</span>
+      }
+    </div>
+    @if (user()) {
+      <label class="check">
+        <input
+          type="checkbox"
+          formControlName="isActive"
+          [attr.aria-describedby]="self() ? 'u-self' : null"
+        />Usuario activo
+      </label>
+    }
+    @if (self()) {
+      <span class="hint" id="u-self">No podés desactivarte ni quitarte el rol de admin.</span>
+    }
+  </div>
+  <div class="panel-foot">
+    @if (user()?.isActive && !self()) {
+      <button
+        class="btn btn-danger"
+        type="button"
+        [disabled]="saving()"
+        (click)="confirmDeactivate.open()"
+      >
+        Desactivar usuario
+      </button>
+    }
+    <button class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spin" aria-hidden="true"></span>{{ user() ? 'Guardando…' : 'Creando…' }}
+      } @else {
+        {{ user() ? 'Guardar cambios' : 'Crear usuario' }}
+      }
+    </button>
+  </div>
+</form>
+<app-confirm-dialog
+  #confirmDeactivate
+  [title]="'¿Desactivar a ' + (user()?.name ?? '') + '?'"
+  text="No va a poder ingresar. Sus tickets no cambian."
+  keepLabel="Mantener activo"
+  confirmLabel="Desactivar usuario"
+  (confirmed)="deactivate()"
+/>

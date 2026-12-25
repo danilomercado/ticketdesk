@@ -84,6 +84,7 @@ describe('ShellComponent', () => {
     counts: vi.fn(() => of(session()?.role === 'Cliente' ? CLIENT_COUNTS : COUNTS)),
     systems: vi.fn(() => of(SYSTEMS)),
     list: () => new Subject<never>(),
+    changes: new Subject<void>(),
   };
 
   // El shell se crea a mano: con las rutas reales su outlet montaría un segundo shell adentro.
@@ -151,6 +152,30 @@ describe('ShellComponent', () => {
     expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 12');
   });
 
+  it('solo vuelve a pedir si cambia la ruta, la vista o el sistema', async () => {
+    const { go } = await render();
+    await go('/tickets');
+    const before = tickets.counts.mock.calls.length;
+
+    for (const params of [
+      'q=a',
+      'q=ab',
+      'status=todos',
+      'priority=Alta',
+      'sort=newest',
+      'page=2',
+    ]) {
+      await go(`/tickets?${params}`);
+    }
+    expect(tickets.counts).toHaveBeenCalledTimes(before);
+    expect(tickets.systems).toHaveBeenCalledTimes(before);
+
+    await go('/tickets?systemId=2&q=a');
+    await go('/tickets?view=mine&systemId=2&q=a');
+    await go('/tickets/12?view=mine&systemId=2&q=a');
+    expect(tickets.counts).toHaveBeenCalledTimes(before + 3);
+  });
+
   it('creado durante una navegación pide las cantidades una sola vez', async () => {
     TestBed.resetTestingModule().configureTestingModule({
       providers: [
@@ -178,6 +203,14 @@ describe('ShellComponent', () => {
     old.complete();
     await stable();
     expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 20');
+  });
+
+  it('tras un cambio en un ticket vuelve a pedir las cantidades', async () => {
+    const { all, stable } = await render();
+    tickets.counts.mockImplementation(() => of({ ...COUNTS, active: 12 }));
+    tickets.changes.next();
+    await stable();
+    expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 12');
   });
 
   it('el Cliente no pide sistemas', async () => {
@@ -254,6 +287,8 @@ describe('ShellComponent', () => {
     ['/tickets?view=overdue&page=2&sel=7', 'Vencidos, 3', 'Bandeja'],
     ['/tickets?systemId=3&q=x', 'Stock y depósitos, 3', 'Bandeja'],
     ['/tickets?view=resolved&systemId=3', 'Resueltos, 2', 'Bandeja'],
+    ['/tickets?view=overdue&systemId=3&priority=Alta', 'Vencidos, 3', 'Bandeja'],
+    ['/tickets?systemId=3&status=todos&page=2', 'Stock y depósitos, 3', 'Bandeja'],
     ['/tickets/1287', 'Activos del equipo, 11', 'Bandeja'],
     ['/tickets/1287?view=mine', 'Asignados a mí, 5', 'Bandeja'],
     ['/tickets/1287/editar', 'Activos del equipo, 11', 'Bandeja'],
@@ -270,6 +305,12 @@ describe('ShellComponent', () => {
       expect(texts(all('.tabbar [aria-current="page"]'))).toEqual(tab ? [tab] : []);
     });
   }
+
+  it('un Cliente que filtra por sistema sigue viendo marcada su vista', async () => {
+    const { all, go } = await render('Cliente');
+    await go('/tickets?systemId=3');
+    expect(names(all('.side [aria-current="page"]'))).toEqual(['Abiertos, 3']);
+  });
 
   it('un Cliente en una vista que no tiene marca "Abiertos"', async () => {
     const { all, go } = await render('Cliente');

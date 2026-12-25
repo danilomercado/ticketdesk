@@ -73,6 +73,9 @@ describe('navegación de la app', () => {
   ];
 
   const expectError = () => {
+    // La alerta va dentro de <main>, que conserva su rol de región principal.
+    expect(el().querySelector('main')?.getAttribute('role')).toBeNull();
+    expect(el().querySelector('main > [role="alert"]')).not.toBeNull();
     expect(el().querySelector('[role="alert"] b')?.textContent).toBe(
       'No pudimos cargar la pantalla',
     );

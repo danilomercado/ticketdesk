@@ -1,0 +1,50 @@
+<div class="top">
+  <ng-content />
+  <span class="pick sort">
+    <span aria-hidden="true">{{
+      filter().sort ? 'Más nuevos primero' : 'Más urgentes primero'
+    }}</span>
+    <svg class="i" [lucideIcon]="downIcon"></svg>
+    <select #sort aria-label="Orden" (change)="sortBy(sort.value)">
+      <option value="urgency" [selected]="!filter().sort">Más urgentes primero</option>
+      <option value="newest" [selected]="filter().sort === 'newest'">Más nuevos primero</option>
+    </select>
+  </span>
+</div>
+<label class="search">
+  <svg class="i" [lucideIcon]="searchIcon"></svg>
+  <span class="sr-only">Buscar tickets</span>
+  <input [formControl]="search" maxlength="100" placeholder="Buscar por número, título o cliente" />
+  @if (shortcuts.enabled()) {
+    <span class="kbd" aria-hidden="true">/</span>
+  }
+</label>
+<div class="chips">
+  @for (chip of chips(); track chip.key) {
+    <span class="filter" [class.removable]="chip.removable">
+      <span class="pick">
+        <span class="chip" aria-hidden="true"
+          >{{ chip.name }} <b>{{ chip.label }}</b></span
+        >
+        <select #select [attr.aria-label]="chip.name" (change)="choose(chip.key, select.value)">
+          @for (option of chip.options; track option.value) {
+            <option [value]="option.value" [selected]="option.value === chip.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </span>
+      @if (chip.removable) {
+        <!-- El botón desaparece al usarlo: el foco queda en el select de su chip. -->
+        <button
+          class="chip drop"
+          type="button"
+          [attr.aria-label]="'Quitar filtro de ' + chip.name.toLowerCase()"
+          (click)="select.focus(); choose(chip.key, chip.none)"
+        >
+          <svg class="i" [lucideIcon]="removeIcon"></svg>
+        </button>
+      }
+    </span>
+  }
+</div>

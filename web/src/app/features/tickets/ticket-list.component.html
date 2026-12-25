@@ -1,31 +1,14 @@
 <section class="list" aria-labelledby="h-list">
-  <div class="list-head">
-    <div class="top">
-      <h1 #heading id="h-list" tabindex="-1">{{ title() }}</h1>
-      <span class="muted num count">{{ countLabel() }}</span>
-      <button class="sort" type="button">
-        Más urgentes primero <svg class="i" [lucideIcon]="downIcon"></svg>
-      </button>
-    </div>
-    <label class="search">
-      <svg class="i" [lucideIcon]="searchIcon"></svg>
-      <span class="sr-only">Buscar tickets</span>
-      <input placeholder="Buscar por número, título o cliente" />
-      <span class="kbd" aria-hidden="true">/</span>
-    </label>
-    <div class="chips">
-      <button class="chip" type="button">
-        Estado <b>{{ view().chip }}</b>
-      </button>
-      <button class="chip" type="button">Prioridad <b>todas</b></button>
-      <button class="chip" type="button">
-        Sistema <b>{{ systemChip() }}</b>
-      </button>
-      <button class="chip add" type="button">
-        <svg class="i" [lucideIcon]="filterIcon"></svg>Filtro
-      </button>
-    </div>
-  </div>
+  <app-ticket-filters
+    [filter]="filter()"
+    [systems]="systems()"
+    [systemName]="systemName()"
+    (changed)="apply($event)"
+    (searched)="apply({ q: $event || undefined }, true)"
+  >
+    <h1 #heading id="h-list" tabindex="-1">{{ title() }}</h1>
+    <span class="muted num count" role="status">{{ countLabel() }}</span>
+  </app-ticket-filters>
   @let current = state();
   @switch (current.status) {
     @case ('loading') {
@@ -59,9 +42,13 @@
     }
     @case ('empty') {
       <div class="rows">
-        <div class="empty" role="status">
-          <svg class="i" [lucideIcon]="inboxIcon"></svg>
-          @if (filter().view === 'mine') {
+        <div class="empty">
+          <svg class="i" [lucideIcon]="filtered() ? noMatchIcon : inboxIcon"></svg>
+          @if (filtered()) {
+            <h3>Ningún ticket coincide</h3>
+            <p>Probá sacar un filtro o cambiar la búsqueda.</p>
+            <button class="btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+          } @else if (filter().view === 'mine') {
             <h3>No tenés tickets asignados</h3>
             <p>Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.</p>
             <a
@@ -78,26 +65,48 @@
       </div>
     }
     @case ('ready') {
-      <div class="rows" role="listbox" aria-label="Tickets">
+      <div
+        class="rows"
+        role="listbox"
+        aria-label="Tickets"
+        tabindex="-1"
+        (keydown.arrowdown)="$event.preventDefault(); stepped.emit(1)"
+        (keydown.arrowup)="$event.preventDefault(); stepped.emit(-1)"
+      >
         @for (ticket of current.data.items; track ticket.id) {
-          <app-ticket-row [ticket]="ticket" (selected)="openTicket($event)" />
+          <app-ticket-row
+            [ticket]="ticket"
+            [active]="ticket.id === filter().sel"
+            [tabbable]="ticket.id === tabStop()"
+            (selected)="pick($event)"
+            (opened)="openTicket($event)"
+          />
         }
       </div>
     }
   }
   <div class="list-foot">
-    <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
-    <span class="keys"><span class="kbd">A</span> asignarme</span>
-    <span class="keys"><span class="kbd">E</span> estado</span>
-    <span class="keys"><span class="kbd">R</span> responder</span>
-    <span class="pager">
-      <span class="num">{{ range() }}</span>
-      <button class="btn btn-ghost btn-icon" type="button" disabled aria-label="Página anterior">
-        <svg class="i" [lucideIcon]="prevIcon"></svg>
-      </button>
-      <button class="btn btn-ghost btn-icon" type="button" disabled aria-label="Página siguiente">
-        <svg class="i" [lucideIcon]="nextIcon"></svg>
-      </button>
-    </span>
+    @if (shortcuts.enabled()) {
+      <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
+      <!-- Solo los atajos que valen acá: sin vista previa no hay nada que asignar ni responder. -->
+      @if (wideScreen()) {
+        @if (staff) {
+          <span class="keys"><span class="kbd">A</span> asignarme</span>
+        }
+        @if (canChangeStatus()) {
+          <span class="keys"><span class="kbd">E</span> estado</span>
+        }
+        <span class="keys"><span class="kbd">R</span> responder</span>
+      }
+    }
+    <button class="toggle" type="button" (click)="shortcuts.toggle()">
+      {{ shortcuts.enabled() ? 'Desactivar atajos' : 'Activar atajos' }}
+    </button>
+    <app-paginator
+      [page]="data()?.page ?? 1"
+      [pageSize]="data()?.pageSize ?? 25"
+      [total]="data()?.total ?? null"
+      (pageChange)="goTo($event)"
+    />
   </div>
 </section>

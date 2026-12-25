@@ -1,0 +1,67 @@
+@let t = ticket();
+@if (statuses().length) {
+  <app-option-menu
+    #statusMenu
+    class="status"
+    name="Estado"
+    [label]="statusLabel()"
+    [options]="statuses()"
+    [selected]="t.status"
+    [disabled]="busy()"
+    (picked)="pickStatus($event)"
+  >
+    <app-status-badge [status]="t.status" />
+  </app-option-menu>
+} @else {
+  <app-status-badge [status]="t.status" />
+}
+@if (staff) {
+  <app-option-menu
+    class="assignee"
+    name="Asignado a"
+    [label]="t.assignedToName ? 'Asignado a ' + t.assignedToName : 'Sin asignar'"
+    [options]="assignees()"
+    [selected]="t.assignedToId"
+    [disabled]="busy()"
+    [loading]="loadingUsers()"
+    [failed]="usersFailed()"
+    (opened)="loadAssignees()"
+    (picked)="assign($event)"
+  >
+    @if (t.assignedToName; as name) {
+      <span class="av" aria-hidden="true">{{ initials(name) }}</span>{{ name }}
+    } @else {
+      <span class="av none" aria-hidden="true">?</span>Sin asignar
+    }
+  </app-option-menu>
+} @else if (t.assignedToName; as name) {
+  <span class="who"
+    ><span class="av" aria-hidden="true">{{ initials(name) }}</span
+    ><span class="sr-only">Asignado a</span>{{ name }}</span
+  >
+} @else {
+  <span class="who"><span class="av none" aria-hidden="true">?</span>Sin asignar</span>
+}
+@if (canResolve()) {
+  <button
+    class="btn"
+    type="button"
+    [attr.aria-disabled]="busy()"
+    (click)="changeStatus('Resuelto')"
+  >
+    Marcar resuelto
+  </button>
+}
+@if (failure(); as message) {
+  <div class="alert" role="alert">
+    <svg class="i" [lucideIcon]="alertIcon"></svg>
+    <b>{{ message }}</b>
+  </div>
+}
+<app-confirm-dialog
+  [title]="'¿Cerrar el ticket #' + t.id + '?'"
+  text="Un ticket cerrado no se puede reabrir ni responder."
+  keepLabel="Dejarlo resuelto"
+  confirmLabel="Cerrar ticket"
+  (confirmed)="changeStatus('Cerrado')"
+/>

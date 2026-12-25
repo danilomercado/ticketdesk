@@ -78,5 +78,6 @@ public class UsersController(UserService users) : ControllerBase
             UserOutcome.Conflict => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         },
-        title: result.Message);
+        title: result.Message,
+        extensions: result.Code is null ? null : new Dictionary<string, object?> { ["code"] = result.Code });
 }
