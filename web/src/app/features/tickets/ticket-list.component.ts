@@ -4,11 +4,10 @@ import {
   computed,
   ElementRef,
   inject,
-  signal,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideChevronDown,
   LucideChevronLeft,
@@ -20,7 +19,7 @@ import {
   LucideSearch,
   LucideTriangleAlert,
 } from '@lucide/angular';
-import { catchError, combineLatest, map, of, startWith, Subject, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { parseTicketFilter, TICKET_VIEWS, toListQuery } from '../../shared/ticket-views';
@@ -46,6 +45,7 @@ const LOADING: ListState = { status: 'loading' };
 export class TicketListComponent {
   private readonly tickets = inject(TicketsService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly retries = new Subject<void>();
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
@@ -55,12 +55,10 @@ export class TicketListComponent {
     ),
   );
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
-  protected readonly selectedId = signal<number | null>(null);
 
   // switchMap descarta la respuesta vieja; catchError va adentro para no cortar el flujo.
   protected readonly state = toSignal(
     combineLatest([this.filter$, this.retries.pipe(startWith(undefined))]).pipe(
-      tap(() => this.selectedId.set(null)),
       switchMap(([filter]) =>
         this.tickets.list(toListQuery(filter)).pipe(
           map((data): ListState => ({ status: data.items.length ? 'ready' : 'empty', data })),
@@ -123,6 +121,11 @@ export class TicketListComponent {
     const first = Math.min((page - 1) * pageSize + 1, total);
     return `${first}–${Math.min(page * pageSize, total)} de ${total}`;
   });
+
+  // Los query params viajan con el detalle: la barra lateral sigue marcando la vista de origen.
+  protected openTicket(id: number): void {
+    void this.router.navigate(['/tickets', id], { queryParamsHandling: 'preserve' });
+  }
 
   protected retry(): void {
     this.focusHeading();

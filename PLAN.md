@@ -241,8 +241,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `app.routes.ts`, `features/not-found.component.ts`
 - Detalle: `loadComponent` en todas menos login; `withComponentInputBinding()` para recibir `id` como input. Comodín `**` al final.
 - Tests: ruta inexistente muestra 404.
-- Pendiente anotado: reemplazar la ruta comodín provisoria. La barra lateral marca la vista por coincidencia exacta de query params: al sumar filtros, página, `sel` o el detalle, comparar solo ruta, `view` y `systemId`, y tratar `/tickets/:id` como bandeja.
-- Estado: pendiente
+- Estado: hecha
 
 ### T5.2 Guards
 - Objetivo: `authGuard` y `roleGuard`, y redirección inicial por rol (Admin → tablero, resto → tickets).

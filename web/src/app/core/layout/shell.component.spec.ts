@@ -76,6 +76,7 @@ describe('ShellComponent', () => {
   const auth = {
     user: session,
     role: () => session()?.role ?? null,
+    isLoggedIn: () => session() !== null,
     logout: vi.fn(() => (logout = new Subject<void>())),
   };
 
@@ -244,8 +245,30 @@ describe('ShellComponent', () => {
     await go('/admin/usuarios');
     expect(current()).toEqual(['Usuarios']);
     await go('/tickets?view=nada');
+    expect(current()).toEqual(['Activos del equipo, 11']);
+    await go('/nada');
     expect(current()).toEqual([]);
   });
+
+  for (const [url, side, tab] of [
+    ['/tickets?view=overdue&page=2&sel=7', 'Vencidos, 3', 'Bandeja'],
+    ['/tickets?systemId=3&q=x', 'Stock y depósitos, 3', 'Bandeja'],
+    ['/tickets?view=resolved&systemId=3', 'Resueltos, 2', 'Bandeja'],
+    ['/tickets/1287', 'Activos del equipo, 11', 'Bandeja'],
+    ['/tickets/1287?view=mine', 'Asignados a mí, 5', 'Bandeja'],
+    ['/tickets/1287/editar', 'Activos del equipo, 11', 'Bandeja'],
+    ['/tickets/nuevo', undefined, 'Nuevo'],
+    ['/tickets/abc', undefined, undefined],
+  ] as const) {
+    it(`${url}: marca un solo link por navegación`, async () => {
+      const { all, go } = await render();
+      await go(url);
+      const sideExpected = side ? [side] : [];
+      expect(names(all('.side [aria-current="page"]'))).toEqual(sideExpected);
+      expect(names(all('.topbar .panel [aria-current="page"]'))).toEqual(sideExpected);
+      expect(texts(all('.tabbar [aria-current="page"]'))).toEqual(tab ? [tab] : []);
+    });
+  }
 
   it('deja Bandeja activa con cualquier query param y no en otras rutas', async () => {
     const { all, go } = await render();
@@ -393,7 +416,7 @@ describe('ShellComponent', () => {
     el.remove();
   });
 
-  it('cualquier URL muestra un único shell mientras no existan las pantallas', async () => {
+  it('una ruta inexistente queda dentro de un único shell', async () => {
     TestBed.resetTestingModule().configureTestingModule({
       providers: [
         provideRouter(routes),

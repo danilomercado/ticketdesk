@@ -53,6 +53,9 @@ export const TICKET_VIEWS: Record<TicketViewKey, TicketView> = {
   },
 };
 
+/** Id válido en una URL: entero positivo que entra en un int. */
+export const isId = (value: string | null | undefined) => /^[1-9]\d{0,8}$/.test(value ?? '');
+
 export interface TicketFilter {
   view: TicketViewKey;
   systemId?: number;
@@ -71,8 +74,7 @@ export function parseTicketFilter(
     const key = view as TicketViewKey;
     if (key !== 'active' && (!isClient || TICKET_VIEWS[key].clientLabel)) return { view: key };
   }
-  const valid = systemId !== null && /^[1-9]\d{0,8}$/.test(systemId);
-  return valid ? { view: 'active', systemId: Number(systemId) } : { view: 'active' };
+  return isId(systemId) ? { view: 'active', systemId: Number(systemId) } : { view: 'active' };
 }
 
 export function toListQuery({ view, systemId }: TicketFilter): TicketListQuery {

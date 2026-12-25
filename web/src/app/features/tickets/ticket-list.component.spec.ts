@@ -1,6 +1,6 @@
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject } from 'rxjs';
 import { routes } from '../../app.routes';
@@ -38,6 +38,9 @@ const response = (ids: number[], total = ids.length, page = 1): TicketListRespon
 
 const ACTIVE = ['Abierto', 'EnProgreso', 'EnEspera'];
 
+@Component({ template: '' })
+class Blank {}
+
 describe('TicketListComponent', () => {
   const role = signal<Role>('Tecnico');
   let calls: { query: TicketListQuery; reply: Subject<TicketListResponse> }[];
@@ -59,13 +62,16 @@ describe('TicketListComponent', () => {
 
   const providers = () => [
     { provide: TicketsService, useValue: tickets },
-    { provide: AuthService, useValue: { role, user: () => null } },
+    { provide: AuthService, useValue: { role, user: () => null, isLoggedIn: () => true } },
   ];
 
   async function render(url = '/tickets') {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'tickets', component: TicketListComponent }]),
+        provideRouter([
+          { path: 'tickets', component: TicketListComponent },
+          { path: 'tickets/:id', component: Blank },
+        ]),
         ...providers(),
       ],
     });
@@ -261,25 +267,26 @@ describe('TicketListComponent', () => {
     expect(text('h1')).toBe('Resueltos');
   });
 
-  it('marca solo la última fila elegida y la limpia al cambiar de vista', async () => {
-    const { el, answer, go, stable } = await render();
-    const rows = () => Array.from(el.querySelectorAll<HTMLElement>('app-ticket-row'));
-    const selected = () =>
-      rows()
-        .filter((r) => r.getAttribute('aria-selected') === 'true')
-        .map((r) => r.querySelector('.id')?.textContent);
-    await answer(response([1, 2, 3]));
-    expect(selected()).toEqual([]);
+  for (const [name, act] of [
+    ['el clic', (row: HTMLElement) => row.click()],
+    [
+      'Enter',
+      (row: HTMLElement) => row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })),
+    ],
+    [
+      'la barra espaciadora',
+      (row: HTMLElement) => row.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })),
+    ],
+  ] as const) {
+    it(`${name} en una fila abre su detalle y conserva la vista`, async () => {
+      const { el, answer, stable } = await render('/tickets?view=mine');
+      await answer(response([1, 2]));
 
-    rows()[1].click();
-    rows()[2].click();
-    await stable();
-    expect(selected()).toEqual(['#3']);
-
-    await go('/tickets?view=mine');
-    await answer(response([1, 2, 3]));
-    expect(selected()).toEqual([]);
-  });
+      act(el.querySelectorAll<HTMLElement>('app-ticket-row')[1]);
+      await stable();
+      expect(TestBed.inject(Router).url).toBe('/tickets/2?view=mine');
+    });
+  }
 
   it('/tickets muestra el listado dentro del shell y otra URL lo deja vacío', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), ...providers()] });
