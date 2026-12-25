@@ -1,0 +1,212 @@
+@let current = state();
+<div class="page">
+  <div class="page-head">
+    <div>
+      <nav class="crumbs" aria-label="Migas">
+        <a routerLink="/tickets" queryParamsHandling="preserve">{{ inbox.name }}</a><span>/</span>
+        @if (editing()) {
+          <a [routerLink]="back()" queryParamsHandling="preserve">#{{ id() }}</a
+          ><span>/</span><span>Editar</span>
+        } @else {
+          <span>Nuevo</span>
+        }
+      </nav>
+      <h1 #heading tabindex="-1">{{ editing() ? 'Editar ticket' : 'Nuevo ticket' }}</h1>
+      @if (!editing()) {
+        <p>Contá qué pasa y en qué sistema. Te avisamos por acá cuando alguien lo tome.</p>
+      }
+    </div>
+  </div>
+  <div class="form-layout">
+    @switch (current.status) {
+      @case ('loading') {
+        <div class="panel form-card" aria-busy="true">
+          <span class="sr-only">Cargando el formulario</span>
+          <span class="skel" aria-hidden="true" style="width: 30%"></span>
+          <span class="skel" aria-hidden="true"></span>
+          <span class="skel" aria-hidden="true" style="width: 60%"></span>
+        </div>
+      }
+      @case ('error') {
+        <div class="panel form-card">
+          <div class="alert" role="alert">
+            <svg class="i" [lucideIcon]="alertIcon"></svg>
+            <div>
+              <b>No pudimos cargar el formulario</b>
+              <span>{{ current.message }}</span>
+            </div>
+            <button class="btn" type="button" (click)="retry()">
+              <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+            </button>
+          </div>
+        </div>
+      }
+      @case ('missing') {
+        <div class="panel empty" role="status">
+          <svg class="i" [lucideIcon]="missingIcon"></svg>
+          <h2>No encontramos este ticket</h2>
+          <p>Puede que se haya eliminado o que no tengas acceso.</p>
+          <a class="btn" routerLink="/tickets">{{ inbox.back }}</a>
+        </div>
+      }
+      @case ('locked') {
+        <div class="panel empty" role="status">
+          <h2>Este ticket ya no se puede editar</h2>
+          <a class="btn" [routerLink]="back()" queryParamsHandling="preserve">Ver el ticket</a>
+        </div>
+      }
+      @case ('ready') {
+        <form class="panel form-card" novalidate [formGroup]="form" (ngSubmit)="submit()">
+          @if (failure(); as failed) {
+            <div #alert class="alert" role="alert" tabindex="-1">
+              <svg class="i" [lucideIcon]="alertIcon"></svg>
+              @if (failed.status === 409) {
+                <div><b>Otra persona cambió este ticket mientras lo editabas</b></div>
+                <button class="btn" type="button" (click)="retry()">
+                  Cargar la última versión
+                </button>
+              } @else {
+                <div>
+                  <b>{{
+                    editing() ? 'No pudimos guardar los cambios' : 'No pudimos crear el ticket'
+                  }}</b>
+                  <span>{{ failed.message }}</span>
+                </div>
+              }
+            </div>
+          }
+          @let titleError = error('title');
+          <div class="field">
+            <label for="f-title">Título</label>
+            <input
+              class="input"
+              id="f-title"
+              formControlName="title"
+              placeholder="Ej.: No se puede confirmar la factura A"
+              [attr.aria-invalid]="!!titleError"
+              [attr.aria-describedby]="titleError ? 'f-title-err' : null"
+            />
+            @if (titleError) {
+              <span class="error-text" id="f-title-err">
+                <svg class="i" [lucideIcon]="alertIcon"></svg>{{ titleError }}
+              </span>
+            }
+          </div>
+          <div class="form-row">
+            @let systemError = error('systemId');
+            <div class="field">
+              <label for="f-systemId">Sistema afectado</label>
+              <select
+                class="select"
+                id="f-systemId"
+                formControlName="systemId"
+                [attr.aria-invalid]="!!systemError"
+                [attr.aria-describedby]="systemError ? 'f-systemId-err' : null"
+              >
+                <option [ngValue]="null" disabled>Elegí un sistema</option>
+                @for (system of current.systems; track system.id) {
+                  <option [ngValue]="system.id">{{ system.name }}</option>
+                }
+              </select>
+              @if (systemError) {
+                <span class="error-text" id="f-systemId-err">
+                  <svg class="i" [lucideIcon]="alertIcon"></svg>{{ systemError }}
+                </span>
+              }
+            </div>
+            @if (staff) {
+              @let assigneeError = error('assignedToId');
+              <div class="field">
+                <label for="f-assignedToId">Asignado a</label>
+                <select
+                  class="select"
+                  id="f-assignedToId"
+                  formControlName="assignedToId"
+                  [attr.aria-invalid]="!!assigneeError"
+                  [attr.aria-describedby]="assigneeError ? 'f-assignedToId-err' : null"
+                >
+                  <option [ngValue]="null">Sin asignar</option>
+                  @for (user of current.assignees; track user.id) {
+                    <option [ngValue]="user.id">{{ user.name }}</option>
+                  }
+                </select>
+                @if (assigneeError) {
+                  <span class="error-text" id="f-assignedToId-err">
+                    <svg class="i" [lucideIcon]="alertIcon"></svg>{{ assigneeError }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+          <fieldset class="field">
+            <legend class="label">¿Cuánto te frena?</legend>
+            <div class="radio-cards">
+              @for (option of priorities; track option.value) {
+                <label>
+                  <input
+                    type="radio"
+                    name="priority"
+                    formControlName="priority"
+                    [value]="option.value"
+                  />
+                  {{ option.label }}<small>{{ option.hint }}</small>
+                </label>
+              }
+            </div>
+          </fieldset>
+          @let descriptionError = error('description');
+          <div class="field">
+            <label for="f-description">Descripción</label>
+            <textarea
+              class="textarea"
+              id="f-description"
+              rows="7"
+              formControlName="description"
+              [attr.aria-invalid]="!!descriptionError"
+              [attr.aria-describedby]="
+                descriptionError ? 'f-description-err f-description-hint' : 'f-description-hint'
+              "
+            ></textarea>
+            @if (descriptionError) {
+              <span class="error-text" id="f-description-err">
+                <svg class="i" [lucideIcon]="alertIcon"></svg>{{ descriptionError }}
+              </span>
+            }
+            <span class="hint" id="f-description-hint">
+              Pasos para reproducirlo, qué esperabas y qué pasó.
+              <span class="num">{{ form.controls.description.value.trim().length }} / 4000</span>
+            </span>
+          </div>
+          <div class="form-actions">
+            <a class="btn btn-ghost" [routerLink]="back()" queryParamsHandling="preserve"
+              >Cancelar</a
+            >
+            <button class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) {
+                <span class="spin" aria-hidden="true"></span
+                >{{ editing() ? 'Guardando…' : 'Creando…' }}
+              } @else {
+                {{ editing() ? 'Guardar cambios' : 'Crear ticket' }}
+              }
+            </button>
+          </div>
+        </form>
+      }
+    }
+    @if (current.status !== 'missing' && current.status !== 'locked') {
+      <aside class="panel tips">
+        <h2>Para que lo resolvamos más rápido</h2>
+        <ul>
+          <li>Un problema por ticket.</li>
+          <li>Los pasos exactos, en orden.</li>
+          <li>Qué esperabas que pase y qué pasó.</li>
+          <li>Si le pasa a todos o a un usuario.</li>
+        </ul>
+        <p class="muted">
+          Crítica es solo cuando el sistema no se puede usar o frena la operación. Respondemos en
+          menos de 1 hora.
+        </p>
+      </aside>
+    }
+  </div>
+</div>

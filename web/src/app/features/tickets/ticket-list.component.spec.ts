@@ -53,6 +53,8 @@ describe('TicketListComponent', () => {
     },
     systems: () => (systems = new Subject<SystemItem[]>()),
     counts: () => new Subject(),
+    changes: new Subject<void>(),
+    assignees: () => new Subject(),
   };
 
   beforeEach(() => {

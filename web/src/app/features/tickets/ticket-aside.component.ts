@@ -1,24 +1,56 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { ApiError } from '../../core/http/api-error';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { dayTime, duration, fullDateTime } from '../../shared/dates';
 import { PriorityTagComponent, StatusBadgeComponent } from '../../shared/ticket-badges.component';
 import { TICKET_PRIORITY, TicketStatus } from '../../shared/ticket-meta';
+import { ToastService } from '../../shared/toast.service';
 import { TicketDetail, TicketListItem } from './ticket.model';
 import { TicketsService } from './tickets.service';
 
 /** Columna de datos del detalle. */
 @Component({
   selector: 'app-ticket-aside',
-  imports: [PriorityTagComponent, RouterLink, StatusBadgeComponent],
+  imports: [ConfirmDialogComponent, PriorityTagComponent, RouterLink, StatusBadgeComponent],
   templateUrl: './ticket-aside.component.html',
   styleUrl: './ticket-aside.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketAsideComponent {
   private readonly tickets = inject(TicketsService);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly ticket = input.required<TicketDetail>();
+  /** Cuántos comentarios se irían con el ticket. */
+  readonly comments = input.required<number>();
+  /** El ticket ya no está: el detalle se vuelve a pedir. */
+  readonly gone = output<void>();
+
+  // La API es la que manda: borrar lleva su propio [Authorize].
+  protected readonly admin = inject(AuthService).role() === 'Admin';
+  protected readonly deleting = signal(false);
+  protected readonly failure = signal<string | null>(null);
+  protected readonly warning = computed(() => {
+    const count = this.comments();
+    const lost = count === 1 ? 'Se borra también su comentario. ' : '';
+    const many = count > 1 ? `Se borran también sus ${count} comentarios. ` : '';
+    return `${lost}${many}No se puede deshacer.`;
+  });
 
   protected readonly respondIn = computed(() => {
     const { slaMinutes, priority } = this.ticket();
@@ -36,6 +68,8 @@ export class TicketAsideComponent {
   // Los dos más recientes. Es un extra: si falla, la sección no aparece y la pantalla sigue.
   protected readonly related = toSignal(
     toObservable(this.ticket).pipe(
+      // Recargar el mismo ticket no vacía ni vuelve a pedir la sección.
+      distinctUntilChanged((a, b) => a.id === b.id && a.company === b.company),
       switchMap(({ id, company }) => {
         const none: TicketListItem[] = [];
         if (!company) return of(none);
@@ -49,6 +83,30 @@ export class TicketAsideComponent {
     ),
     { initialValue: [] },
   );
+
+  protected remove(): void {
+    if (this.deleting()) return;
+    this.deleting.set(true);
+    this.failure.set(null);
+    const { id } = this.ticket();
+    this.tickets.delete(id).subscribe({
+      next: () => {
+        this.toasts.show(`Ticket #${id} eliminado`);
+        if (this.destroyRef.destroyed) return;
+        // A la bandeja con sus filtros; "Atrás" no vuelve al ticket borrado.
+        void this.router.navigate(['/tickets'], {
+          queryParamsHandling: 'preserve',
+          replaceUrl: true,
+        });
+      },
+      error: ({ status, message }: ApiError) => {
+        if (this.destroyRef.destroyed) return;
+        this.deleting.set(false);
+        this.failure.set(message);
+        if (status === 404) this.gone.emit();
+      },
+    });
+  }
 
   protected readonly dayTime = dayTime;
   protected readonly fullDateTime = fullDateTime;

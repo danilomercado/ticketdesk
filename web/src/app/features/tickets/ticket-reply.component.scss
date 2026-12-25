@@ -1,0 +1,61 @@
+// .reply de design/app.css.
+:host {
+  display: block;
+}
+.reply {
+  border-top: 1px solid var(--line);
+  padding: 14px 24px 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  background: var(--surface);
+}
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.textarea {
+  min-height: 84px;
+}
+.textarea[aria-invalid='true'] {
+  border-color: var(--late);
+  box-shadow: 0 0 0 3px var(--late-soft);
+}
+// El diseño no dibuja el modo nota: toma los colores de la nota en la conversación.
+.note .textarea {
+  background: var(--warn-soft);
+  border-left: 3px solid #e6c98f;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  flex-wrap: wrap;
+}
+.foot .btn-primary {
+  margin-left: auto;
+}
+// Enviando: se ve deshabilitado, pero no pierde el foco.
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+// En pantallas angostas el texto largo del botón puede partirse.
+.wait {
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+}
+.closed {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 760px) {
+  .reply {
+    padding: 12px 16px 16px;
+  }
+}

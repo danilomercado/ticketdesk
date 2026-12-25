@@ -284,21 +284,50 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: escribir rápido dispara una sola request; quitar un chip actualiza la URL.
 - Estado: hecha
 
-### T6.2 Formulario de alta y edición
-- Objetivo: `design/ticket-form.html` en Reactive Forms, uno solo para alta y edición.
+### T6.2a Formulario de alta
+- Objetivo: `design/ticket-form.html` en Reactive Forms, para `/tickets/nuevo`.
 - Referencia visual: `design/screens/ticket-form-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
 - Archivos: `features/tickets/ticket-form.component.ts|html|scss`
-- Detalle: mismos límites que el back (título 8–120, descripción 20–4000). "Asignado a" solo para Técnico/Admin. Edición con `patchValue`. Conflicto 409 muestra aviso y recarga.
-- Tests: no envía inválido; edición precarga; Cliente no ve "Asignado a".
-- Estado: pendiente
+- Detalle: mismos límites que el back sobre el texto recortado (título 8–120, descripción 20–4000). "Dónde pasa" del diseño no va (no existe en el modelo): en su lugar, "Asignado a", solo para Técnico/Admin; para el Cliente el sistema ocupa la fila. Los errores de la API van a su campo o a una alerta. Al crear se reemplaza el formulario en el historial.
+- Tests: no envía inválido; límites con espacios; Cliente no ve "Asignado a"; cuerpo enviado; 400 por campo, 403, doble envío.
+- Estado: hecha
 
-### T6.3 Acciones en el detalle
-- Objetivo: cambiar estado y asignado, responder al cliente o dejar nota interna, "Responder y pasar a En espera", borrar con confirmación y toast de éxito.
-- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/tickets/ticket-detail.component.ts`, `shared/confirm-dialog.component.ts`, `shared/toast.service.ts`
-- Detalle: el select de estado solo ofrece transiciones válidas para el rol. Borrar solo Admin, con `<dialog>`.
-- Tests: transición inválida no aparece; comentar agrega a la actividad; cancelar el diálogo no borra.
-- Estado: pendiente
+### T6.2b Edición del ticket
+- Objetivo: el mismo formulario para `/tickets/:id/editar`, con acceso desde el detalle.
+- Archivos: `features/tickets/ticket-form.component.ts|html`, `features/tickets/ticket-detail.component.ts|html`
+- Detalle: precarga con `patchValue` y manda el `rowVersion` recibido. Un sistema o asignado inactivo que el ticket ya tenía sigue elegido. Conflicto 409: aviso y "Cargar la última versión" (nunca recarga sola). El Cliente solo edita un ticket Abierto. Link "Editar" en el detalle (no está en el diseño).
+- Tests: edición precarga; inactivos; 409 con y sin recarga; ticket que ya no se puede editar; permisos del link.
+- Estado: hecha
+
+### T6.3a Responder en el detalle
+- Objetivo: responder al cliente o dejar una nota interna, y "Responder y pasar a En espera".
+- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo.
+- Archivos: `features/tickets/ticket-reply.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
+- Detalle: el Cliente no ve "Nota interna". Un ticket Cerrado no admite respuestas. Después de responder se recarga el detalle (cambia el `RowVersion`) sin perder la pantalla.
+- Tests: comentar agrega a la actividad; un fallo no borra lo escrito; si se envía la respuesta pero falla el estado, no se reenvía.
+- Estado: hecha
+
+### T6.3b Menú de opciones y confirmación
+- Objetivo: las dos piezas compartidas de las acciones del detalle.
+- Archivos: `shared/option-menu.component.ts|scss`, `shared/confirm-dialog.component.ts`
+- Detalle: lista con `aria-haspopup="listbox"` (no un `<select>`: en Windows las flechas cambiarían el valor), manejable con teclado y con `show()` público para T6.4. Diálogo con `showModal()` y el foco en la opción que no cambia nada.
+- Tests: teclado, Escape, clic afuera, deshabilitado; cancelar no confirma.
+- Estado: hecha
+
+### T6.3c Estado y asignado
+- Objetivo: cambiar estado y asignado desde la cabecera, y "Marcar resuelto".
+- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo.
+- Archivos: `features/tickets/ticket-actions.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
+- Detalle: solo transiciones válidas para el rol; cerrar pide confirmación porque es final. El valor cambia cuando la API confirma; ante 400, 404 o 409 se recarga y se avisa.
+- Tests: transición inválida no aparece; un error vuelve a mostrar el valor real.
+- Estado: hecha
+
+### T6.3d Avisos de éxito y borrado
+- Objetivo: toast de éxito y "Eliminar ticket" (solo Admin) con confirmación.
+- Referencia visual: `design/screens/estados-1920.png` · `design/screens/ticket-detail-1920.png` y el HTML del prototipo.
+- Archivos: `shared/toast.service.ts`, `shared/toast.component.ts`, `features/tickets/ticket-aside.component.*`
+- Tests: cancelar el diálogo no borra; el aviso no se va con el foco o el mouse encima.
+- Estado: hecha
 
 ### T6.4 Bandeja: vista previa y atajos de teclado
 - Objetivo: lista + ticket abierto al costado desde 1100 px; J/K para moverse, A asignarse, E estado, R responder, / buscar.
@@ -346,6 +375,8 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### Deuda anotada
 - Los refresh tokens vencidos no se borran nunca: la tabla `RefreshTokens` crece con cada refresh. No molesta en la demo; en producción haría falta una limpieza periódica.
 - El login dice que un admin puede restablecer la contraseña (texto del diseño), pero la API todavía no lo permite: hace falta un endpoint y su lugar en la pantalla de usuarios.
+- Si la sesión vence al guardar un ticket o una respuesta, lo escrito se pierde al volver a entrar. Una opción es un borrador en memoria atado al usuario; nunca en `localStorage`.
+- Salir del formulario con el guardado en curso no lo deshace: el ticket puede quedar creado sin aviso.
 
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.

@@ -3,9 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NEVER, Subject } from 'rxjs';
+import { NEVER, of, Subject } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
+import { TicketStatus } from '../../shared/ticket-meta';
 import { TicketDetailComponent } from './ticket-detail.component';
 import { comment, detail } from './ticket-detail.fixtures';
 import { CommentItem, TicketDetail } from './ticket.model';
@@ -33,6 +34,8 @@ describe('TicketDetailComponent', () => {
     },
     comments: () => calls[calls.length - 1].comments,
     list: () => NEVER,
+    addComment: () => of(comment()),
+    changeStatus: (id: number, status: TicketStatus) => of(detail({ id, status })),
   };
   const providers = [
     { provide: TicketsService, useValue: tickets },
@@ -95,10 +98,27 @@ describe('TicketDetailComponent', () => {
     expect(text('h1')).toBe('La factura electrónica rechaza CUIT con guiones');
     expect(text('.t-head .crumbs')).toBe('#12FACTFacturación/Distribuidora Paraná Sur');
     expect(text('.actions app-status-badge')).toBe('En progreso');
-    expect(text('.actions .who')).toContain('Lucía Ferreyra');
-    expect(get('.actions button, textarea, form')).toBeNull();
+    expect(text('.actions .assignee button')).toContain('Lucía Ferreyra');
+    expect(get('app-ticket-reply textarea')).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('#12 · TicketDesk');
   });
+
+  for (const [role, status, visible] of [
+    ['Tecnico', 'Cerrado', true],
+    ['Admin', 'EnEspera', true],
+    ['Cliente', 'Abierto', true],
+    ['Cliente', 'EnProgreso', false],
+    ['Cliente', 'Resuelto', false],
+  ] as const) {
+    it(`"Editar" para ${role} con el ticket ${status}: ${visible ? 'está' : 'no está'}`, async () => {
+      TestBed.overrideProvider(AuthService, { useValue: { role: () => role } });
+      const { get, answer } = await render('/tickets/12?view=waiting');
+      await answer(detail({ status }));
+      const link = get('.actions a.btn');
+      expect(link?.textContent?.trim() ?? null).toBe(visible ? 'Editar' : null);
+      if (visible) expect(link?.getAttribute('href')).toBe('/tickets/12/editar?view=waiting');
+    });
+  }
 
   it('muestra las propiedades, y "Sin asignar" si no hay técnico', async () => {
     const { props, text, answer } = await render();
@@ -109,7 +129,7 @@ describe('TicketDetailComponent', () => {
       'Abierto por: Pablo Giménez',
       'Creado: 18/01 09:41',
     ]);
-    expect(text('.actions .who')).toBe('?Sin asignar');
+    expect(text('.actions .assignee button')).toBe('?Sin asignar');
   });
 
   for (const status of ['Resuelto', 'Cerrado'] as const) {
@@ -257,6 +277,98 @@ describe('TicketDetailComponent', () => {
     const { text, fail } = await render();
     await fail('ticket', 404);
     expect(text('.empty a')).toBe('Volver a mis tickets');
+  });
+
+  async function reply(view: Awaited<ReturnType<typeof render>>) {
+    const area = view.get('textarea') as HTMLTextAreaElement;
+    area.value = 'Ya está';
+    area.dispatchEvent(new Event('input'));
+    view.get('app-ticket-reply .btn-primary')!.click();
+    await view.stable();
+    return area;
+  }
+
+  it('comentar recarga en segundo plano y agrega a la actividad, sin desmontar nada', async () => {
+    const view = await render();
+    await view.answer(detail(), [comment()]);
+    const thread = view.get('app-ticket-thread');
+    const area = await reply(view);
+    expect(calls).toHaveLength(2);
+    expect(view.get('[aria-busy]')).toBeNull();
+    area.value = 'Sigo escribiendo';
+    area.dispatchEvent(new Event('input'));
+    area.focus();
+    await view.answer(detail({ rowVersion: 'BBB' }), [
+      comment(),
+      comment({ id: 2, body: 'Ya está' }),
+    ]);
+    expect(view.el.querySelectorAll('.msg')).toHaveLength(3);
+    expect(view.get('app-ticket-thread')).toBe(thread);
+    expect(view.get('textarea')).toBe(area);
+    expect(area.value).toBe('Sigo escribiendo');
+  });
+
+  it('si la recarga falla queda lo que había, con aviso y "Reintentar"', async () => {
+    const view = await render();
+    await view.answer(detail(), [comment()]);
+    await reply(view);
+    await view.fail('ticket', 500);
+    expect(view.text('.failed b')).toBe('No pudimos actualizar el ticket');
+    expect(view.el.querySelectorAll('.msg')).toHaveLength(2);
+    view.get('.failed button')!.click();
+    await view.stable();
+    expect(calls).toHaveLength(3);
+    await view.answer();
+    expect(view.get('.failed')).toBeNull();
+  });
+
+  it('al cambiar de ticket se descarta el borrador y la recarga pendiente', async () => {
+    const view = await render();
+    await view.answer();
+    await reply(view);
+    const area = view.get('textarea') as HTMLTextAreaElement;
+    area.value = 'Borrador';
+    area.dispatchEvent(new Event('input'));
+    await view.go('/tickets/13');
+    expect(calls[1].ticket.observed).toBe(false);
+    await view.answer(detail({ id: 13 }));
+    expect((view.get('textarea') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('lo que confirma una acción se ve antes de la recarga; el foco no queda en el aire', async () => {
+    const view = await render();
+    document.body.appendChild(view.el);
+    await view.answer();
+    const resolve = () =>
+      Array.from(view.el.querySelectorAll<HTMLElement>('.actions button')).find(
+        (b) => b.textContent!.trim() === 'Marcar resuelto',
+      );
+    resolve()!.focus();
+    resolve()!.click();
+    await view.stable();
+    expect(view.text('.actions app-status-badge')).toBe('Resuelto');
+    expect(resolve()).toBeUndefined();
+    expect(document.activeElement).toBe(view.get('h1'));
+    expect(calls).toHaveLength(2);
+    await view.answer(detail({ status: 'Resuelto' }));
+    expect(view.text('.props dt')).toBe('Prioridad');
+    view.el.remove();
+  });
+
+  it('como vista previa conserva las acciones y la respuesta', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
+    const fixture = TestBed.createComponent(TicketDetailComponent);
+    fixture.componentRef.setInput('id', 12);
+    fixture.componentRef.setInput('preview', true);
+    TestBed.tick();
+    calls[0].ticket.next(detail());
+    calls[0].ticket.complete();
+    calls[0].comments.next([]);
+    calls[0].comments.complete();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-ticket-actions button')).not.toBeNull();
+    expect(el.querySelector('app-ticket-reply textarea')).not.toBeNull();
   });
 
   it('como vista previa no tiene migas, usa h2 y no cambia el título de la pestaña', async () => {

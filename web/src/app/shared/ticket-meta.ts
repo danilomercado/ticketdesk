@@ -1,3 +1,5 @@
+import type { Role } from '../core/auth/auth.model';
+
 // Nombres exactos que manda la API (api/TicketDesk.Api/Entities).
 export type TicketStatus = 'Abierto' | 'EnProgreso' | 'EnEspera' | 'Resuelto' | 'Cerrado';
 export type TicketPriority = 'Baja' | 'Media' | 'Alta' | 'Critica';
@@ -12,6 +14,21 @@ export const TICKET_STATUS: Record<
   Resuelto: { label: 'Resuelto', color: 'var(--st-resuelto)', active: false },
   Cerrado: { label: 'Cerrado', color: 'var(--st-cerrado)', active: false },
 };
+
+// Espejo de Transitions y de la regla del Cliente en ChangeStatusAsync (TicketService.cs).
+const TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
+  Abierto: ['EnProgreso', 'EnEspera', 'Resuelto'],
+  EnProgreso: ['EnEspera', 'Resuelto'],
+  EnEspera: ['EnProgreso', 'Resuelto'],
+  Resuelto: ['Cerrado', 'Abierto'],
+  Cerrado: [],
+};
+
+/** A qué estados puede pasar el ticket quien mira. Un Cliente solo cierra o reabre lo resuelto. */
+export function nextStatuses(status: TicketStatus, role: Role | null): TicketStatus[] {
+  if (!role || (role === 'Cliente' && status !== 'Resuelto')) return [];
+  return TRANSITIONS[status];
+}
 
 // Plazos en minutos: espejo de las constantes de TicketService.cs.
 export const TICKET_PRIORITY: Record<TicketPriority, { label: string; slaMinutes: number }> = {

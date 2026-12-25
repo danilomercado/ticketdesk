@@ -127,6 +127,8 @@ export class ShellComponent {
         map(() => this.countsScope()),
         distinctUntilChanged(),
       ),
+      // Y tras cada cambio en un ticket.
+      this.tickets.changes.pipe(startWith(undefined)),
     ]).pipe(
       switchMap(([userId]) => {
         if (userId === undefined) return of(null);

@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -7,8 +8,11 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
+  linkedSignal,
   numberAttribute,
+  signal,
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -20,16 +24,28 @@ import {
   LucideSearchX,
   LucideTriangleAlert,
 } from '@lucide/angular';
-import { catchError, combineLatest, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  EMPTY,
+  forkJoin,
+  map,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+} from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { dayTime } from '../../shared/dates';
 import { initials } from '../../shared/initials';
-import { PriorityTagComponent, StatusBadgeComponent } from '../../shared/ticket-badges.component';
+import { PriorityTagComponent } from '../../shared/ticket-badges.component';
 import { TICKET_STATUS } from '../../shared/ticket-meta';
 import { inboxTexts, parseTicketFilter, TICKET_VIEWS } from '../../shared/ticket-views';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
+import { TicketActionsComponent } from './ticket-actions.component';
 import { TicketAsideComponent } from './ticket-aside.component';
+import { TicketReplyComponent } from './ticket-reply.component';
 import { TicketThreadComponent } from './ticket-thread.component';
 import { CommentItem, TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
@@ -41,15 +57,15 @@ type DetailState =
 
 const LOADING: DetailState = { status: 'loading' };
 
-// Solo lectura: las acciones y la caja de respuesta llegan en T6.3.
 @Component({
   selector: 'app-ticket-detail',
   imports: [
     LucideDynamicIcon,
     PriorityTagComponent,
     RouterLink,
-    StatusBadgeComponent,
+    TicketActionsComponent,
     TicketAsideComponent,
+    TicketReplyComponent,
     TicketThreadComponent,
     WaitTimeComponent,
   ],
@@ -61,7 +77,11 @@ const LOADING: DetailState = { status: 'loading' };
 export class TicketDetailComponent {
   private readonly tickets = inject(TicketsService);
   private readonly auth = inject(AuthService);
+  private readonly injector = inject(Injector);
   private readonly retries = new Subject<void>();
+  private readonly refreshes = new Subject<void>();
+  /** Falló la recarga en segundo plano: se sigue viendo lo anterior. */
+  protected readonly stale = signal<string | null>(null);
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
   private retried = false;
 
@@ -74,22 +94,18 @@ export class TicketDetailComponent {
   // pasa a "cargando" sin llegar a pintarse.
   protected readonly state = toSignal(
     combineLatest([toObservable(this.id), this.retries.pipe(startWith(undefined))]).pipe(
-      switchMap(([id]) =>
-        forkJoin({ ticket: this.tickets.get(id), comments: this.tickets.comments(id) }).pipe(
-          map((data): DetailState => ({ status: 'ready', ...data })),
-          catchError((error: unknown) => {
-            const { status, message } = toApiError(error);
-            return of<DetailState>(
-              status === 404 ? { status: 'missing' } : { status: 'error', message },
-            );
-          }),
-          startWith(LOADING),
-        ),
-      ),
+      switchMap(([id]) => {
+        this.stale.set(null);
+        return this.refreshes.pipe(
+          startWith(undefined),
+          switchMap((_, index) => this.load(id, index > 0)),
+        );
+      }),
     ),
     { initialValue: LOADING },
   );
-  protected readonly ticket = computed(() => {
+  // Lo que confirma una acción se ve enseguida; la recarga siguiente lo vuelve a fijar.
+  protected readonly ticket = linkedSignal(() => {
     const state = this.state();
     return state.status === 'ready' ? state.ticket : null;
   });
@@ -97,6 +113,11 @@ export class TicketDetailComponent {
     const ticket = this.ticket();
     return !!ticket && TICKET_STATUS[ticket.status].active;
   });
+
+  // La API es la que manda: un Cliente solo edita mientras está Abierto.
+  protected readonly canEdit = computed(
+    () => this.auth.role() !== 'Cliente' || this.ticket()?.status === 'Abierto',
+  );
 
   private readonly query = toSignal(inject(ActivatedRoute).queryParams, { initialValue: {} });
   /** El listado del que se vino, con todos sus filtros. */
@@ -128,6 +149,50 @@ export class TicketDetailComponent {
       const ticket = this.ticket();
       if (ticket && !this.preview()) title.setTitle(`#${ticket.id} · TicketDesk`);
     });
+  }
+
+  /** Tras una acción: vuelve a pedir todo sin esqueleto ni desmontar la pantalla. */
+  protected refresh(): void {
+    this.refreshes.next();
+  }
+
+  /** Un cambio de estado o de asignado: con `updated` se muestra ya; siempre se recarga. */
+  protected applied(updated?: TicketDetail): void {
+    if (updated) this.ticket.set(updated);
+    this.refresh();
+    // Si el control usado desapareció con el cambio, el foco no queda en el aire.
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) this.heading()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected retryRefresh(): void {
+    // El aviso desaparece: el foco no puede quedar en el aire.
+    this.heading()?.nativeElement.focus();
+    this.refresh();
+  }
+
+  private load(id: number, background: boolean) {
+    const load = forkJoin({
+      ticket: this.tickets.get(id),
+      comments: this.tickets.comments(id),
+    }).pipe(
+      map((data): DetailState => {
+        this.stale.set(null);
+        return { status: 'ready', ...data };
+      }),
+      catchError((error: unknown) => {
+        const { status, message } = toApiError(error);
+        if (status === 404) return of<DetailState>({ status: 'missing' });
+        if (!background) return of<DetailState>({ status: 'error', message });
+        this.stale.set(message);
+        return EMPTY;
+      }),
+    );
+    return background ? load : load.pipe(startWith(LOADING));
   }
 
   protected retry(): void {
