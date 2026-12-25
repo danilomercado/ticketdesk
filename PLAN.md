@@ -363,10 +363,17 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: abre el ticket; sin vencidos; anchos de las barras y números en texto.
 - Estado: hecha
 
-### T7.3a Listado de usuarios
+### T7.3a1 Paginador numerado y servicio de usuarios
+- Objetivo: la base del listado de usuarios.
+- Archivos: `shared/paginator.component.ts`, `features/admin/users.service.ts`
+- Detalle: `numbered` muestra "1 2 3 ›", con puntos suspensivos si hay más de 7 páginas; la bandeja no cambia. T7.3a se partió por el límite de líneas.
+- Tests: páginas, página actual, última página, puntos suspensivos; el pedido lleva los filtros.
+- Estado: hecha
+
+### T7.3a2 Listado de usuarios
 - Objetivo: la tabla de `design/usuarios.html` con búsqueda, filtro por rol y paginador numerado.
 - Referencia visual: `design/screens/usuarios-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/users.service.ts`, `shared/paginator.component.ts`
+- Archivos: `features/admin/users.component.ts|html|scss`
 - Detalle: filtros y página en la URL, estados de carga, vacío y error.
 - Tests: buscar rápido hace un solo pedido; filtrar por rol vuelve a la página 1; página fuera de rango.
 - Estado: pendiente

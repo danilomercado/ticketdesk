@@ -39,4 +39,55 @@ describe('PaginatorComponent', () => {
       expect(view.previous.disabled || view.next.disabled).toBe(false);
     });
   }
+
+  async function renderNumbered(page: number, total: number) {
+    const fixture = TestBed.createComponent(PaginatorComponent);
+    fixture.componentRef.setInput('page', page);
+    fixture.componentRef.setInput('pageSize', 10);
+    fixture.componentRef.setInput('total', total);
+    fixture.componentRef.setInput('numbered', '');
+    const pages: number[] = [];
+    fixture.componentInstance.pageChange.subscribe((next) => pages.push(next));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const items = () =>
+      Array.from(el.querySelector('.pager')!.children, (node) => node.textContent!.trim());
+    const button = (label: string) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+    return { el, items, button, pages };
+  }
+
+  it('numerado: rango, un botón por página, la actual marcada y "siguiente"', async () => {
+    const { el, items, button, pages } = await renderNumbered(1, 24);
+
+    expect(el.querySelector('.num')!.textContent).toBe('1–10 de 24');
+    expect(items()).toEqual(['1', '2', '3', '']);
+    expect(button('Página 1').getAttribute('aria-current')).toBe('page');
+    expect(button('Página anterior')).toBeNull();
+
+    button('Página 1').click();
+    button('Página 3').click();
+    button('Página siguiente').click();
+    expect(pages).toEqual([3, 2]);
+  });
+
+  it('numerado: en la última página "siguiente" no pide nada', async () => {
+    const { button, pages } = await renderNumbered(3, 24);
+
+    button('Página siguiente').click();
+
+    expect(button('Página siguiente').getAttribute('aria-disabled')).toBe('true');
+    expect(pages).toEqual([]);
+  });
+
+  for (const [page, items] of [
+    [1, ['1', '2', '…', '20', '']],
+    [4, ['1', '2', '3', '4', '5', '…', '20', '']],
+    [10, ['1', '…', '9', '10', '11', '…', '20', '']],
+    [20, ['1', '…', '19', '20', '']],
+  ] as const) {
+    it(`numerado: con 20 páginas, en la ${page} hay puntos suspensivos`, async () => {
+      expect((await renderNumbered(page, 200)).items()).toEqual(items);
+    });
+  }
 });
