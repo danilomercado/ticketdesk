@@ -79,11 +79,8 @@ h1 {
   font-size: var(--fs-xs);
   background: var(--ground);
 }
-.pager {
+app-paginator {
   margin-left: auto;
-  display: flex;
-  gap: 6px;
-  align-items: center;
 }
 
 @media (max-width: 760px) {

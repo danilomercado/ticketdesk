@@ -25,6 +25,17 @@ describe('TicketsService', () => {
     http.verify();
   });
 
+  it('codifica la búsqueda para que no corte la consulta', () => {
+    const { service, http } = setup();
+    const q = `a&b=1#c%20+"d" 'e'`;
+    service.list(toListQuery({ view: 'resolved', q })).subscribe();
+    const request = http.expectOne((r) => r.url === '/api/tickets').request;
+    expect(request.params.get('q')).toBe(q);
+    const sent = new URL(request.urlWithParams, 'http://x').searchParams;
+    expect(sent.get('q')).toBe(q);
+    expect([...sent.keys()]).toEqual(['view', 'pageSize', 'q']);
+  });
+
   it('pide el ticket y sus comentarios', () => {
     const { service, http } = setup();
     service.get(12).subscribe();

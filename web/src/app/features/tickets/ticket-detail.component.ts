@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideRotateCw,
@@ -100,17 +100,17 @@ export class TicketDetailComponent {
   });
 
   private readonly query = toSignal(inject(ActivatedRoute).queryParams, { initialValue: {} });
-  /** La vista de la que se vino. Un sistema distinto al del ticket no se puede nombrar: se omite. */
+  /** El listado del que se vino, con todos sus filtros. */
   protected readonly origin = computed(() => {
     const params: Record<string, string> = this.query();
     const isClient = this.auth.role() === 'Cliente';
-    const filter = parseTicketFilter(params['view'] ?? null, params['systemId'] ?? null, isClient);
+    const filter = parseTicketFilter(convertToParamMap(params), isClient);
     const view = TICKET_VIEWS[filter.view];
     const label = (isClient && view.clientLabel) || view.label;
     const ticket = this.ticket();
-    if (filter.systemId === undefined) return { label, params };
-    if (filter.systemId === ticket?.systemId) return { label: ticket.systemName, params };
-    return { label, params: {} };
+    // Sin vista, el listado se llama como el sistema; solo se puede nombrar si es el del ticket.
+    const bySystem = filter.view === 'active' && ticket && filter.systemId === ticket.systemId;
+    return { label: bySystem ? ticket.systemName : label, params };
   });
 
   constructor() {

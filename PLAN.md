@@ -268,11 +268,19 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ## Fase 6: Formularios y filtros (etapa 4)
 
-### T6.1 Filtros, chips y paginador
-- Objetivo: búsqueda mientras se escribe y filtros sincronizados con la URL.
+### T6.1a Filtros en la URL y paginador
+- Objetivo: los filtros de la bandeja (`view`, `status`, `priority`, `systemId`, `q`, `sort`, `page`) viven en query params, que se pueden compartir y sobreviven al F5, y el listado pagina.
+- Referencia visual: `design/screens/tickets-{1920,1280,768,390}.png` y el HTML del prototipo.
+- Archivos: `shared/ticket-views.ts`, `shared/paginator.component.ts`, `features/tickets/ticket-list.component.*`
+- Detalle: `view` y `systemId` se combinan. Los estados que admite cada vista salen de `TICKET_VIEWS`. Página fuera de rango va a la última. Sin resultados con filtros: "Limpiar filtros". El shell pide cantidades y sistemas solo al cambiar ruta, `view` o `systemId`.
+- Tests: lectura y escritura de la URL, paginador, página fuera de rango, refresco del shell.
+- Estado: hecha
+
+### T6.1b Búsqueda, chips y orden
+- Objetivo: búsqueda mientras se escribe, chips de estado, prioridad y sistema, y orden.
 - Referencia visual: `design/screens/tickets-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/tickets/ticket-filters.component.ts`, `shared/paginator.component.ts`, `features/tickets/ticket-list.component.ts`
-- Detalle: `valueChanges` + `debounceTime(300)` + `distinctUntilChanged` + `switchMap`. Los filtros viven en query params (se pueden compartir y sobreviven al F5).
+- Archivos: `features/tickets/ticket-filters.component.*`, `features/tickets/ticket-list.component.*`
+- Detalle: `valueChanges` + `debounceTime(300)` + `distinctUntilChanged`; el `switchMap` del listado cancela el pedido anterior. Chips y orden son `<select>` nativos. El botón "Filtro" del diseño no va: los tres filtros ya están a la vista.
 - Tests: escribir rápido dispara una sola request; quitar un chip actualiza la URL.
 - Estado: pendiente
 

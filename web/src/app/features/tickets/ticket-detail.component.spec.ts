@@ -183,7 +183,14 @@ describe('TicketDetailComponent', () => {
     ['/tickets/12', detail(), 'Activos del equipo', '/tickets'],
     ['/tickets/12?view=mine', detail(), 'Asignados a mí', '/tickets?view=mine'],
     ['/tickets/12?systemId=1', detail(), 'Facturación', '/tickets?systemId=1'],
-    ['/tickets/12?systemId=4', detail(), 'Activos del equipo', '/tickets'],
+    // Otro sistema no se puede nombrar, pero el filtro se conserva.
+    ['/tickets/12?systemId=4', detail(), 'Activos del equipo', '/tickets?systemId=4'],
+    [
+      '/tickets/12?view=overdue&priority=Alta&systemId=1&q=cuit&sort=newest&page=2',
+      detail(),
+      'Vencidos',
+      '/tickets?view=overdue&priority=Alta&systemId=1&q=cuit&sort=newest&page=2',
+    ],
   ] as const) {
     it(`migas en ${url}: vuelven a la vista de origen`, async () => {
       const { get, text, answer } = await render(url);

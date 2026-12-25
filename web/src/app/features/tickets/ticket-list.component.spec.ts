@@ -135,13 +135,102 @@ describe('TicketListComponent', () => {
     ['/tickets?view=resolved', { view: 'resolved' }, 'Resueltos', 'resueltos'],
     ['/tickets?view=nada&systemId=x', { status: ACTIVE }, 'Activos del equipo', 'activos'],
     ['/tickets?view=toString&systemId=0', { status: ACTIVE }, 'Activos del equipo', 'activos'],
-    ['/tickets?view=resolved&systemId=3', { view: 'resolved' }, 'Resueltos', 'resueltos'],
   ] as const) {
     it(`${url}: pide, titula y marca el chip según la vista`, async () => {
       const { text, chips } = await render(url);
       expect(calls.map((c) => c.query)).toEqual([{ ...query, pageSize: 25 }]);
       expect(text('h1')).toBe(title);
       expect(chips()).toEqual([chip, 'todas', 'todos']);
+    });
+  }
+
+  it('vista y sistema se combinan: titula la vista y el chip nombra el sistema', async () => {
+    const { text, chips, stable } = await render('/tickets?view=overdue&systemId=2');
+    expect(calls[0].query).toEqual({ view: 'overdue', systemId: 2, pageSize: 25 });
+    systems.next([{ id: 2, code: 'RRHH', name: 'Legajos' }]);
+    await stable();
+    expect(text('h1')).toBe('Vencidos');
+    expect(chips()).toEqual(['activos', 'todas', 'Legajos']);
+  });
+
+  it('pide lo que dice la URL, así que F5 y un link compartido dan lo mismo', async () => {
+    await render('/tickets?status=Cerrado&priority=Alta&q=%23%26&sort=newest&page=3');
+    expect(calls.map((c) => c.query)).toEqual([
+      { status: ['Cerrado'], priority: 'Alta', q: '#&', sort: 'newest', page: 3, pageSize: 25 },
+    ]);
+  });
+
+  it('"siguiente" y "anterior" suman al historial y conservan los filtros', async () => {
+    const { get, text, answer, stable } = await render('/tickets?view=mine&priority=Alta');
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    await answer(response([1], 60));
+
+    get('[aria-label="Página siguiente"]')!.click();
+    await stable();
+    expect(router.url).toBe('/tickets?view=mine&priority=Alta&page=2');
+    expect(navigate.mock.lastCall?.[1]?.replaceUrl).toBe(false);
+    expect(calls[1].query.page).toBe(2);
+
+    await answer(response([26], 60, 2));
+    expect(text('.pager .num')).toBe('26–50 de 60');
+    get('[aria-label="Página anterior"]')!.click();
+    await stable();
+    // La primera página no se escribe.
+    expect(router.url).toBe('/tickets?view=mine&priority=Alta');
+  });
+
+  it('el botón de página conserva el foco al cargar y al llegar al final', async () => {
+    const { el, get, answer, stable } = await render();
+    document.body.appendChild(el);
+    await answer(response([1], 26));
+    const next = get('[aria-label="Página siguiente"]')!;
+    next.focus();
+    next.click();
+    await stable();
+    expect(document.activeElement).toBe(next);
+    await answer(response([26], 26, 2));
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    el.remove();
+  });
+
+  for (const [url, total, target] of [
+    ['/tickets?view=mine&page=9', 30, '/tickets?view=mine&page=2'],
+    ['/tickets?view=mine&page=9', 10, '/tickets?view=mine'],
+    ['/tickets?view=mine&page=2', 0, '/tickets?view=mine'],
+  ] as const) {
+    it(`${url} con ${total} tickets reemplaza por ${target}`, async () => {
+      const { el, ids, answer } = await render(url);
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigate');
+      const page = calls[0].query.page!;
+
+      await answer(response([], total, page));
+      expect(router.url).toBe(target);
+      expect(navigate.mock.lastCall?.[1]?.replaceUrl).toBe(true);
+      expect(calls).toHaveLength(2);
+      // Mientras tanto sigue el esqueleto, sin "no hay tickets".
+      expect(el.querySelector('.empty')).toBeNull();
+      expect(ids()).toEqual([]);
+    });
+  }
+
+  for (const query of ['status=todos', 'priority=Baja', 'systemId=2', 'q=nada']) {
+    it(`sin resultados con ${query}: "Limpiar filtros" conserva la vista y enfoca el título`, async () => {
+      const { el, get, text, answer, stable } = await render(`/tickets?view=mine&${query}`);
+      document.body.appendChild(el);
+      await answer(response([]));
+      expect(text('.empty h3')).toBe('Ningún ticket coincide');
+      expect(text('.empty p')).toBe('Probá sacar un filtro o cambiar la búsqueda.');
+      expect(get('.empty a')).toBeNull();
+
+      expect(text('.empty button')).toBe('Limpiar filtros');
+      get('.empty button')!.click();
+      await stable();
+      expect(TestBed.inject(Router).url).toBe('/tickets?view=mine');
+      expect(document.activeElement).toBe(get('h1'));
+      el.remove();
     });
   }
 

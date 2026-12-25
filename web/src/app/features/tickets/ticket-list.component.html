@@ -60,8 +60,12 @@
     @case ('empty') {
       <div class="rows">
         <div class="empty" role="status">
-          <svg class="i" [lucideIcon]="inboxIcon"></svg>
-          @if (filter().view === 'mine') {
+          <svg class="i" [lucideIcon]="filtered() ? noMatchIcon : inboxIcon"></svg>
+          @if (filtered()) {
+            <h3>Ningún ticket coincide</h3>
+            <p>Probá sacar un filtro o cambiar la búsqueda.</p>
+            <button class="btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+          } @else if (filter().view === 'mine') {
             <h3>No tenés tickets asignados</h3>
             <p>Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.</p>
             <a
@@ -90,14 +94,11 @@
     <span class="keys"><span class="kbd">A</span> asignarme</span>
     <span class="keys"><span class="kbd">E</span> estado</span>
     <span class="keys"><span class="kbd">R</span> responder</span>
-    <span class="pager">
-      <span class="num">{{ range() }}</span>
-      <button class="btn btn-ghost btn-icon" type="button" disabled aria-label="Página anterior">
-        <svg class="i" [lucideIcon]="prevIcon"></svg>
-      </button>
-      <button class="btn btn-ghost btn-icon" type="button" disabled aria-label="Página siguiente">
-        <svg class="i" [lucideIcon]="nextIcon"></svg>
-      </button>
-    </span>
+    <app-paginator
+      [page]="data()?.page ?? 1"
+      [pageSize]="data()?.pageSize ?? 25"
+      [total]="data()?.total ?? null"
+      (pageChange)="goTo($event)"
+    />
   </div>
 </section>

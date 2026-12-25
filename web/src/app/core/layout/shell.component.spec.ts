@@ -151,6 +151,30 @@ describe('ShellComponent', () => {
     expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 12');
   });
 
+  it('solo vuelve a pedir si cambia la ruta, la vista o el sistema', async () => {
+    const { go } = await render();
+    await go('/tickets');
+    const before = tickets.counts.mock.calls.length;
+
+    for (const params of [
+      'q=a',
+      'q=ab',
+      'status=todos',
+      'priority=Alta',
+      'sort=newest',
+      'page=2',
+    ]) {
+      await go(`/tickets?${params}`);
+    }
+    expect(tickets.counts).toHaveBeenCalledTimes(before);
+    expect(tickets.systems).toHaveBeenCalledTimes(before);
+
+    await go('/tickets?systemId=2&q=a');
+    await go('/tickets?view=mine&systemId=2&q=a');
+    await go('/tickets/12?view=mine&systemId=2&q=a');
+    expect(tickets.counts).toHaveBeenCalledTimes(before + 3);
+  });
+
   it('creado durante una navegación pide las cantidades una sola vez', async () => {
     TestBed.resetTestingModule().configureTestingModule({
       providers: [
@@ -254,6 +278,8 @@ describe('ShellComponent', () => {
     ['/tickets?view=overdue&page=2&sel=7', 'Vencidos, 3', 'Bandeja'],
     ['/tickets?systemId=3&q=x', 'Stock y depósitos, 3', 'Bandeja'],
     ['/tickets?view=resolved&systemId=3', 'Resueltos, 2', 'Bandeja'],
+    ['/tickets?view=overdue&systemId=3&priority=Alta', 'Vencidos, 3', 'Bandeja'],
+    ['/tickets?systemId=3&status=todos&page=2', 'Stock y depósitos, 3', 'Bandeja'],
     ['/tickets/1287', 'Activos del equipo, 11', 'Bandeja'],
     ['/tickets/1287?view=mine', 'Asignados a mí, 5', 'Bandeja'],
     ['/tickets/1287/editar', 'Activos del equipo, 11', 'Bandeja'],

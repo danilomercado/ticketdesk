@@ -10,19 +10,25 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideChevronDown,
-  LucideChevronLeft,
-  LucideChevronRight,
   LucideDynamicIcon,
   LucideFunnel,
   LucideInbox,
   LucideRotateCw,
   LucideSearch,
+  LucideSearchX,
   LucideTriangleAlert,
 } from '@lucide/angular';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
-import { parseTicketFilter, TICKET_VIEWS, toListQuery } from '../../shared/ticket-views';
+import { PaginatorComponent } from '../../shared/paginator.component';
+import {
+  parseTicketFilter,
+  TICKET_VIEWS,
+  TicketFilter,
+  toListQuery,
+  toUrlParams,
+} from '../../shared/ticket-views';
 import { TicketRowComponent } from './ticket-row.component';
 import { TicketListResponse } from './ticket.model';
 import { TicketsService } from './tickets.service';
@@ -34,10 +40,10 @@ type ListState =
 
 const LOADING: ListState = { status: 'loading' };
 
-// Orden, búsqueda, chips y paginador todavía no hacen nada: llegan en T6.1 y T6.4.
+// Orden, búsqueda y chips todavía no hacen nada: llegan en T6.1b.
 @Component({
   selector: 'app-ticket-list',
-  imports: [LucideDynamicIcon, RouterLink, TicketRowComponent],
+  imports: [LucideDynamicIcon, PaginatorComponent, RouterLink, TicketRowComponent],
   templateUrl: './ticket-list.component.html',
   styleUrl: './ticket-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,9 +56,7 @@ export class TicketListComponent {
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
   private readonly filter$ = inject(ActivatedRoute).queryParamMap.pipe(
-    map((params) =>
-      parseTicketFilter(params.get('view'), params.get('systemId'), this.auth.role() === 'Cliente'),
-    ),
+    map((params) => parseTicketFilter(params, this.auth.role() === 'Cliente')),
   );
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
 
@@ -61,7 +65,7 @@ export class TicketListComponent {
     combineLatest([this.filter$, this.retries.pipe(startWith(undefined))]).pipe(
       switchMap(([filter]) =>
         this.tickets.list(toListQuery(filter)).pipe(
-          map((data): ListState => ({ status: data.items.length ? 'ready' : 'empty', data })),
+          map((data) => this.loaded(data)),
           catchError((error: unknown) =>
             of<ListState>({ status: 'error', message: toApiError(error).message }),
           ),
@@ -104,23 +108,46 @@ export class TicketListComponent {
   protected readonly title = computed(() => {
     const view = this.view();
     const label = (this.auth.role() === 'Cliente' && view.clientLabel) || view.label;
-    // Sin el nombre del sistema, queda el título de la vista.
-    return this.systemName() ?? label;
+    // Sin vista manda el sistema; sin su nombre, queda el título de la vista.
+    return this.filter().view === 'active' ? (this.systemName() ?? label) : label;
+  });
+  protected readonly data = computed(() => {
+    const state = this.state();
+    return 'data' in state ? state.data : null;
+  });
+  protected readonly filtered = computed(() => {
+    const { status, priority, systemId, q } = this.filter();
+    return [status, priority, systemId, q].some((value) => value !== undefined);
   });
 
   protected readonly countLabel = computed(() => {
-    const state = this.state();
-    if (!('data' in state)) return '';
-    const { total } = state.data;
+    const total = this.data()?.total;
+    if (total === undefined) return '';
     return total === 1 ? '1 ticket' : `${total} tickets`;
   });
-  protected readonly range = computed(() => {
-    const state = this.state();
-    if (!('data' in state)) return '';
-    const { page, pageSize, total } = state.data;
-    const first = Math.min((page - 1) * pageSize + 1, total);
-    return `${first}–${Math.min(page * pageSize, total)} de ${total}`;
-  });
+
+  /** El único lugar que escribe la URL. Cualquier cambio de filtro vuelve a la página 1. */
+  protected apply(patch: Partial<TicketFilter>, replaceUrl = false): void {
+    const filter = { ...this.filter(), page: undefined, ...patch };
+    void this.router.navigate(['/tickets'], { queryParams: toUrlParams(filter), replaceUrl });
+  }
+
+  protected goTo(page: number): void {
+    this.apply({ page: page > 1 ? page : undefined });
+  }
+
+  protected clearFilters(): void {
+    this.focusHeading();
+    this.apply({ status: undefined, priority: undefined, systemId: undefined, q: undefined });
+  }
+
+  // Una página que ya no existe (URL vieja o escrita a mano) se cambia por la última.
+  private loaded(data: TicketListResponse): ListState {
+    const last = Math.max(1, Math.ceil(data.total / data.pageSize));
+    if (data.page <= last) return { status: data.items.length ? 'ready' : 'empty', data };
+    this.apply({ page: last > 1 ? last : undefined }, true);
+    return LOADING;
+  }
 
   // Los query params viajan con el detalle: la barra lateral sigue marcando la vista de origen.
   protected openTicket(id: number): void {
@@ -142,8 +169,7 @@ export class TicketListComponent {
   protected readonly searchIcon = LucideSearch;
   protected readonly filterIcon = LucideFunnel;
   protected readonly inboxIcon = LucideInbox;
+  protected readonly noMatchIcon = LucideSearchX;
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;
-  protected readonly prevIcon = LucideChevronLeft;
-  protected readonly nextIcon = LucideChevronRight;
 }
