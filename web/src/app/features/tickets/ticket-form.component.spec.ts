@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -7,7 +7,13 @@ import { Role } from '../../core/auth/auth.model';
 import { ApiError } from '../../core/http/api-error';
 import { detail } from './ticket-detail.fixtures';
 import { TicketFormComponent } from './ticket-form.component';
-import { AssignableUser, SystemItem, TicketDetail, TicketRequest } from './ticket.model';
+import {
+  AssignableUser,
+  SystemItem,
+  TicketDetail,
+  TicketRequest,
+  UpdateTicketRequest,
+} from './ticket.model';
 import { TicketsService } from './tickets.service';
 
 const SYSTEMS: SystemItem[] = [
@@ -22,12 +28,25 @@ describe('TicketFormComponent', () => {
   let assignees: Subject<AssignableUser[]>[];
   let creations: { body: TicketRequest; response: Subject<TicketDetail> }[];
 
+  let gets: { id: number; response: Subject<TicketDetail> }[];
+  let updates: { id: number; body: UpdateTicketRequest; response: Subject<TicketDetail> }[];
+
   const pending = <T>(list: Subject<T>[]) => {
     const subject = new Subject<T>();
     list.push(subject);
     return subject;
   };
   const tickets = {
+    get: (id: number) => {
+      const response = new Subject<TicketDetail>();
+      gets.push({ id, response });
+      return response;
+    },
+    update: (id: number, body: UpdateTicketRequest) => {
+      const response = new Subject<TicketDetail>();
+      updates.push({ id, body, response });
+      return response;
+    },
     systems: () => pending(systems),
     assignees: () => pending(assignees),
     create: (body: TicketRequest) => {
@@ -41,15 +60,21 @@ describe('TicketFormComponent', () => {
     systems = [];
     assignees = [];
     creations = [];
+    gets = [];
+    updates = [];
   });
 
   async function render(role: Role = 'Cliente', url = '/tickets/nuevo') {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([
-          { path: 'tickets/nuevo', component: TicketFormComponent },
-          { path: '**', children: [] },
-        ]),
+        provideRouter(
+          [
+            { path: 'tickets/nuevo', component: TicketFormComponent },
+            { path: 'tickets/:id/editar', component: TicketFormComponent },
+            { path: '**', children: [] },
+          ],
+          withComponentInputBinding(),
+        ),
         { provide: TicketsService, useValue: tickets },
         { provide: AuthService, useValue: { role: () => role } },
       ],
@@ -298,5 +323,212 @@ describe('TicketFormComponent', () => {
     expect(document.activeElement).toBe(get('h1'));
     await load();
     expect(has('form')).toBe(true);
+  });
+
+  describe('edición', () => {
+    const current = detail({
+      title: 'Exportación vacía',
+      description: DESCRIPTION,
+      priority: 'Alta',
+      status: 'Abierto',
+      systemId: 2,
+      systemCode: 'RRHH',
+      systemName: 'Legajos',
+      assignedToId: 3,
+      rowVersion: 'AAAAAAAAB9E=',
+    });
+
+    async function edit(role: Role = 'Tecnico', ticket = current) {
+      const view = await render(role, '/tickets/12/editar?view=mine');
+      const answer = async (data = ticket) => {
+        gets.at(-1)!.response.next(data);
+        gets.at(-1)!.response.complete();
+        await view.load();
+      };
+      const value = (selector: string) => view.get<HTMLInputElement>(selector).value;
+      const selected = (field: string) => {
+        const select = view.get<HTMLSelectElement>(`#f-${field}`);
+        return select.options[select.selectedIndex].text;
+      };
+      const save = async (error: ApiError) => {
+        await view.submit();
+        updates.at(-1)!.response.error(error);
+        await view.stable();
+      };
+      return { ...view, answer, value, selected, save };
+    }
+
+    it('precarga el ticket, con sus migas y su botón', async () => {
+      const { get, has, text, value, selected, answer } = await edit();
+      await answer();
+      expect(gets.map((g) => g.id)).toEqual([12]);
+      expect(text('h1')).toBe('Editar ticket');
+      expect(text('.crumbs')).toBe('Bandeja/#12/Editar');
+      expect(has('.page-head p')).toBe(false);
+      expect(value('#f-title')).toBe('Exportación vacía');
+      expect(value('#f-description')).toBe(DESCRIPTION);
+      expect(selected('systemId')).toBe('Legajos');
+      expect(selected('assignedToId')).toBe('Lucía Ferreyra');
+      expect(text('label:has(input:checked)')).toBe('AltaFrena a un área');
+      expect(text('button.btn-primary')).toBe('Guardar cambios');
+      expect(get('a.btn-ghost').getAttribute('href')).toBe('/tickets/12?view=mine');
+      expect(has('.error-text')).toBe(false);
+    });
+
+    it('manda el rowVersion tal cual y vuelve al detalle, sin reenviar mientras guarda', async () => {
+      const { get, text, answer, submit, stable } = await edit();
+      await answer();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      await submit();
+      expect(text('button.btn-primary')).toBe('Guardando…');
+      get('form').dispatchEvent(new Event('submit'));
+      expect(updates.map(({ id, body }) => ({ id, body }))).toStrictEqual([
+        {
+          id: 12,
+          body: {
+            title: 'Exportación vacía',
+            description: DESCRIPTION,
+            priority: 'Alta',
+            systemId: 2,
+            assignedToId: 3,
+            rowVersion: 'AAAAAAAAB9E=',
+          },
+        },
+      ]);
+      updates[0].response.next(current);
+      await stable();
+      expect(navigate).toHaveBeenCalledWith(['/tickets', 12], {
+        queryParamsHandling: 'preserve',
+        replaceUrl: true,
+      });
+      expect(creations).toHaveLength(0);
+    });
+
+    it('como Cliente no manda asignado', async () => {
+      const { has, answer, submit } = await edit('Cliente');
+      await answer();
+      expect(has('#f-assignedToId')).toBe(false);
+      await submit();
+      expect(updates[0].body).toStrictEqual({
+        title: 'Exportación vacía',
+        description: DESCRIPTION,
+        priority: 'Alta',
+        systemId: 2,
+        rowVersion: 'AAAAAAAAB9E=',
+      });
+    });
+
+    it('un sistema y un asignado inactivos siguen elegidos y se mandan igual', async () => {
+      const { selected, answer, submit } = await edit();
+      await answer({
+        ...current,
+        systemId: 9,
+        systemName: 'Tesorería vieja',
+        assignedToId: 8,
+        assignedToName: 'Ex Técnico',
+      });
+      expect(selected('systemId')).toBe('Tesorería vieja');
+      expect(selected('assignedToId')).toBe('Ex Técnico');
+      await submit();
+      expect(updates[0].body).toMatchObject({ systemId: 9, assignedToId: 8 });
+    });
+
+    it('un ticket sin asignar queda en "Sin asignar"', async () => {
+      const { selected, answer } = await edit();
+      await answer({ ...current, assignedToId: null, assignedToName: null });
+      expect(selected('assignedToId')).toBe('Sin asignar');
+    });
+
+    it('409: avisa sin recargar ni tocar lo escrito; "Cargar la última versión" recién reemplaza', async () => {
+      const { get, has, text, value, type, answer, save, submit, stable } = await edit();
+      await answer();
+      await type('title', 'Mi versión del título');
+      await save(new ApiError(409, 'El ticket cambió.'));
+      expect(text('[role="alert"] b')).toBe('Otra persona cambió este ticket mientras lo editabas');
+      expect(document.activeElement).toBe(get('[role="alert"]'));
+      expect(value('#f-title')).toBe('Mi versión del título');
+      expect(gets).toHaveLength(1);
+
+      get('[role="alert"] button').click();
+      await stable();
+      expect(gets).toHaveLength(2);
+      expect(document.activeElement).toBe(get('h1'));
+      await answer({ ...current, title: 'El título del otro', rowVersion: 'BBBBBBBBBBB=' });
+      expect(value('#f-title')).toBe('El título del otro');
+      expect(has('[role="alert"]')).toBe(false);
+      await submit();
+      expect(updates.at(-1)!.body.rowVersion).toBe('BBBBBBBBBBB=');
+    });
+
+    it('409 y la última versión ya no está Abierta: el Cliente ve que no se puede editar', async () => {
+      const { get, has, text, answer, save, stable } = await edit('Cliente');
+      await answer();
+      await save(new ApiError(409, 'x'));
+      get('[role="alert"] button').click();
+      await stable();
+      await answer({ ...current, status: 'EnProgreso' });
+      expect(has('form')).toBe(false);
+      expect(text('.empty h2')).toBe('Este ticket ya no se puede editar');
+    });
+
+    it('403 al guardar: alerta y lo escrito queda', async () => {
+      const { text, value, answer, save } = await edit('Cliente');
+      await answer();
+      await save(new ApiError(403, 'Solo se puede editar un ticket mientras está Abierto.'));
+      expect(text('[role="alert"] b')).toBe('No pudimos guardar los cambios');
+      expect(text('[role="alert"] span')).toBe(
+        'Solo se puede editar un ticket mientras está Abierto.',
+      );
+      expect(value('#f-title')).toBe('Exportación vacía');
+    });
+
+    it('el Cliente con un ticket que ya no está Abierto no ve el formulario', async () => {
+      const { get, has, text, answer } = await edit('Cliente');
+      await answer({ ...current, status: 'Resuelto' });
+      expect(has('form, .tips')).toBe(false);
+      expect(text('.empty h2')).toBe('Este ticket ya no se puede editar');
+      expect(get('.empty a').getAttribute('href')).toBe('/tickets/12?view=mine');
+    });
+
+    it('el equipo sí edita un ticket que no está Abierto', async () => {
+      const { has, answer } = await edit('Admin');
+      await answer({ ...current, status: 'Cerrado' });
+      expect(has('form')).toBe(true);
+    });
+
+    it('404: el mismo mensaje que el detalle', async () => {
+      const { has, text, stable } = await edit('Cliente');
+      gets[0].response.error(new ApiError(404, 'No está.'));
+      await stable();
+      expect(has('form, .tips')).toBe(false);
+      expect(text('.empty h2')).toBe('No encontramos este ticket');
+      expect(text('.empty p')).toBe('Puede que se haya eliminado o que no tengas acceso.');
+      expect(text('.empty a')).toBe('Volver a mis tickets');
+    });
+
+    it('otro error al cargar: "Reintentar" vuelve a pedir el ticket', async () => {
+      const { get, has, text, answer, stable } = await edit();
+      gets[0].response.error(new ApiError(500, 'Falló.'));
+      await stable();
+      expect(text('[role="alert"] span')).toBe('Falló.');
+      get('[role="alert"] button').click();
+      await stable();
+      expect(gets).toHaveLength(2);
+      await answer();
+      expect(has('form')).toBe(true);
+    });
+
+    it('al pasar a otro ticket recarga, y la respuesta del guardado anterior no lo mueve', async () => {
+      const { value, answer, submit, stable } = await edit();
+      await answer();
+      await submit();
+      await TestBed.inject(Router).navigateByUrl('/tickets/13/editar');
+      await stable();
+      updates[0].response.next(current);
+      await stable();
+      expect(TestBed.inject(Router).url).toBe('/tickets/13/editar');
+      await answer({ ...current, id: 13, title: 'El otro ticket' });
+      expect(value('#f-title')).toBe('El otro ticket');
+    });
   });
 });

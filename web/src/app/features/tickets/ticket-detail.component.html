@@ -50,6 +50,14 @@
             } @else {
               <span class="who"><span class="av none" aria-hidden="true">?</span>Sin asignar</span>
             }
+            @if (canEdit()) {
+              <a
+                class="btn"
+                [routerLink]="['/tickets', t.id, 'editar']"
+                queryParamsHandling="preserve"
+                >Editar</a
+              >
+            }
           </div>
         }
       </div>

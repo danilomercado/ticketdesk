@@ -10,6 +10,7 @@ import {
   TicketDetail,
   TicketListResponse,
   TicketRequest,
+  UpdateTicketRequest,
 } from './ticket.model';
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +36,10 @@ export class TicketsService {
 
   create(ticket: TicketRequest): Observable<TicketDetail> {
     return this.http.post<TicketDetail>('/api/tickets', ticket);
+  }
+
+  update(id: number, ticket: UpdateTicketRequest): Observable<TicketDetail> {
+    return this.http.put<TicketDetail>(`/api/tickets/${id}`, ticket);
   }
 
   assignees(): Observable<AssignableUser[]> {

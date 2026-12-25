@@ -100,6 +100,23 @@ describe('TicketDetailComponent', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('#12 · TicketDesk');
   });
 
+  for (const [role, status, visible] of [
+    ['Tecnico', 'Cerrado', true],
+    ['Admin', 'EnEspera', true],
+    ['Cliente', 'Abierto', true],
+    ['Cliente', 'EnProgreso', false],
+    ['Cliente', 'Resuelto', false],
+  ] as const) {
+    it(`"Editar" para ${role} con el ticket ${status}: ${visible ? 'está' : 'no está'}`, async () => {
+      TestBed.overrideProvider(AuthService, { useValue: { role: () => role } });
+      const { get, answer } = await render('/tickets/12?view=waiting');
+      await answer(detail({ status }));
+      const link = get('.actions a.btn');
+      expect(link?.textContent?.trim() ?? null).toBe(visible ? 'Editar' : null);
+      if (visible) expect(link?.getAttribute('href')).toBe('/tickets/12/editar?view=waiting');
+    });
+  }
+
   it('muestra las propiedades, y "Sin asignar" si no hay técnico', async () => {
     const { props, text, answer } = await render();
     await answer(detail({ assignedToId: null, assignedToName: null }));

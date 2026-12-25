@@ -53,7 +53,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/tickets/ticket-list.component').then((m) => m.TicketListComponent),
       },
-      { path: 'tickets/nuevo', title: 'Nuevo ticket · TicketDesk', loadComponent: ticketForm },
+      {
+        path: 'tickets/nuevo',
+        title: 'Nuevo ticket · TicketDesk',
+        loadComponent: ticketForm,
+        // El formulario recibe "id" como input: un ?id= en la URL no puede volverlo una edición.
+        data: { id: undefined },
+      },
       {
         path: 'tickets/:id',
         title: 'Ticket · TicketDesk',
@@ -65,7 +71,7 @@ export const routes: Routes = [
         path: 'tickets/:id/editar',
         title: 'Editar ticket · TicketDesk',
         canMatch: [ticketId],
-        loadComponent: pending,
+        loadComponent: ticketForm,
       },
       {
         path: 'admin/tablero',

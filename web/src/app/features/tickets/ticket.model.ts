@@ -69,6 +69,11 @@ export interface TicketRequest {
   assignedToId?: number | null;
 }
 
+/** Cuerpo de la edición (UpdateTicketRequest): suma la versión que se leyó. */
+export interface UpdateTicketRequest extends TicketRequest {
+  rowVersion: string;
+}
+
 /** Un mensaje de la conversación (CommentItem en CommentDtos.cs). */
 export interface CommentItem {
   id: number;

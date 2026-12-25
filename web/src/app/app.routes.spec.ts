@@ -54,7 +54,7 @@ describe('rutas', () => {
     ['/tickets', 'app-ticket-list', 'Bandeja'],
     ['/tickets/nuevo', 'app-ticket-form', 'Nuevo ticket'],
     ['/tickets/12', 'app-ticket-detail', 'Ticket'],
-    ['/tickets/12/editar', 'app-pending', 'Editar ticket'],
+    ['/tickets/12/editar', 'app-ticket-form', 'Editar ticket'],
     ['/admin/tablero', 'app-pending', 'Tablero'],
     ['/admin/usuarios', 'app-pending', 'Usuarios'],
   ]) {
@@ -106,6 +106,11 @@ describe('rutas', () => {
       expect(view.url()).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
     });
   }
+
+  it('/tickets/nuevo?id=12 sigue siendo un alta', async () => {
+    const view = await open('/tickets/nuevo?id=12');
+    expect(view.el.querySelector('h1')?.textContent).toBe('Nuevo ticket');
+  });
 
   it('si la sesión se pierde, pasar a otra pantalla del shell lleva al login', async () => {
     const view = await open('/tickets');

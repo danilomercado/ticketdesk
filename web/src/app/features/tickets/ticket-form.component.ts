@@ -2,13 +2,15 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -17,19 +19,31 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucideDynamicIcon, LucideRotateCw, LucideTriangleAlert } from '@lucide/angular';
-import { catchError, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
+import {
+  LucideDynamicIcon,
+  LucideRotateCw,
+  LucideSearchX,
+  LucideTriangleAlert,
+} from '@lucide/angular';
+import { catchError, combineLatest, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import { TICKET_PRIORITY, TicketPriority } from '../../shared/ticket-meta';
 import { inboxTexts } from '../../shared/ticket-views';
-import { AssignableUser, SystemItem } from './ticket.model';
+import { AssignableUser, SystemItem, TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
 
+interface FormData {
+  /** null en el alta. */
+  ticket: TicketDetail | null;
+  systems: SystemItem[];
+  assignees: AssignableUser[];
+}
+
 type FormPageState =
-  | { status: 'loading' }
+  | { status: 'loading' | 'missing' | 'locked' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; systems: SystemItem[]; assignees: AssignableUser[] };
+  | ({ status: 'ready' } & FormData);
 
 const LOADING: FormPageState = { status: 'loading' };
 
@@ -55,6 +69,10 @@ const trimmedLength =
     return length > max ? { long: true } : null;
   };
 
+// El sistema o el asignado que el ticket ya tiene puede estar inactivo y no venir en la lista.
+const including = <T extends { id: number }>(list: T[], current: T | null): T[] =>
+  !current || list.some((item) => item.id === current.id) ? list : [...list, current];
+
 const PRIORITY_HINTS: Record<TicketPriority, string> = {
   Baja: 'Molesta, hay alternativa',
   Media: 'Retrasa el trabajo',
@@ -79,8 +97,19 @@ export class TicketFormComponent {
   private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
   private readonly role = inject(AuthService).role();
 
+  /** El ticket a editar; sin él, es un alta. De la ruta llega como texto. */
+  readonly id = input(undefined, {
+    transform: (value: string | number | undefined) =>
+      value === undefined ? undefined : Number(value),
+  });
+  protected readonly editing = computed(() => this.id() !== undefined);
+  protected readonly back = computed(() => {
+    const id = this.id();
+    return id === undefined ? ['/tickets'] : ['/tickets', id];
+  });
+
   protected readonly staff = this.role !== 'Cliente';
-  protected readonly inbox = inboxTexts(this.role).name;
+  protected readonly inbox = inboxTexts(this.role);
   protected readonly form = inject(NonNullableFormBuilder).group({
     title: ['', trimmedLength(8, 120)],
     systemId: [null as number | null, Validators.required],
@@ -92,18 +121,23 @@ export class TicketFormComponent {
   protected readonly failure = signal<ApiError | null>(null);
 
   protected readonly state = toSignal(
-    this.retries.pipe(
-      startWith(undefined),
-      switchMap(() =>
+    combineLatest([toObservable(this.id), this.retries.pipe(startWith(undefined))]).pipe(
+      switchMap(([id]) =>
         forkJoin({
+          ticket: id === undefined ? of(null) : this.tickets.get(id),
           systems: this.tickets.systems(),
           // Un Cliente no asigna: ni siquiera se piden.
           assignees: this.staff ? this.tickets.assignees() : of([]),
         }).pipe(
-          map((data): FormPageState => ({ status: 'ready', ...data })),
-          catchError((error: unknown) =>
-            of<FormPageState>({ status: 'error', message: toApiError(error).message }),
-          ),
+          map((data) => this.loaded(data)),
+          catchError((error: unknown) => {
+            const { status, message } = toApiError(error);
+            return of<FormPageState>(
+              status === 404 && id !== undefined
+                ? { status: 'missing' }
+                : { status: 'error', message },
+            );
+          }),
           startWith(LOADING),
         ),
       ),
@@ -116,6 +150,28 @@ export class TicketFormComponent {
     afterRenderEffect(() => {
       if (this.failure()) this.alert()?.nativeElement.focus();
     });
+  }
+
+  // Cada carga deja el formulario como la primera vez: vacío o con lo que tiene el ticket.
+  private loaded(data: FormData): FormPageState {
+    this.saving.set(false);
+    this.failure.set(null);
+    this.form.reset();
+    const { ticket } = data;
+    if (!ticket) return { status: 'ready', ...data };
+    if (!this.staff && ticket.status !== 'Abierto') return { status: 'locked' };
+    const { title, description, priority, systemId, systemCode, systemName } = ticket;
+    const { assignedToId, assignedToName } = ticket;
+    this.form.patchValue({ title, description, priority, systemId, assignedToId });
+    return {
+      status: 'ready',
+      ticket,
+      systems: including(data.systems, { id: systemId, code: systemCode, name: systemName }),
+      assignees: including(
+        data.assignees,
+        assignedToId === null ? null : { id: assignedToId, name: assignedToName! },
+      ),
+    };
   }
 
   protected error(name: Field): string | null {
@@ -136,7 +192,8 @@ export class TicketFormComponent {
   }
 
   protected submit(): void {
-    if (this.saving()) return;
+    const current = this.state();
+    if (current.status !== 'ready' || this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.focusFirstInvalid();
@@ -145,25 +202,31 @@ export class TicketFormComponent {
     this.saving.set(true);
     this.failure.set(null);
     const { title, description, priority, systemId, assignedToId } = this.form.getRawValue();
-    this.tickets
-      .create({
-        title: title.trim(),
-        description: description.trim(),
-        priority,
-        systemId: systemId!,
-        ...(this.staff && { assignedToId }),
-      })
-      // Si se fue de la pantalla, la respuesta ya no lo mueve.
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
+    const body = {
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      systemId: systemId!,
+      ...(this.staff && { assignedToId }),
+    };
+    const { ticket } = current;
+    const request = ticket
+      ? this.tickets.update(ticket.id, { ...body, rowVersion: ticket.rowVersion })
+      : this.tickets.create(body);
+    // Si se fue de la pantalla o ya es otro ticket, la respuesta no lo mueve.
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ id }) => {
+        if (current !== this.state()) return;
         // Reemplaza el formulario en el historial: "Atrás" no vuelve a él para mandarlo otra vez.
-        next: ({ id }) =>
-          void this.router.navigate(['/tickets', id], {
-            queryParamsHandling: 'preserve',
-            replaceUrl: true,
-          }),
-        error: (error: ApiError) => this.rejected(error),
-      });
+        void this.router.navigate(['/tickets', id], {
+          queryParamsHandling: 'preserve',
+          replaceUrl: true,
+        });
+      },
+      error: (error: ApiError) => {
+        if (current === this.state()) this.rejected(error);
+      },
+    });
   }
 
   // Lo escrito no se toca: cada error va a su campo, y lo que no tiene campo, a la alerta.
@@ -186,8 +249,9 @@ export class TicketFormComponent {
     this.host.nativeElement.querySelector<HTMLElement>(`#f-${name}`)?.focus();
   }
 
+  /** Vuelve a pedir todo. Tras un 409, recién esto reemplaza lo escrito. */
   protected retry(): void {
-    // "Reintentar" desaparece: el foco no puede quedar en el aire.
+    // El botón desaparece: el foco no puede quedar en el aire.
     this.heading().nativeElement.focus();
     this.retries.next();
   }
@@ -197,4 +261,5 @@ export class TicketFormComponent {
   );
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;
+  protected readonly missingIcon = LucideSearchX;
 }

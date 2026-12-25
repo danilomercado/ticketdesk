@@ -297,7 +297,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/ticket-form.component.ts|html`, `features/tickets/ticket-detail.component.ts|html`
 - Detalle: precarga con `patchValue` y manda el `rowVersion` recibido. Un sistema o asignado inactivo que el ticket ya tenía sigue elegido. Conflicto 409: aviso y "Cargar la última versión" (nunca recarga sola). El Cliente solo edita un ticket Abierto. Link "Editar" en el detalle (no está en el diseño).
 - Tests: edición precarga; inactivos; 409 con y sin recarga; ticket que ya no se puede editar; permisos del link.
-- Estado: pendiente
+- Estado: hecha
 
 ### T6.3 Acciones en el detalle
 - Objetivo: cambiar estado y asignado, responder al cliente o dejar nota interna, "Responder y pasar a En espera", borrar con confirmación y toast de éxito.

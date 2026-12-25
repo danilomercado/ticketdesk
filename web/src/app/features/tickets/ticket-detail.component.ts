@@ -41,7 +41,7 @@ type DetailState =
 
 const LOADING: DetailState = { status: 'loading' };
 
-// Solo lectura: las acciones y la caja de respuesta llegan en T6.3.
+// Las acciones de estado y asignado y la caja de respuesta llegan en T6.3.
 @Component({
   selector: 'app-ticket-detail',
   imports: [
@@ -97,6 +97,11 @@ export class TicketDetailComponent {
     const ticket = this.ticket();
     return !!ticket && TICKET_STATUS[ticket.status].active;
   });
+
+  // La API es la que manda: un Cliente solo edita mientras está Abierto.
+  protected readonly canEdit = computed(
+    () => this.auth.role() !== 'Cliente' || this.ticket()?.status === 'Abierto',
+  );
 
   private readonly query = toSignal(inject(ActivatedRoute).queryParams, { initialValue: {} });
   /** El listado del que se vino, con todos sus filtros. */
