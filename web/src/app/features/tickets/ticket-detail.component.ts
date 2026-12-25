@@ -164,6 +164,10 @@ export class TicketDetailComponent {
     this.actions()?.openStatus();
   }
 
+  hasDraft(): boolean {
+    return this.reply()?.hasDraft() ?? false;
+  }
+
   focusReply(): void {
     this.reply()?.focus();
   }

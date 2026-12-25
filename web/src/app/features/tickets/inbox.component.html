@@ -2,7 +2,7 @@
   #list
   appInboxKeys
   (inboxKey)="onKey($event)"
-  (picked)="list.select($event)"
+  (picked)="choose($event)"
   (stepped)="step($event)"
 />
 <!-- En pantallas angostas la vista previa no existe: ni se crea ni pide nada. -->
@@ -18,3 +18,11 @@
     }
   </div>
 }
+<app-confirm-dialog
+  #discard
+  title="¿Descartar la respuesta?"
+  text="Lo que escribiste no se envió."
+  keepLabel="Seguir escribiendo"
+  confirmLabel="Descartar"
+  (confirmed)="pending?.()"
+/>

@@ -349,7 +349,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: con texto en la caja de respuesta, J, K y el clic en otra fila piden confirmación.
 - Archivos: `features/tickets/inbox.component.*`, `features/tickets/ticket-reply.component.ts`
 - Tests: "Seguir escribiendo" conserva el texto y el elegido; "Descartar" cambia de ticket.
-- Estado: pendiente
+- Estado: hecha
 
 ---
 

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { WIDE_SCREEN } from '../../shared/wide-screen';
 import { InboxKey, InboxKeysDirective } from './inbox-keys.directive';
 import { TicketDetailComponent } from './ticket-detail.component';
@@ -7,7 +8,7 @@ import { TicketListComponent } from './ticket-list.component';
 /** La bandeja: el listado y, en pantallas anchas, el ticket elegido al costado. */
 @Component({
   selector: 'app-inbox',
-  imports: [InboxKeysDirective, TicketDetailComponent, TicketListComponent],
+  imports: [ConfirmDialogComponent, InboxKeysDirective, TicketDetailComponent, TicketListComponent],
   templateUrl: './inbox.component.html',
   styleUrl: './inbox.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,6 +18,9 @@ export class InboxComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly list = viewChild.required(TicketListComponent);
   private readonly preview = viewChild(TicketDetailComponent);
+  private readonly discard = viewChild.required<ConfirmDialogComponent>('discard');
+  /** El cambio de ticket que espera confirmación. */
+  protected pending?: () => void;
 
   protected onKey(key: InboxKey): void {
     switch (key) {
@@ -40,7 +44,23 @@ export class InboxComponent {
     const list = this.list();
     const id = list.target(delta);
     if (id === undefined) return;
-    list.focusRow(id);
-    if (id !== list.filter().sel) list.select(id, true);
+    if (id === list.filter().sel) list.focusRow(id);
+    else this.choose(id, true);
+  }
+
+  /** Cambiar de ticket descarta la respuesta a medio escribir: si hay una, se pregunta antes. */
+  protected choose(id: number, replaceUrl = false): void {
+    const list = this.list();
+    if (id === list.filter().sel) return;
+    const change = () => {
+      list.focusRow(id);
+      list.select(id, replaceUrl);
+    };
+    const preview = this.preview();
+    if (!preview?.hasDraft()) return change();
+    // Al cerrar el diálogo, el navegador devuelve el foco a donde estaba: la caja.
+    preview.focusReply();
+    this.pending = change;
+    this.discard().open();
   }
 }

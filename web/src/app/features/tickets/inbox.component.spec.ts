@@ -36,6 +36,8 @@ describe('InboxComponent', () => {
   let assigned: [number, number | null][];
   let status: 'EnProgreso' | 'Cerrado';
   let owner: number | null;
+  /** Pedido que no responde hasta que el test lo diga, como con la red de verdad. */
+  let held: Subject<ReturnType<typeof detail>> | undefined;
   const ticket = (id: number) =>
     detail({ id, title: `Ticket ${id}`, status, assignedToId: owner, assignedToName: 'Otra' });
   const tickets = {
@@ -53,7 +55,7 @@ describe('InboxComponent', () => {
       opened.push(id);
       return missing.includes(id)
         ? throwError(() => new ApiError(404, 'No está.'))
-        : of(ticket(id));
+        : (held ?? of(ticket(id)));
     },
     comments: () => of([]),
     systems: () => of([]),
@@ -69,6 +71,7 @@ describe('InboxComponent', () => {
     assigned = [];
     status = 'EnProgreso';
     owner = null;
+    held = undefined;
     changes = new Subject();
     role.set('Tecnico');
     wide.set(true);
@@ -453,6 +456,74 @@ describe('InboxComponent', () => {
     expect(selected()).toEqual(['#1']);
     expect(document.activeElement).toBe(rows()[0]);
     expect(opened).toEqual([]);
+  });
+
+  async function draft(text = 'Lo reviso') {
+    const view = await render('/tickets?sel=2');
+    const field = view.el.querySelector('textarea')!;
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    await view.stable();
+    // El de la bandeja es el último: la vista previa trae el suyo.
+    const dialog = Array.from(view.el.querySelectorAll('dialog')).at(-1)!;
+    const [keep, confirm] = Array.from(dialog.querySelectorAll('button'));
+    const press = keys(view.stable);
+    const button = async (target: HTMLElement) => {
+      target.click();
+      await view.stable();
+    };
+    // Fuera de la caja, donde los atajos valen.
+    const leave = () => view.rows()[1].focus();
+    return { ...view, field, dialog, keep, confirm, press, button, leave };
+  }
+
+  for (const [name, act] of [
+    ['J', (view: Awaited<ReturnType<typeof draft>>) => view.press('j')],
+    ['K', (view: Awaited<ReturnType<typeof draft>>) => view.press('k')],
+    ['el clic en otra fila', (view: Awaited<ReturnType<typeof draft>>) => view.click(2)],
+  ] as const) {
+    it(`con texto sin enviar, ${name} pide confirmar; "Seguir escribiendo" no cambia nada`, async () => {
+      const view = await draft();
+      view.leave();
+      await act(view);
+      expect(view.dialog.open).toBe(true);
+      expect(view.dialog.querySelector('h2')?.textContent).toBe('¿Descartar la respuesta?');
+      expect(view.dialog.querySelector('p')?.textContent).toBe('Lo que escribiste no se envió.');
+      expect([view.keep.textContent?.trim(), view.confirm.textContent?.trim()]).toEqual([
+        'Seguir escribiendo',
+        'Descartar',
+      ]);
+      await view.button(view.keep);
+      expect(view.dialog.open).toBe(false);
+      expect(view.router.url).toBe('/tickets?sel=2');
+      expect(view.field.value).toBe('Lo reviso');
+    });
+  }
+
+  it('"Descartar" cambia de ticket, con el foco en la fila y la caja vacía', async () => {
+    const view = await draft();
+    view.leave();
+    await view.press('j');
+    held = new Subject();
+    await view.button(view.confirm);
+    expect(view.router.url).toBe('/tickets?sel=3');
+    expect(document.activeElement).toBe(view.rows()[2]);
+    held.next(ticket(3));
+    held.complete();
+    await view.stable();
+    expect(view.el.querySelector('textarea')!.value).toBe('');
+  });
+
+  it('con la caja en blanco o el clic en la misma fila no pregunta', async () => {
+    const same = await draft();
+    await same.click(1);
+    expect(same.dialog.open).toBe(false);
+
+    same.field.value = '   ';
+    same.field.dispatchEvent(new Event('input'));
+    await same.click(0);
+    expect(same.dialog.open).toBe(false);
+    expect(same.router.url).toBe('/tickets?sel=1');
   });
 
   it('elegir un ticket no descarta la búsqueda pendiente', async () => {
