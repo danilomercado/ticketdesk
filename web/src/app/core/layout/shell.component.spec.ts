@@ -2,8 +2,10 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { routes } from '../../app.routes';
+import { SystemItem, TicketCounts } from '../../features/tickets/ticket.model';
+import { TicketsService } from '../../features/tickets/tickets.service';
 import { Role, User } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { ShellComponent } from './shell.component';
@@ -38,6 +40,25 @@ const CASES: { role: Role; side: string[]; tabs: string[] }[] = [
   },
 ];
 
+const SYSTEMS: SystemItem[] = [
+  { id: 1, code: 'FACT', name: 'Facturación' },
+  { id: 2, code: 'RRHH', name: 'Legajos' },
+  { id: 3, code: 'STK', name: 'Stock y depósitos' },
+  { id: 4, code: 'PORT', name: 'Portal de clientes' },
+  { id: 5, code: 'TES', name: 'Tesorería' },
+];
+const COUNTS: TicketCounts = {
+  active: 11,
+  mine: 5,
+  unassigned: 3,
+  overdue: 3,
+  waiting: 2,
+  resolved: 2,
+  // Tesorería no viene: no tiene tickets.
+  systems: [3, 2, 3, 1].map((count, i) => ({ systemId: i + 1, count })),
+};
+const CLIENT_COUNTS: TicketCounts = { ...COUNTS, active: 3, waiting: 1, resolved: 4, systems: [] };
+
 @Component({ template: '' })
 class Blank {}
 
@@ -58,13 +79,26 @@ describe('ShellComponent', () => {
     logout: vi.fn(() => (logout = new Subject<void>())),
   };
 
+  const tickets = {
+    counts: vi.fn(() => of(session()?.role === 'Cliente' ? CLIENT_COUNTS : COUNTS)),
+    systems: vi.fn(() => of(SYSTEMS)),
+    list: () => new Subject<never>(),
+  };
+
   // El shell se crea a mano: con las rutas reales su outlet montaría un segundo shell adentro.
   beforeEach(() => {
     auth.logout.mockClear();
+    tickets.counts.mockReset();
+    tickets.counts.mockImplementation(() =>
+      of(session()?.role === 'Cliente' ? CLIENT_COUNTS : COUNTS),
+    );
+    tickets.systems.mockReset();
+    tickets.systems.mockImplementation(() => of(SYSTEMS));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', component: Blank }]),
         { provide: AuthService, useValue: auth },
+        { provide: TicketsService, useValue: tickets },
       ],
     });
   });
@@ -94,6 +128,63 @@ describe('ShellComponent', () => {
       expect(texts(all('.tabbar a'))).toEqual(tabs);
     });
   }
+
+  it('usa las dos primeras letras del código y marca "Vencidos" solo si hay', async () => {
+    const { all, go } = await render();
+    expect(texts(all('.side .code'))).toEqual(['FA', 'RR', 'ST', 'PO', 'TE']);
+    expect(texts(all('.side .n.hot'))).toEqual(['3']);
+
+    tickets.counts.mockImplementation(() => of({ ...COUNTS, overdue: 0 }));
+    await go('/tickets?view=mine');
+    expect(all('.side .n.hot')).toEqual([]);
+  });
+
+  it('vuelve a pedir cantidades y sistemas al cambiar de vista', async () => {
+    const { all, go } = await render();
+    expect(tickets.counts).toHaveBeenCalledTimes(1);
+
+    tickets.counts.mockImplementation(() => of({ ...COUNTS, active: 12 }));
+    await go('/tickets?view=mine');
+    expect(tickets.counts).toHaveBeenCalledTimes(2);
+    expect(tickets.systems).toHaveBeenCalledTimes(2);
+    expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 12');
+  });
+
+  it('el Cliente no pide sistemas', async () => {
+    await render('Cliente');
+    expect(tickets.systems).not.toHaveBeenCalled();
+  });
+
+  it('si fallan las cantidades, vistas y sistemas quedan sin número y sin alerta', async () => {
+    tickets.counts.mockImplementation(() => throwError(() => new Error('caída')));
+    const { all } = await render();
+    const labels = [...BANDEJA, ...SISTEMAS].map((name) => name.split(',')[0]);
+    expect(names(all('.side .group a'))).toEqual(labels);
+    expect(all('.side .n, [role="alert"]')).toEqual([]);
+  });
+
+  it('si fallan los sistemas, quedan las vistas con sus cantidades', async () => {
+    tickets.systems.mockImplementation(() => throwError(() => new Error('caída')));
+    const { all } = await render();
+    expect(names(all('.side .group a'))).toEqual(BANDEJA);
+    expect(all('[role="alert"]')).toEqual([]);
+  });
+
+  it('las cantidades de la cuenta anterior no se ven con la nueva', async () => {
+    const { all, stable } = await render();
+    const late = new Subject<TicketCounts>();
+    tickets.counts.mockImplementation(() => late);
+
+    session.set({ ...user('Tecnico'), id: 2 });
+    TestBed.tick();
+    expect(all('.side .n')).toEqual([]);
+    expect(names(all('.side .group a'))).not.toContain('Activos del equipo, 11');
+
+    late.next({ ...COUNTS, active: 1 });
+    late.complete();
+    await stable();
+    expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 1');
+  });
 
   it('arma los destinos con los query params de la API', async () => {
     const { all } = await render('Admin');
@@ -183,6 +274,8 @@ describe('ShellComponent', () => {
   it('sin sesión no muestra vistas ni cuenta', async () => {
     const { all } = await render(null);
     expect(all('.group, .me, app-account-menu, .tabbar')).toEqual([]);
+    expect(tickets.counts).not.toHaveBeenCalled();
+    expect(tickets.systems).not.toHaveBeenCalled();
     expect(all('.side .new')).toHaveLength(1);
   });
 
@@ -273,7 +366,11 @@ describe('ShellComponent', () => {
 
   it('cualquier URL muestra un único shell mientras no existan las pantallas', async () => {
     TestBed.resetTestingModule().configureTestingModule({
-      providers: [provideRouter(routes), { provide: AuthService, useValue: auth }],
+      providers: [
+        provideRouter(routes),
+        { provide: AuthService, useValue: auth },
+        { provide: TicketsService, useValue: tickets },
+      ],
     });
     const harness = await RouterTestingHarness.create('/ruta/que/no/existe');
     await harness.fixture.whenStable();

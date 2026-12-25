@@ -1,65 +1,256 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
 import { routes } from '../../app.routes';
+import { Role } from '../../core/auth/auth.model';
+import { AuthService } from '../../core/auth/auth.service';
+import { ApiError } from '../../core/http/api-error';
+import { TicketListQuery } from '../../shared/ticket-views';
 import { TicketListComponent } from './ticket-list.component';
-import { mockTickets } from './tickets.mock';
+import { SystemItem, TicketListItem, TicketListResponse } from './ticket.model';
+import { TicketsService } from './tickets.service';
+
+const item = (id: number): TicketListItem => ({
+  id,
+  title: `Ticket ${id}`,
+  status: 'Abierto',
+  priority: 'Media',
+  systemCode: 'STK',
+  systemName: 'Stock y depósitos',
+  company: null,
+  createdByName: 'Marta Ríos',
+  assignedToId: null,
+  assignedToName: null,
+  createdAt: '2026-01-05T12:00:00Z',
+  updatedAt: '2026-01-05T12:00:00Z',
+  lastReplyAt: null,
+  waitingMinutes: 10,
+  slaMinutes: 1440,
+});
+const response = (ids: number[], total = ids.length, page = 1): TicketListResponse => ({
+  items: ids.map(item),
+  page,
+  pageSize: 25,
+  total,
+});
+
+const ACTIVE = ['Abierto', 'EnProgreso', 'EnEspera'];
 
 describe('TicketListComponent', () => {
-  async function render() {
-    const fixture = TestBed.createComponent(TicketListComponent);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    const rows = () => Array.from(el.querySelectorAll<HTMLElement>('app-ticket-row'));
-    const text = (selector: string) => el.querySelector(selector)?.textContent?.trim();
-    return { fixture, el, rows, text };
+  const role = signal<Role>('Tecnico');
+  let calls: { query: TicketListQuery; reply: Subject<TicketListResponse> }[];
+  let systems: Subject<SystemItem[]>;
+  const tickets = {
+    list: (query: TicketListQuery) => {
+      const reply = new Subject<TicketListResponse>();
+      calls.push({ query, reply });
+      return reply;
+    },
+    systems: () => (systems = new Subject<SystemItem[]>()),
+    counts: () => new Subject(),
+  };
+
+  beforeEach(() => {
+    calls = [];
+    role.set('Tecnico');
+  });
+
+  const providers = () => [
+    { provide: TicketsService, useValue: tickets },
+    { provide: AuthService, useValue: { role, user: () => null } },
+  ];
+
+  async function render(url = '/tickets') {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'tickets', component: TicketListComponent }]),
+        ...providers(),
+      ],
+    });
+    const harness = await RouterTestingHarness.create(url);
+    const el = harness.routeNativeElement!;
+    const stable = () => harness.fixture.whenStable();
+    const last = () => calls[calls.length - 1];
+    const answer = async (data: TicketListResponse, call = last()) => {
+      call.reply.next(data);
+      await stable();
+    };
+    const fail = async (error: unknown) => {
+      last().reply.error(error);
+      await stable();
+    };
+    const go = async (to: string) => {
+      await harness.navigateByUrl(to);
+      await stable();
+    };
+    const get = (selector: string) => el.querySelector<HTMLElement>(selector);
+    const text = (selector: string) => get(selector)?.textContent?.trim();
+    const ids = () => Array.from(el.querySelectorAll('app-ticket-row .id'), (n) => n.textContent);
+    const chips = () => Array.from(el.querySelectorAll('.chip b'), (n) => n.textContent);
+    await stable();
+    return { el, get, text, ids, chips, answer, fail, go, stable, last };
   }
 
-  it('renderiza una fila por ticket, en orden, con cantidad y rango', async () => {
-    const { rows, text } = await render();
-    expect(rows().map((r) => r.querySelector('.id')?.textContent)).toEqual(
-      mockTickets().map((t) => `#${t.id}`),
-    );
-    expect(rows()).toHaveLength(11);
-    expect(text('.count')).toBe('11 tickets');
-    expect(text('.pager .num')).toBe('1–11 de 11');
+  it('muestra el esqueleto mientras carga, sin filas, cantidad ni rango', async () => {
+    const { el, get, text, ids, answer } = await render();
+    expect(get('[aria-busy="true"] .sr-only')?.textContent).toBe('Cargando tickets');
+    expect(el.querySelectorAll('.skel-row')).toHaveLength(4);
+    expect(ids()).toEqual([]);
+    expect(text('.count')).toBe('');
+    expect(text('.pager .num')).toBe('');
+
+    await answer(response([3, 1, 2]));
+    expect(el.querySelectorAll('.skel-row, [aria-busy]')).toHaveLength(0);
+    expect(ids()).toEqual(['#3', '#1', '#2']);
+    expect(text('.count')).toBe('3 tickets');
+    expect(text('.pager .num')).toBe('1–3 de 3');
   });
 
-  it('con un solo ticket usa el singular, y sin tickets no inventa el rango', async () => {
-    const { fixture, rows, text } = await render();
-    fixture.componentInstance['tickets'].set(mockTickets().slice(0, 1));
-    await fixture.whenStable();
-    expect(rows()).toHaveLength(1);
+  it('cantidad y rango salen de total, page y pageSize, con singular', async () => {
+    const { text, answer, go } = await render();
+    await answer(response([1, 2], 40, 2));
+    expect(text('.count')).toBe('40 tickets');
+    expect(text('.pager .num')).toBe('26–40 de 40');
+
+    await go('/tickets?view=mine');
+    await answer(response([1]));
     expect(text('.count')).toBe('1 ticket');
     expect(text('.pager .num')).toBe('1–1 de 1');
-
-    fixture.componentInstance['tickets'].set([]);
-    await fixture.whenStable();
-    expect(text('.count')).toBe('0 tickets');
-    expect(text('.pager .num')).toBe('0–0 de 0');
   });
 
-  it('marca como seleccionada solo la última fila elegida', async () => {
-    const { fixture, rows } = await render();
+  for (const [url, query, title, chip] of [
+    ['/tickets', { status: ACTIVE }, 'Activos del equipo', 'activos'],
+    ['/tickets?view=mine', { view: 'mine', status: ACTIVE }, 'Asignados a mí', 'activos'],
+    ['/tickets?view=unassigned', { view: 'unassigned' }, 'Sin asignar', 'activos'],
+    ['/tickets?view=overdue', { view: 'overdue' }, 'Vencidos', 'activos'],
+    ['/tickets?view=waiting', { view: 'waiting' }, 'Esperando al cliente', 'en espera'],
+    ['/tickets?view=resolved', { view: 'resolved' }, 'Resueltos', 'resueltos'],
+    ['/tickets?view=nada&systemId=x', { status: ACTIVE }, 'Activos del equipo', 'activos'],
+    ['/tickets?view=toString&systemId=0', { status: ACTIVE }, 'Activos del equipo', 'activos'],
+    ['/tickets?view=resolved&systemId=3', { view: 'resolved' }, 'Resueltos', 'resueltos'],
+  ] as const) {
+    it(`${url}: pide, titula y marca el chip según la vista`, async () => {
+      const { text, chips } = await render(url);
+      expect(calls.map((c) => c.query)).toEqual([{ ...query, pageSize: 25 }]);
+      expect(text('h1')).toBe(title);
+      expect(chips()).toEqual([chip, 'todas', 'todos']);
+    });
+  }
+
+  it('por sistema pide los activos y usa su nombre en el título y el chip', async () => {
+    const { text, chips, stable } = await render('/tickets?systemId=2');
+    expect(calls[0].query).toEqual({ status: ACTIVE, systemId: 2, pageSize: 25 });
+
+    systems.next([{ id: 2, code: 'RRHH', name: 'Legajos' }]);
+    await stable();
+    expect(text('h1')).toBe('Legajos');
+    expect(chips()).toEqual(['activos', 'todas', 'Legajos']);
+  });
+
+  it('si los sistemas fallan, toma el nombre de las filas', async () => {
+    const { text, answer } = await render('/tickets?systemId=3');
+    systems.error(new ApiError(500, 'x'));
+    await answer(response([1]));
+    expect(text('h1')).toBe('Stock y depósitos');
+  });
+
+  it('el Cliente usa sus textos y no tiene las vistas del equipo', async () => {
+    role.set('Cliente');
+    const { text, go } = await render();
+    expect(text('h1')).toBe('Abiertos');
+    await go('/tickets?view=waiting');
+    expect(text('h1')).toBe('Esperan mi respuesta');
+    await go('/tickets?view=unassigned');
+    expect(text('h1')).toBe('Abiertos');
+    expect(calls[calls.length - 1].query).toEqual({ status: ACTIVE, pageSize: 25 });
+  });
+
+  it('vacío en "Asignados a mí": texto del diseño y link a sin asignar', async () => {
+    const { get, text, answer } = await render('/tickets?view=mine');
+    await answer(response([]));
+    expect(get('.empty')?.getAttribute('role')).toBe('alert');
+    expect(text('.empty h3')).toBe('No tenés tickets asignados');
+    expect(text('.empty p')).toBe(
+      'Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.',
+    );
+    expect(get('.empty a')?.getAttribute('href')).toBe('/tickets?view=unassigned');
+    expect(text('.count')).toBe('0 tickets');
+    expect(text('.pager .num')).toBe('0–0 de 0');
+    expect(get('[role="listbox"]')).toBeNull();
+  });
+
+  it('vacío en otra vista no ofrece el link', async () => {
+    const { get, text, answer } = await render();
+    await answer(response([]));
+    expect(text('.empty h3')).toBe('No hay tickets en esta vista');
+    expect(get('.empty a, .empty p')).toBeNull();
+  });
+
+  it('error con el mensaje de la API; "Reintentar" vuelve a pedir y muestra los datos', async () => {
+    const { get, text, ids, answer, fail, stable } = await render('/tickets?view=overdue');
+    await fail(new ApiError(500, 'El servidor tuvo un problema.'));
+    expect(get('[role="alert"] b')?.textContent).toBe('No pudimos cargar los tickets');
+    expect(text('[role="alert"] span')).toBe('El servidor tuvo un problema.');
+    expect(text('.count')).toBe('');
+
+    get('[role="alert"] button')!.click();
+    await stable();
+    expect(get('.skel-row')).not.toBeNull();
+    expect(calls).toHaveLength(2);
+    expect(calls[1].query).toEqual(calls[0].query);
+
+    await answer(response([7]));
+    expect(get('[role="alert"]')).toBeNull();
+    expect(ids()).toEqual(['#7']);
+  });
+
+  it('tras un error, cambiar de vista sigue andando', async () => {
+    const { ids, fail, go, answer } = await render();
+    await fail(new ApiError(0, 'Sin conexión.'));
+    await go('/tickets?view=mine');
+    await answer(response([4]));
+    expect(ids()).toEqual(['#4']);
+  });
+
+  it('en un cambio rápido de vista gana la última, aunque la vieja responda después', async () => {
+    const { text, ids, go, answer } = await render();
+    const first = calls[0];
+    await go('/tickets?view=resolved');
+    expect(first.reply.observed).toBe(false);
+
+    await answer(response([9]));
+    await answer(response([1, 2]), first);
+    expect(ids()).toEqual(['#9']);
+    expect(text('h1')).toBe('Resueltos');
+  });
+
+  it('marca solo la última fila elegida y la limpia al cambiar de vista', async () => {
+    const { el, answer, go, stable } = await render();
+    const rows = () => Array.from(el.querySelectorAll<HTMLElement>('app-ticket-row'));
     const selected = () =>
       rows()
         .filter((r) => r.getAttribute('aria-selected') === 'true')
         .map((r) => r.querySelector('.id')?.textContent);
+    await answer(response([1, 2, 3]));
     expect(selected()).toEqual([]);
 
     rows()[1].click();
-    await fixture.whenStable();
-    expect(selected()).toEqual(['#1287']);
+    rows()[2].click();
+    await stable();
+    expect(selected()).toEqual(['#3']);
 
-    rows()[3].click();
-    await fixture.whenStable();
-    expect(selected()).toEqual(['#1284']);
+    await go('/tickets?view=mine');
+    await answer(response([1, 2, 3]));
+    expect(selected()).toEqual([]);
   });
 
   it('/tickets muestra el listado dentro del shell y otra URL lo deja vacío', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({ providers: [provideRouter(routes), ...providers()] });
     const harness = await RouterTestingHarness.create('/tickets');
     const el = harness.fixture.nativeElement as HTMLElement;
+    calls[0].reply.next(response([]));
     await harness.fixture.whenStable();
     expect(el.querySelectorAll('.side')).toHaveLength(1);
     expect(el.querySelector('main app-ticket-list')).not.toBeNull();

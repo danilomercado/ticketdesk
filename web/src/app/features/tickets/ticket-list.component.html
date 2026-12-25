@@ -1,7 +1,7 @@
 <section class="list" aria-labelledby="h-list">
   <div class="list-head">
     <div class="top">
-      <h1 id="h-list">Activos del equipo</h1>
+      <h1 id="h-list">{{ title() }}</h1>
       <span class="muted num count">{{ countLabel() }}</span>
       <button class="sort" type="button">
         Más urgentes primero <svg class="i" [lucideIcon]="downIcon"></svg>
@@ -14,23 +14,77 @@
       <span class="kbd" aria-hidden="true">/</span>
     </label>
     <div class="chips">
-      <button class="chip" type="button">Estado <b>activos</b></button>
+      <button class="chip" type="button">
+        Estado <b>{{ view().chip }}</b>
+      </button>
       <button class="chip" type="button">Prioridad <b>todas</b></button>
-      <button class="chip" type="button">Sistema <b>todos</b></button>
+      <button class="chip" type="button">
+        Sistema <b>{{ systemName() ?? 'todos' }}</b>
+      </button>
       <button class="chip add" type="button">
         <svg class="i" [lucideIcon]="filterIcon"></svg>Filtro
       </button>
     </div>
   </div>
-  <div class="rows" role="listbox" aria-label="Tickets">
-    @for (ticket of tickets(); track ticket.id) {
-      <app-ticket-row
-        [ticket]="ticket"
-        [active]="ticket.id === selectedId()"
-        (selected)="selectedId.set($event)"
-      />
+  @let current = state();
+  @switch (current.status) {
+    @case ('loading') {
+      <div class="rows" aria-busy="true">
+        <span class="sr-only">Cargando tickets</span>
+        @for (n of skeletons; track n) {
+          <div class="skel-row" aria-hidden="true">
+            <span class="av none"></span>
+            <div class="l1">
+              <span class="skel" style="width: 60%"></span>
+              <span class="skel" style="width: 35%"></span>
+            </div>
+            <div class="r1"><span class="skel" style="width: 90px"></span></div>
+          </div>
+        }
+      </div>
     }
-  </div>
+    @case ('error') {
+      <div class="rows failed">
+        <div class="alert" role="alert">
+          <svg class="i" [lucideIcon]="alertIcon"></svg>
+          <div>
+            <b>No pudimos cargar los tickets</b>
+            <span>{{ current.message }}</span>
+          </div>
+          <button class="btn" type="button" (click)="retry()">
+            <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+          </button>
+        </div>
+      </div>
+    }
+    @case ('empty') {
+      <div class="rows">
+        <div class="empty" role="alert">
+          <svg class="i" [lucideIcon]="inboxIcon"></svg>
+          @if (filter().view === 'mine') {
+            <h3>No tenés tickets asignados</h3>
+            <p>Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.</p>
+            <a class="btn" routerLink="/tickets" [queryParams]="{ view: 'unassigned' }"
+              >Ver sin asignar</a
+            >
+          } @else {
+            <h3>No hay tickets en esta vista</h3>
+          }
+        </div>
+      </div>
+    }
+    @case ('ready') {
+      <div class="rows" role="listbox" aria-label="Tickets">
+        @for (ticket of current.data.items; track ticket.id) {
+          <app-ticket-row
+            [ticket]="ticket"
+            [active]="ticket.id === selectedId()"
+            (selected)="selectedId.set($event)"
+          />
+        }
+      </div>
+    }
+  }
   <div class="list-foot">
     <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
     <span class="keys"><span class="kbd">A</span> asignarme</span>

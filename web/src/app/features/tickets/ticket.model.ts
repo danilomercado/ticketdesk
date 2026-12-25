@@ -18,3 +18,27 @@ export interface TicketListItem {
   waitingMinutes: number | null;
   slaMinutes: number;
 }
+
+export interface TicketListResponse {
+  items: TicketListItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+/** GET /api/tickets/counts: cantidades visibles para quien pregunta. */
+export interface TicketCounts {
+  active: number;
+  mine: number;
+  unassigned: number;
+  overdue: number;
+  waiting: number;
+  resolved: number;
+  systems: { systemId: number; count: number }[];
+}
+
+export interface SystemItem {
+  id: number;
+  code: string;
+  name: string;
+}
