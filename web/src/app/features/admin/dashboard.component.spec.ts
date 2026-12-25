@@ -278,6 +278,18 @@ describe('DashboardComponent', () => {
     expect(router.url).toBe('/tickets/8');
   });
 
+  it('Enter abre el ticket vencido', async () => {
+    const { el, answer, stable, router } = await render();
+    await answer();
+
+    el.querySelector('app-ticket-row')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter' }),
+    );
+    await stable();
+
+    expect(router.url).toBe('/tickets/7');
+  });
+
   it('sin vencidos lo dice', async () => {
     const { el, answer } = await render();
 

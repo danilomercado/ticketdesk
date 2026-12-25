@@ -139,13 +139,10 @@ a.end:hover {
 .load .track i.ab {
   background: var(--st-abierto);
 }
-.legend {
-  display: flex;
-  gap: 14px;
-}
+// En el prototipo manda ".panel-head .end" sobre ".legend": 8 px y letra chica, no extra chica.
 .panel-head .legend {
-  gap: 14px;
-  font-size: var(--fs-xs);
+  gap: 8px;
+  font-size: var(--fs-sm);
 }
 
 @media (max-width: 1280px) {

@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -13,7 +14,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import {
   LucideDynamicIcon,
-  LucidePencil,
+  LucidePenLine,
   LucidePlus,
   LucideRotateCw,
   LucideSearch,
@@ -34,7 +35,7 @@ import type { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
-import { shortDate } from '../../shared/dates';
+import { dayTime, shortDate } from '../../shared/dates';
 import { initials } from '../../shared/initials';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { ROLE_LABELS } from '../../shared/role-labels';
@@ -84,6 +85,12 @@ function parseFilter(params: ParamMap): UserFilter {
   return result;
 }
 
+// Hoy y ayer como en el resto de la app; para atrás, día y hora como en el diseño de usuarios.
+const loginDate = (iso: string) => {
+  const short = shortDate(iso);
+  return /^(hoy|ayer) /.test(short) ? short : dayTime(iso);
+};
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 @Component({
@@ -111,6 +118,8 @@ export class UsersComponent {
   private opener?: HTMLElement;
   /** Lo que se iba a hacer cuando se pidió confirmar el descarte. */
   private pending?: () => void;
+  /** Se guardó algo y la lista que lo refleja todavía no se pintó. */
+  private saved = false;
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
   private readonly filter$ = inject(ActivatedRoute).queryParamMap.pipe(map(parseFilter));
@@ -157,7 +166,7 @@ export class UsersComponent {
       ...user,
       initials: initials(user.name),
       roleLabel: ROLE_LABELS[user.role],
-      lastLogin: user.lastLoginAt ? shortDate(user.lastLoginAt) : 'Nunca',
+      lastLogin: user.lastLoginAt ? loginDate(user.lastLoginAt) : 'Nunca',
     })),
   );
   // Los totales no dependen de los filtros: mientras carga se sigue viendo el último.
@@ -186,6 +195,13 @@ export class UsersComponent {
   });
 
   constructor() {
+    this.users.changes.pipe(takeUntilDestroyed()).subscribe(() => (this.saved = true));
+    // La fila de donde venía el foco puede irse con la recarga (otro rol, otra página).
+    afterRenderEffect(() => {
+      if (this.state().status === 'loading' || !this.saved) return;
+      this.saved = false;
+      if (document.activeElement === document.body) this.heading().nativeElement.focus();
+    });
     this.filter$.pipe(takeUntilDestroyed()).subscribe(({ q = '' }) => this.syncSearch(q));
     this.external
       .pipe(
@@ -289,7 +305,7 @@ export class UsersComponent {
   protected readonly tabs = ROLE_TABS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly skeletons = [1, 2, 3, 4];
-  protected readonly editIcon = LucidePencil;
+  protected readonly editIcon = LucidePenLine;
   protected readonly plusIcon = LucidePlus;
   protected readonly searchIcon = LucideSearch;
   protected readonly alertIcon = LucideTriangleAlert;

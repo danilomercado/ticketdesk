@@ -84,6 +84,8 @@ export class UserFormComponent implements OnInit {
   protected readonly failure = signal<string | null>(null);
   private initial = '';
   private destroyed = false;
+  /** Lo que decía "Empresa" al deshabilitarse, para devolverlo si el rol vuelve a Cliente. */
+  private company = '';
 
   constructor() {
     afterNextRender(() => this.focusTitle());
@@ -117,13 +119,14 @@ export class UserFormComponent implements OnInit {
     this.initial = JSON.stringify(this.form.getRawValue());
   }
 
-  // La empresa es solo de clientes: en otro rol se vacía, y al volver se recupera la guardada.
+  // La empresa es solo de clientes: en otro rol se vacía, y al volver se recupera lo que decía.
   private syncCompany(role: Role): void {
     const { company } = this.form.controls;
     if (role === 'Cliente') {
       company.enable();
-      if (!company.value) company.setValue(this.user()?.company ?? '');
+      if (!company.value) company.setValue(this.company);
     } else {
+      if (company.enabled) this.company = company.value;
       company.setValue('');
       company.disable();
     }
@@ -189,7 +192,7 @@ export class UserFormComponent implements OnInit {
     request.subscribe({
       next: () => this.succeeded(user ? 'Cambios guardados' : 'Usuario creado'),
       error: (error: ApiError) => {
-        if (!this.destroyed) this.rejected(error, role !== 'Admin' || !isActive);
+        if (!this.destroyed) this.rejected(error);
       },
     });
   }
@@ -200,18 +203,14 @@ export class UserFormComponent implements OnInit {
     if (!this.destroyed) this.done.emit();
   }
 
-  // Los dos 409 llegan sin código que los distinga. El del último admin solo puede salir al quitarle
-  // el rol o la actividad a un admin activo; cualquier otro 409 es el email repetido. En ese único
-  // caso dudoso se muestra el mensaje de la API en la alerta, que sirve para los dos.
-  private rejected(error: ApiError, takesAway: boolean): void {
+  private rejected(error: ApiError): void {
     this.saving.set(false);
-    const user = this.user();
-    const mayBeLastAdmin = user?.role === 'Admin' && user.isActive && takesAway;
-    const fields =
-      error.status === 409 && !mayBeLastAdmin
-        ? (['email'] as const)
-        : FIELDS.filter((name) => error.fieldErrors[name]);
-    const kind = error.status === 409 ? 'duplicate' : 'server';
+    // Un 409 sin ese código (último admin u otro) no es de ningún campo: va a la alerta.
+    const duplicate = error.code === 'duplicate_email';
+    const fields = duplicate
+      ? (['email'] as const)
+      : FIELDS.filter((name) => error.fieldErrors[name]);
+    const kind = duplicate ? 'duplicate' : 'server';
     for (const name of fields) {
       this.form.controls[name].setErrors({ [kind]: true });
       this.form.controls[name].markAsTouched();
@@ -230,7 +229,7 @@ export class UserFormComponent implements OnInit {
     this.failure.set(null);
     this.users.deactivate(user.id).subscribe({
       next: () => this.succeeded('Usuario desactivado'),
-      // Acá el 409 solo puede ser el del último admin: va a la alerta.
+      // La baja no toca el email: cualquier error va a la alerta.
       error: (error: ApiError) => {
         if (this.destroyed) return;
         this.saving.set(false);

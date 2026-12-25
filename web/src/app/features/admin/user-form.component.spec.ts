@@ -223,6 +223,17 @@ describe('UserFormComponent', () => {
     expect(component.dirty()).toBe(false);
   });
 
+  it('cambiar de rol y volver conserva la empresa escrita', async () => {
+    const { write, get } = await render(user({ role: 'Cliente', company: 'Agrovial' }));
+    await write('company', 'Ribera');
+
+    await write('role', 'Tecnico');
+    await write('role', 'Admin');
+    await write('role', 'Cliente');
+
+    expect(get('#u-company').value).toBe('Ribera');
+  });
+
   it('el propio admin no puede quitarse el rol ni desactivarse', async () => {
     const { el, get, submit } = await render(user({ role: 'Admin' }), true);
 
@@ -239,7 +250,7 @@ describe('UserFormComponent', () => {
     await fill();
     await submit();
 
-    await fail(new ApiError(409, 'Ya existe un usuario con ese email.'));
+    await fail(new ApiError(409, 'Ya existe un usuario con ese email.', {}, 'duplicate_email'));
 
     expect(errors()).toEqual(['Ya existe un usuario con ese email.']);
     expect(document.activeElement).toBe(get('#u-email'));
@@ -249,16 +260,47 @@ describe('UserFormComponent', () => {
     expect(done()).toBe(0);
   });
 
+  it('un 409 sin código va a la alerta, no al email', async () => {
+    const { fill, submit, fail, errors, el } = await render();
+    await fill();
+    await submit();
+
+    await fail(new ApiError(409, 'Conflicto.'));
+
+    expect(errors()).toEqual([]);
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain('Conflicto.');
+  });
+
+  it('el 409 del último admin va a la alerta aunque la fila esté vieja', async () => {
+    const { submit, fail, errors, get } = await render(user({ role: 'Tecnico' }));
+    await submit();
+
+    await fail(new ApiError(409, 'Tiene que quedar al menos un admin activo.', {}, 'last_admin'));
+
+    expect(errors()).toEqual([]);
+    expect(get('[role="alert"]').textContent).toContain('al menos un admin activo');
+  });
+
   it('el 409 del último admin va a la alerta', async () => {
     const { write, submit, fail, errors, get } = await render(user({ role: 'Admin' }));
     await write('role', 'Tecnico');
     await submit();
 
-    await fail(new ApiError(409, 'Tiene que quedar al menos un admin activo.'));
+    await fail(new ApiError(409, 'Tiene que quedar al menos un admin activo.', {}, 'last_admin'));
 
     expect(errors()).toEqual([]);
     expect(get('[role="alert"]').textContent).toContain('al menos un admin activo');
     expect(document.activeElement).toBe(get('[role="alert"]'));
+  });
+
+  it('email repetido al editar a otro admin sin quitarle nada: va al campo', async () => {
+    const { submit, fail, errors, el } = await render(user({ role: 'Admin' }));
+    await submit();
+
+    await fail(new ApiError(409, 'Ya existe un usuario con ese email.', {}, 'duplicate_email'));
+
+    expect(errors()).toEqual(['Ya existe un usuario con ese email.']);
+    expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('un error de validación va a su campo y cualquier otro, a la alerta', async () => {
