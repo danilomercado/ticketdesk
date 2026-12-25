@@ -84,6 +84,8 @@ export class UserFormComponent implements OnInit {
   protected readonly failure = signal<string | null>(null);
   private initial = '';
   private destroyed = false;
+  /** Lo que decía "Empresa" al deshabilitarse, para devolverlo si el rol vuelve a Cliente. */
+  private company = '';
 
   constructor() {
     afterNextRender(() => this.focusTitle());
@@ -117,13 +119,14 @@ export class UserFormComponent implements OnInit {
     this.initial = JSON.stringify(this.form.getRawValue());
   }
 
-  // La empresa es solo de clientes: en otro rol se vacía, y al volver se recupera la guardada.
+  // La empresa es solo de clientes: en otro rol se vacía, y al volver se recupera lo que decía.
   private syncCompany(role: Role): void {
     const { company } = this.form.controls;
     if (role === 'Cliente') {
       company.enable();
-      if (!company.value) company.setValue(this.user()?.company ?? '');
+      if (!company.value) company.setValue(this.company);
     } else {
+      if (company.enabled) this.company = company.value;
       company.setValue('');
       company.disable();
     }

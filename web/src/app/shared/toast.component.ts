@@ -35,7 +35,7 @@ const DURATION_MS = 5000;
       }
     </div>
     <div role="status">
-      @if (toasts.message(); as message) {
+      @if (notice(); as current) {
         <div
           class="toast"
           (mouseenter)="hovered.set(true)"
@@ -45,8 +45,8 @@ const DURATION_MS = 5000;
         >
           <svg class="i" [lucideIcon]="checkIcon"></svg>
           <!-- Un nodo por aviso: repetir el texto también se anuncia. -->
-          @for (notice of [message]; track notice) {
-            <span>{{ notice.text }}</span>
+          @for (item of [current]; track item.id) {
+            <span>{{ item.text }}</span>
           }
           <button
             type="button"
@@ -115,6 +115,12 @@ export class ToastComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Dónde estaba el foco antes de entrar a los avisos. */
   private previous: HTMLElement | null = null;
+  private nextId = 0;
+  // Con id propio, el @for no compara objetos y no advierte NG0956 al reemplazar un aviso.
+  protected readonly notice = linkedSignal(() => {
+    const message = this.toasts.message();
+    return message && { id: ++this.nextId, text: message.text };
+  });
   // Un aviso nuevo arranca de cero: el anterior pudo irse sin mouseleave ni focusout.
   protected readonly hovered = linkedSignal({
     source: this.toasts.message,

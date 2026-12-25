@@ -31,12 +31,13 @@ const response = (items: UserItem[], patch: Partial<UserListResponse> = {}): Use
 describe('UsersComponent', () => {
   let calls: { query: UserQuery; reply: Subject<UserListResponse> }[];
   const changes = new Subject<void>();
+  let saved: Subject<void>;
   const users = {
     changes,
     create: () => {
       return new Subject().pipe();
     },
-    update: () => new Subject(),
+    update: () => (saved = new Subject<void>()),
     list: (query: UserQuery) => {
       const reply = new Subject<UserListResponse>();
       calls.push({ query, reply });
@@ -110,7 +111,7 @@ describe('UsersComponent', () => {
       'Cliente',
       'Transportes Ribera',
       'Inactivo',
-      '5 mar 2020',
+      `05/03/2020 ${new Date('2020-03-05T15:00:00Z').getHours()}:00`,
     ]);
     expect(text('.who .av')).toBe('LF');
     expect(text('.table-foot .num')).toBe('1–2 de 2');
@@ -331,6 +332,35 @@ describe('UsersComponent', () => {
 
       expect(view.el.querySelector('dialog[open]')).toBeNull();
       expect(view.get<HTMLInputElement>('#u-name').value).toBe('Usuario 2');
+    });
+
+    it('si la fila guardada sale de la vista, el foco va al título', async () => {
+      const view = await open();
+      await view.click(view.edit(1));
+      await view.click(view.get('app-user-form .btn-primary'));
+
+      // Lo que hace el servicio: primero avisa el cambio y después responde.
+      changes.next();
+      saved.next();
+      await view.stable();
+      expect(document.activeElement).toBe(view.edit(1));
+      await view.answer(response([user(1, { name: 'Ana', role: 'Admin' })]));
+
+      expect(document.activeElement).toBe(view.get('h1'));
+    });
+
+    it('durante un guardado no se cambia de panel ni se cierra', async () => {
+      const view = await open();
+      await view.click(view.edit(1));
+      await view.click(view.get('app-user-form .btn-primary'));
+
+      await view.click(view.edit(0));
+      await view.click(view.create());
+      await view.click(view.close());
+
+      expect(view.panelTitle()).toBe('Editar usuario');
+      expect(view.get<HTMLInputElement>('#u-name').value).toBe('Usuario 2');
+      expect(view.el.querySelector('dialog[open]')).toBeNull();
     });
 
     it('después de un cambio recarga la lista y los totales sin mostrar "cargando"', async () => {
