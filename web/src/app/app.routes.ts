@@ -76,7 +76,8 @@ export const routes: Routes = [
       {
         path: 'admin/tablero',
         title: 'Tablero · TicketDesk',
-        loadComponent: pending,
+        loadComponent: () =>
+          import('./features/admin/dashboard.component').then((m) => m.DashboardComponent),
         ...adminOnly,
       },
       {

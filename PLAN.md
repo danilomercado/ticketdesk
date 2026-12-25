@@ -348,12 +348,19 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: cambiar de página actualiza el rango mostrado.
 - Estado: pendiente
 
-### T7.2 Tablero
-- Objetivo: `design/dashboard.html` con datos de `/dashboard/summary`.
+### T7.2a Tablero: indicadores y matriz
+- Objetivo: `design/dashboard.html` con datos de `/dashboard/summary`: encabezado con período, 4 indicadores y matriz estado × sistema.
 - Referencia visual: `design/screens/dashboard-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/admin/dashboard.component.ts|html|scss`
-- Detalle: 4 indicadores (vencidos, sin asignar, mediana de primera respuesta, resueltos), matriz estado × sistema, lista de vencidos y carga por técnico. Cada celda de la matriz navega a la bandeja filtrada.
+- Archivos: `features/admin/dashboard.component.ts|html|scss`, `features/admin/dashboard.service.ts`
+- Detalle: período en la URL (`days=7`). Cada celda mayor que 0 navega a la bandeja filtrada. T7.2 se partió por el límite de líneas.
 - Tests: renderiza los indicadores; clic en una celda navega con estado y sistema como filtro.
+- Estado: hecha
+
+### T7.2b Tablero: vencidos y carga por técnico
+- Objetivo: las dos secciones que faltan del tablero.
+- Archivos: `features/admin/dashboard.component.ts|html|scss`
+- Detalle: la fila de vencidos es la del listado. Barras a 10 % por ticket; si alguien pasa de 10, todas a escala de ese máximo.
+- Tests: abre el ticket; sin vencidos; anchos de las barras y números en texto.
 - Estado: pendiente
 
 ### T7.3a Listado de usuarios
@@ -386,6 +393,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - El login dice que un admin puede restablecer la contraseña (texto del diseño), pero la API todavía no lo permite: hace falta un endpoint y su lugar en la pantalla de usuarios.
 - Si la sesión vence al guardar un ticket o una respuesta, lo escrito se pierde al volver a entrar. Una opción es un borrador en memoria atado al usuario; nunca en `localStorage`.
 - Salir del formulario con el guardado en curso no lo deshace: el ticket puede quedar creado sin aviso.
+- La celda "Resuelto" del tablero lleva a la vista de resueltos del sistema, que no filtra por período: puede mostrar más tickets que el número.
 
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.

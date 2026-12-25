@@ -7,6 +7,7 @@ import { defer, NEVER, of } from 'rxjs';
 import { routes } from './app.routes';
 import { Role, User } from './core/auth/auth.model';
 import { AuthService } from './core/auth/auth.service';
+import { DashboardService } from './features/admin/dashboard.service';
 import { TicketsService } from './features/tickets/tickets.service';
 
 const user = (role: Role): User => ({
@@ -42,6 +43,7 @@ describe('rutas', () => {
         provideRouter(routes, withComponentInputBinding()),
         { provide: AuthService, useValue: auth },
         { provide: TicketsService, useValue: tickets },
+        { provide: DashboardService, useValue: { summary: () => NEVER } },
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -56,7 +58,7 @@ describe('rutas', () => {
     ['/tickets/nuevo', 'app-ticket-form', 'Nuevo ticket'],
     ['/tickets/12', 'app-ticket-detail', 'Ticket'],
     ['/tickets/12/editar', 'app-ticket-form', 'Editar ticket'],
-    ['/admin/tablero', 'app-pending', 'Tablero'],
+    ['/admin/tablero', 'app-dashboard', 'Tablero'],
     ['/admin/usuarios', 'app-pending', 'Usuarios'],
   ]) {
     it(`${url} abre su pantalla dentro del shell, con su título de pestaña`, async () => {
