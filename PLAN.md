@@ -247,7 +247,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: `authGuard` y `roleGuard`, y redirección inicial por rol (Admin → tablero, resto → tickets).
 - Archivos: `core/guards/auth.guard.ts`, `core/guards/role.guard.ts`
 - Tests: sin sesión → `/login?returnUrl=`; Técnico a `/admin/usuarios` → `/tickets`.
-- Estado: pendiente
+- Estado: hecha
 
 ### T5.3 Detalle del ticket (lectura)
 - Objetivo: detalle como `design/ticket-detail.html`: cabecera con acciones, propiedades, conversación (mensajes del cliente, respuestas, notas internas y cambios de estado) y columna de datos. El mismo componente se usa como vista previa en la bandeja (recibe el `id` con `input()`).

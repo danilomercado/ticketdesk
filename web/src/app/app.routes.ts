@@ -1,4 +1,9 @@
+import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
+import { homeUrl } from './core/auth/home-url';
+import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
 import { ShellComponent } from './core/layout/shell.component';
 import { LoginComponent } from './features/auth/login.component';
 import { isId } from './shared/ticket-views';
@@ -8,12 +13,30 @@ const ticketId: CanMatchFn = (_route, segments) => isId(segments[1]?.path);
 
 const pending = () => import('./features/pending.component').then((m) => m.PendingComponent);
 
+const adminOnly = { canActivate: [roleGuard], data: { role: 'Admin' } };
+
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent, title: 'Ingresar · TicketDesk' },
+  {
+    path: 'login',
+    component: LoginComponent,
+    title: 'Ingresar · TicketDesk',
+    canActivate: [guestGuard],
+  },
   {
     path: '',
     component: ShellComponent,
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        // Las redirecciones corren antes que los guards: "/" sin sesión va al login sin returnUrl.
+        redirectTo: () => {
+          const role = inject(AuthService).role();
+          return role ? homeUrl(role) : '/login';
+        },
+      },
       {
         path: 'tickets',
         title: 'Bandeja · TicketDesk',
@@ -33,8 +56,18 @@ export const routes: Routes = [
         canMatch: [ticketId],
         loadComponent: pending,
       },
-      { path: 'admin/tablero', title: 'Tablero · TicketDesk', loadComponent: pending },
-      { path: 'admin/usuarios', title: 'Usuarios · TicketDesk', loadComponent: pending },
+      {
+        path: 'admin/tablero',
+        title: 'Tablero · TicketDesk',
+        loadComponent: pending,
+        ...adminOnly,
+      },
+      {
+        path: 'admin/usuarios',
+        title: 'Usuarios · TicketDesk',
+        loadComponent: pending,
+        ...adminOnly,
+      },
       {
         path: '**',
         title: 'Página no encontrada · TicketDesk',
