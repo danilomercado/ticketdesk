@@ -449,7 +449,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.
 - Archivos: `README.md`, `docs/guion-entrevista.md`
-- Estado: pendiente
+- Estado: hecha
 
 ### T8.3 Deploy (opcional)
 - Objetivo: front en Cloudflare Pages, API y base en Azure, con el checklist de `docs/arquitectura.md §6`.
