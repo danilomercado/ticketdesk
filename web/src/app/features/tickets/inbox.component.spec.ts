@@ -8,6 +8,7 @@ import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { stubDialog } from '../../shared/dialog.testing';
+import { ToastService } from '../../shared/toast.service';
 import { TicketListQuery } from '../../shared/ticket-views';
 import { WIDE_SCREEN } from '../../shared/wide-screen';
 import { InboxComponent } from './inbox.component';
@@ -34,8 +35,9 @@ describe('InboxComponent', () => {
   let changes: Subject<void>;
   let missing: number[];
   let assigned: [number, number | null][];
-  let status: 'EnProgreso' | 'Cerrado';
+  let status: 'EnProgreso' | 'Resuelto' | 'Cerrado';
   let owner: number | null;
+  let comments: Subject<unknown>[];
   /** Pedido que no responde hasta que el test lo diga, como con la red de verdad. */
   let held: Subject<ReturnType<typeof detail>> | undefined;
   const ticket = (id: number) =>
@@ -58,6 +60,11 @@ describe('InboxComponent', () => {
         : (held ?? of(ticket(id)));
     },
     comments: () => of([]),
+    addComment: () => {
+      const reply = new Subject<unknown>();
+      comments.push(reply);
+      return reply;
+    },
     systems: () => of([]),
     get changes() {
       return changes;
@@ -69,6 +76,7 @@ describe('InboxComponent', () => {
     opened = [];
     missing = [];
     assigned = [];
+    comments = [];
     status = 'EnProgreso';
     owner = null;
     held = undefined;
@@ -246,11 +254,27 @@ describe('InboxComponent', () => {
     expect(document.activeElement).toBe(row);
     expect(selected()).toEqual(['#2']);
 
-    // El ticket sale de la vista: la vista previa sigue abierta.
+    // El ticket sale de la vista: la vista previa sigue abierta y el foco pasa a la que seguía.
     changes.next();
     await answer(response([1, 3]));
     expect(selected()).toEqual([]);
     expect(preview()).toBe('Ticket 2');
+    expect(document.activeElement).toBe(rows()[1]);
+
+    // Sin filas, al título.
+    changes.next();
+    await answer(response([]));
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+    expect(preview()).toBe('Ticket 2');
+  });
+
+  it('si el foco no estaba en la fila que sale, la recarga no lo mueve', async () => {
+    const { el, answer } = await render('/tickets?sel=2');
+    const input = el.querySelector('input')!;
+    input.focus();
+    changes.next();
+    await answer(response([1, 3]));
+    expect(document.activeElement).toBe(input);
   });
 
   it('si la recarga en segundo plano falla queda la lista anterior', async () => {
@@ -434,19 +458,69 @@ describe('InboxComponent', () => {
 
   for (const [who, isWide, expected] of [
     ['Tecnico', true, ['J K moverse', 'A asignarme', 'E estado', 'R responder']],
-    ['Cliente', true, ['J K moverse', 'E estado', 'R responder']],
+    ['Cliente', true, ['J K moverse', 'R responder']],
     ['Tecnico', false, ['J K moverse']],
   ] as const) {
     it(`pie de ${who} en pantalla ${isWide ? 'ancha' : 'angosta'}`, async () => {
       role.set(who);
       wide.set(isWide);
-      const { el } = await render();
+      const { el } = await render('/tickets?sel=2');
       const hints = Array.from(el.querySelectorAll('.keys'), (k) =>
         k.textContent!.replace(/\s+/g, ' ').trim(),
       );
       expect(hints).toEqual(expected);
     });
   }
+
+  for (const [name, who, of_, url, shown] of [
+    ['Cliente con un Resuelto', 'Cliente', 'Resuelto', '/tickets?sel=2', true],
+    ['Cliente con uno En progreso', 'Cliente', 'EnProgreso', '/tickets?sel=2', false],
+    ['equipo con un Cerrado', 'Tecnico', 'Cerrado', '/tickets?sel=2', false],
+    ['equipo sin elegido', 'Tecnico', 'EnProgreso', '/tickets', false],
+  ] as const) {
+    it(`"E estado" en el pie, ${name}: ${shown ? 'está' : 'no está'}`, async () => {
+      role.set(who);
+      status = of_;
+      const { el } = await render(url);
+      expect(el.querySelector('.list-foot')!.textContent!.includes('estado')).toBe(shown);
+    });
+  }
+
+  it('elegir en la página 2 no vuelve a la 1', async () => {
+    const { router, click, answer } = await render('/tickets?page=2', null);
+    await answer({ ...response([26, 27], 40), page: 2 });
+    await click(1);
+    expect(router.url).toBe('/tickets?page=2&sel=27');
+  });
+
+  for (const [key, expected] of [
+    ['j', '#4'],
+    ['k', '#2'],
+  ]) {
+    it(`con cinco filas, ${key.toUpperCase()} sigue desde el lugar de la que salió`, async () => {
+      const { selected, answer, stable } = await render('/tickets?sel=3', [1, 2, 3, 4, 5]);
+      changes.next();
+      await answer(response([1, 2, 4, 5]));
+      await keys(stable)(key);
+      expect(selected()).toEqual([expected]);
+    });
+  }
+
+  it('J en la última, ya elegida, le devuelve el foco sin navegar', async () => {
+    const { router, rows, stable } = await render('/tickets?sel=3');
+    const navigate = vi.spyOn(router, 'navigate');
+    expect(document.activeElement).toBe(document.body);
+    await keys(stable)('j');
+    expect(document.activeElement).toBe(rows()[2]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('una tecla que otro ya atendió no es un atajo', async () => {
+    const { selected, stable } = await render();
+    document.body.addEventListener('keydown', (e) => e.preventDefault(), { once: true });
+    await keys(stable)('j');
+    expect(selected()).toEqual([]);
+  });
 
   it('angosta: J mueve la fila activa sin abrir nada', async () => {
     wide.set(false);
@@ -513,6 +587,45 @@ describe('InboxComponent', () => {
     await view.stable();
     expect(view.el.querySelector('textarea')!.value).toBe('');
   });
+
+  it('el foco está en la caja antes de abrir el diálogo, que ahí lo devuelve', async () => {
+    const view = await draft();
+    view.leave();
+    const show = view.dialog.showModal.bind(view.dialog);
+    let focused: Element | null = null;
+    view.dialog.showModal = () => {
+      focused = document.activeElement;
+      show();
+    };
+    await view.press('j');
+    expect(focused).toBe(view.field);
+  });
+
+  for (const [end, finish, failures] of [
+    ['bien', (reply: Subject<unknown>) => (reply.next({}), reply.complete()), []],
+    [
+      'mal',
+      (reply: Subject<unknown>) => reply.error(new ApiError(500, 'x')),
+      [{ text: 'No se pudo enviar la respuesta en #2.' }],
+    ],
+  ] as const) {
+    it(`con la respuesta en camino, J no pregunta; si termina ${end}, no se pierde el aviso`, async () => {
+      const view = await draft();
+      view.el.querySelector<HTMLElement>('app-ticket-reply .btn-primary')!.click();
+      await view.stable();
+      view.leave();
+      await view.press('j');
+      expect(view.dialog.open).toBe(false);
+      expect(view.router.url).toBe('/tickets?sel=3');
+
+      finish(comments[0]);
+      await view.stable();
+      const toasts = TestBed.inject(ToastService);
+      expect(toasts.errors()).toEqual(failures);
+      expect(toasts.message()?.text).toBe(end === 'bien' ? 'Respuesta enviada en #2' : undefined);
+      expect(view.el.querySelector('textarea')!.value).toBe('');
+    });
+  }
 
   it('con la caja en blanco o el clic en la misma fila no pregunta', async () => {
     const same = await draft();

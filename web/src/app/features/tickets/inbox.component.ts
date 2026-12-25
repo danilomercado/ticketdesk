@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { WIDE_SCREEN } from '../../shared/wide-screen';
 import { InboxKey, InboxKeysDirective } from './inbox-keys.directive';
@@ -19,6 +26,7 @@ export class InboxComponent {
   private readonly list = viewChild.required(TicketListComponent);
   private readonly preview = viewChild(TicketDetailComponent);
   private readonly discard = viewChild.required<ConfirmDialogComponent>('discard');
+  protected readonly canChangeStatus = computed(() => this.preview()?.canChangeStatus() ?? false);
   /** El cambio de ticket que espera confirmación. */
   protected pending?: () => void;
 

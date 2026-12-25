@@ -11,9 +11,11 @@ import { TicketListItem } from './ticket.model';
   template: `
     @let t = ticket();
     @if (t.assignedToName; as name) {
-      <span class="av" [title]="name">{{ assigneeInitials() }}</span>
+      <span class="av" aria-hidden="true" [title]="name">{{ assigneeInitials() }}</span>
+      <span class="sr-only">Asignado a {{ name }}</span>
     } @else {
-      <span class="av none" title="Sin asignar">?</span>
+      <span class="av none" aria-hidden="true" title="Sin asignar">?</span>
+      <span class="sr-only">Sin asignar</span>
     }
     <div class="l1">
       <span class="id">#{{ t.id }}</span
@@ -40,6 +42,8 @@ import { TicketListItem } from './ticket.model';
   `,
   styles: `
     :host {
+      /* Contiene al texto oculto: suelto, alargaría la página. */
+      position: relative;
       display: grid;
       grid-template-columns: 26px minmax(0, 1fr) auto;
       gap: 4px 12px;

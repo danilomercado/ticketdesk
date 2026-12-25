@@ -448,6 +448,30 @@ describe('TicketDetailComponent', () => {
     });
   }
 
+  it('con respuesta inmediata, lo escrito en un ticket no aparece en otro', async () => {
+    TestBed.overrideProvider(TicketsService, {
+      useValue: {
+        ...tickets,
+        get: (id: number) => of(detail({ id })),
+        comments: () => of([]),
+      },
+    });
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const area = el.querySelector('textarea')!;
+    const actions = el.querySelector('app-ticket-actions');
+    area.value = 'Solo para el 12';
+    area.dispatchEvent(new Event('input'));
+
+    fixture.componentInstance.id.set(13);
+    await fixture.whenStable();
+    expect(el.querySelector('.mono')?.textContent).toBe('#13');
+    expect(el.querySelector('textarea')!.value).toBe('');
+    expect(el.querySelector('app-ticket-actions')).not.toBe(actions);
+  });
+
   it('como vista previa conserva las acciones y la respuesta', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
     const fixture = TestBed.createComponent(TicketDetailComponent);

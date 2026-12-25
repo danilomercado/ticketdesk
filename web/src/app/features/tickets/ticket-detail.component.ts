@@ -41,7 +41,7 @@ import { toApiError } from '../../core/http/api-error';
 import { dayTime } from '../../shared/dates';
 import { initials } from '../../shared/initials';
 import { PriorityTagComponent } from '../../shared/ticket-badges.component';
-import { TICKET_STATUS } from '../../shared/ticket-meta';
+import { nextStatuses, TICKET_STATUS } from '../../shared/ticket-meta';
 import { inboxTexts, listTitle, parseTicketFilter } from '../../shared/ticket-views';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
 import { TicketActionsComponent } from './ticket-actions.component';
@@ -117,6 +117,11 @@ export class TicketDetailComponent {
   protected readonly active = computed(() => {
     const ticket = this.ticket();
     return !!ticket && TICKET_STATUS[ticket.status].active;
+  });
+
+  readonly canChangeStatus = computed(() => {
+    const ticket = this.ticket();
+    return !!ticket && nextStatuses(ticket.status, this.auth.role()).length > 0;
   });
 
   // La API es la que manda: un Cliente solo edita mientras está Abierto.

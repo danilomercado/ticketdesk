@@ -1,6 +1,7 @@
 <app-ticket-list
   #list
   appInboxKeys
+  [canChangeStatus]="canChangeStatus()"
   (inboxKey)="onKey($event)"
   (picked)="choose($event)"
   (stepped)="step($event)"

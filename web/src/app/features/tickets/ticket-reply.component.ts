@@ -59,8 +59,13 @@ export class TicketReplyComponent {
     return this.attempted() && !length ? 'Escribí un mensaje antes de enviar.' : null;
   });
   protected readonly written = computed(() => !!this.text().trim());
-  /** Hay texto que se puede perder. En un ticket cerrado ya no se puede enviar. */
-  readonly hasDraft = computed(() => this.written() && this.ticket().status !== 'Cerrado');
+  /**
+   * Hay texto que se puede perder. No lo es el que ya va en camino (si falla, se avisa aparte) ni
+   * el de un ticket cerrado, que ya no se puede enviar.
+   */
+  readonly hasDraft = computed(
+    () => !this.sending() && this.written() && this.ticket().status !== 'Cerrado',
+  );
   protected readonly canWait = computed(() =>
     nextStatuses(this.ticket().status, this.role).includes('EnEspera'),
   );

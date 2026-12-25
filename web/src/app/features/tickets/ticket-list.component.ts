@@ -5,12 +5,21 @@ import {
   computed,
   ElementRef,
   inject,
+  input,
   linkedSignal,
   output,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideInbox,
@@ -19,15 +28,21 @@ import {
   LucideTriangleAlert,
 } from '@lucide/angular';
 import {
+  asapScheduler,
   catchError,
   combineLatest,
   distinctUntilChanged,
   EMPTY,
+  filter,
   map,
+  Observable,
+  observeOn,
   of,
   startWith,
   Subject,
   switchMap,
+  take,
+  tap,
 } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
@@ -74,6 +89,8 @@ export class TicketListComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly wide = inject(WIDE_SCREEN);
   private readonly retries = new Subject<void>();
+  /** La fila que tenía el foco cuando llegó una respuesta del listado. */
+  private focusedRow: HTMLElement | null = null;
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
   private readonly filter$ = inject(ActivatedRoute).queryParamMap.pipe(
@@ -84,6 +101,8 @@ export class TicketListComponent {
   readonly picked = output<number>();
   /** Flechas sobre la lista: lo mismo que J y K. */
   readonly stepped = output<1 | -1>();
+  /** El ticket elegido tiene transiciones de estado para este rol: vale el atajo E. */
+  readonly canChangeStatus = input(false);
 
   // Elegir un ticket cambia la URL pero no el pedido: la lista no se vuelve a pedir.
   private readonly query$ = this.filter$.pipe(
@@ -163,6 +182,18 @@ export class TicketListComponent {
       const row = this.host.nativeElement.querySelector('[aria-selected="true"]');
       row?.scrollIntoView?.({ block: 'nearest' });
     });
+    // La recarga puede sacar o mover la fila enfocada: el foco no queda en el aire.
+    afterRenderEffect(() => {
+      this.state();
+      const row = this.focusedRow;
+      if (!row) return;
+      this.focusedRow = null;
+      if (document.activeElement !== document.body) return;
+      if (row.isConnected) return row.focus({ preventScroll: true });
+      const next = this.tabStop();
+      if (next === undefined) this.focusHeading();
+      else this.focusRow(next);
+    });
   }
 
   /** El ticket al que llevan J (1) o K (-1) desde el elegido. */
@@ -203,18 +234,42 @@ export class TicketListComponent {
   }
 
   // Una página que ya no existe (URL vieja o escrita a mano) se cambia por la última.
-  private loaded(data: TicketListResponse): ListState {
+  private loaded(data: TicketListResponse): Observable<ListState> {
     const last = Math.max(1, Math.ceil(data.total / data.pageSize));
-    if (data.page <= last) return { status: data.items.length ? 'ready' : 'empty', data };
-    // Si el usuario ya está yendo a otro lado, corregir la URL cancelaría su clic.
-    if (this.router.currentNavigation()) return LOADING;
+    if (data.page <= last) {
+      return of<ListState>({ status: data.items.length ? 'ready' : 'empty', data });
+    }
+    // Si el usuario ya está yendo a otro lado, corregir la URL cancelaría su clic: se espera. Si
+    // al llegar la consulta es otra, esta respuesta se descarta sola.
+    if (this.router.currentNavigation()) {
+      return this.router.events.pipe(
+        filter(
+          (event) =>
+            event instanceof NavigationEnd ||
+            event instanceof NavigationCancel ||
+            event instanceof NavigationError ||
+            event instanceof NavigationSkipped,
+        ),
+        take(1),
+        // Al avisar que terminó, el router todavía la da por vigente.
+        observeOn(asapScheduler),
+        switchMap(() => this.loaded(data)),
+        startWith(LOADING),
+      );
+    }
     this.apply({ page: last > 1 ? last : undefined, sel: this.filter().sel }, true);
-    return LOADING;
+    return of(LOADING);
   }
 
   private load(query: TicketListQuery, background: boolean) {
     const load = this.tickets.list(query).pipe(
-      map((data) => this.loaded(data)),
+      // Antes de pintar: después, una fila que se va ya no tiene el foco.
+      tap(() => {
+        const active = document.activeElement as HTMLElement;
+        const isRow = active.tagName === 'APP-TICKET-ROW';
+        this.focusedRow = isRow && this.host.nativeElement.contains(active) ? active : null;
+      }),
+      switchMap((data) => this.loaded(data)),
       catchError((error: unknown) => {
         // Una recarga en segundo plano que falla deja la lista anterior.
         if (background && this.state().status !== 'loading') return EMPTY;

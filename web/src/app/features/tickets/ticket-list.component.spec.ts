@@ -201,6 +201,9 @@ describe('TicketListComponent', () => {
     ['/tickets?view=mine&page=9', 30, '/tickets?view=mine&page=2'],
     ['/tickets?view=mine&page=9', 10, '/tickets?view=mine'],
     ['/tickets?view=mine&page=2', 0, '/tickets?view=mine'],
+    // El elegido se conserva al corregir la página.
+    ['/tickets?view=mine&page=9&sel=2', 30, '/tickets?view=mine&page=2&sel=2'],
+    ['/tickets?view=mine&page=9&sel=2', 10, '/tickets?view=mine&sel=2'],
   ] as const) {
     it(`${url} con ${total} tickets reemplaza por ${target}`, async () => {
       const { el, ids, answer } = await render(url);
@@ -290,6 +293,29 @@ describe('TicketListComponent', () => {
     await stable();
     expect(router.url).toBe('/lenta');
   });
+
+  for (const [name, total, url] of [
+    ['corrige la página', 10, '/tickets?sel=3'],
+    ['deja la página, que sigue existiendo', 30, '/tickets?page=2&sel=3'],
+  ] as const) {
+    it(`si la página deja de existir mientras solo cambia "sel", ${name}`, async () => {
+      const { el, ids, answer, stable, last } = await render('/tickets?page=2&sel=2');
+      const router = TestBed.inject(Router);
+      await answer(response([26], 30, 2));
+      tickets.changes.next();
+
+      const navigation = router.navigateByUrl('/tickets?page=2&sel=3');
+      expect(router.currentNavigation()).not.toBeNull();
+      // Sin esperar estabilidad: la respuesta tiene que llegar con la navegación en curso.
+      last().reply.next(total > 25 ? response([27], total, 2) : response([], total, 2));
+      await navigation;
+      await stable();
+      expect(router.url).toBe(url);
+      if (total <= 25) await answer(response([1], total));
+      expect(el.querySelector('.skel-row')).toBeNull();
+      expect(ids()).toEqual([total > 25 ? '#27' : '#1']);
+    });
+  }
 
   it('por sistema pide los activos y usa su nombre en el título y el chip', async () => {
     const { text, chips, stable } = await render('/tickets?systemId=2');

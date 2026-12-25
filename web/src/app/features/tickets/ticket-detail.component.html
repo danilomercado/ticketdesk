@@ -41,7 +41,10 @@
         }
         @if (t) {
           <div class="actions">
-            <app-ticket-actions [ticket]="t" (changed)="applied($event)" />
+            <!-- Atados al id: ni el borrador ni un error pasan a otro ticket. -->
+            @for (item of [t]; track item.id) {
+              <app-ticket-actions [ticket]="item" (changed)="applied($event)" />
+            }
             @if (preview()) {
               <a
                 class="btn btn-ghost open"
@@ -141,7 +144,9 @@
             </div>
           </dl>
           <app-ticket-thread [ticket]="t!" [comments]="current.comments" />
-          <app-ticket-reply [ticket]="t!" (changed)="applied()" />
+          @for (item of [t!]; track item.id) {
+            <app-ticket-reply [ticket]="item" (changed)="applied()" />
+          }
         }
       }
     </article>

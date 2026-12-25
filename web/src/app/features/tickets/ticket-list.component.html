@@ -92,7 +92,9 @@
       @if (staff) {
         <span class="keys"><span class="kbd">A</span> asignarme</span>
       }
-      <span class="keys"><span class="kbd">E</span> estado</span>
+      @if (canChangeStatus()) {
+        <span class="keys"><span class="kbd">E</span> estado</span>
+      }
       <span class="keys"><span class="kbd">R</span> responder</span>
     }
     <app-paginator

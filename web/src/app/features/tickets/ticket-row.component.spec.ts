@@ -47,6 +47,8 @@ describe('TicketRowComponent', () => {
     expect(get('app-wait-time').textContent).toContain('hace 12 min');
     expect(get('.av').textContent).toBe('LF');
     expect(get('.av').title).toBe('Lucía Ferreyra');
+    expect(get('.av').getAttribute('aria-hidden')).toBe('true');
+    expect(get('.sr-only').textContent).toBe('Asignado a Lucía Ferreyra');
   });
 
   it('el clic emite el id', async () => {
@@ -80,6 +82,8 @@ describe('TicketRowComponent', () => {
     expect(get('.av').classList.contains('none')).toBe(true);
     expect(get('.av').textContent).toBe('?');
     expect(get('.av').title).toBe('Sin asignar');
+    expect(get('.av').getAttribute('aria-hidden')).toBe('true');
+    expect(get('.sr-only').textContent).toBe('Sin asignar');
   });
 
   it('sin empresa muestra quién abrió el ticket', async () => {
