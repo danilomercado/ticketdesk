@@ -5,6 +5,7 @@ import {
   computed,
   ElementRef,
   inject,
+  linkedSignal,
   output,
   viewChild,
 } from '@angular/core';
@@ -42,7 +43,7 @@ import {
 import { WIDE_SCREEN } from '../../shared/wide-screen';
 import { TicketFiltersComponent } from './ticket-filters.component';
 import { TicketRowComponent } from './ticket-row.component';
-import { TicketListResponse } from './ticket.model';
+import { TicketListItem, TicketListResponse } from './ticket.model';
 import { TicketsService } from './tickets.service';
 
 type ListState =
@@ -81,6 +82,8 @@ export class TicketListComponent {
   readonly filter = toSignal(this.filter$, { requireSync: true });
   /** En pantallas anchas, el ticket que se quiere ver al costado. */
   readonly picked = output<number>();
+  /** Flechas sobre la lista: lo mismo que J y K. */
+  readonly stepped = output<1 | -1>();
 
   // Elegir un ticket cambia la URL pero no el pedido: la lista no se vuelve a pedir.
   private readonly query$ = this.filter$.pipe(
@@ -135,12 +138,49 @@ export class TicketListComponent {
     return this.data()?.items.some((item) => item.id === sel) ? sel : undefined;
   });
 
+  // Dónde está (o estaba) el elegido: si sale de la vista, J y K siguen desde ese lugar.
+  private readonly position = linkedSignal<{ sel?: number; items?: TicketListItem[] }, number>({
+    source: () => ({ sel: this.filter().sel, items: this.data()?.items }),
+    computation: ({ sel, items }, previous) => {
+      const at = items?.findIndex((item) => item.id === sel) ?? -1;
+      if (at >= 0) return at;
+      return previous && previous.source.sel === sel ? previous.value : -1;
+    },
+  });
+  /** La única fila a la que se llega con Tab. */
+  protected readonly tabStop = computed(() => {
+    const items = this.data()?.items ?? [];
+    const at = Math.min(Math.max(this.position(), 0), items.length - 1);
+    return items[at]?.id;
+  });
+
+  protected readonly staff = this.auth.role() !== 'Cliente';
+  protected readonly wideScreen = this.wide;
+
   constructor() {
     afterRenderEffect(() => {
       if (this.shownSel() === undefined) return;
       const row = this.host.nativeElement.querySelector('[aria-selected="true"]');
       row?.scrollIntoView?.({ block: 'nearest' });
     });
+  }
+
+  /** El ticket al que llevan J (1) o K (-1) desde el elegido. */
+  target(delta: 1 | -1): number | undefined {
+    const items = this.data()?.items ?? [];
+    const at = this.position();
+    if (at < 0) return delta > 0 ? items[0]?.id : undefined;
+    // Si el elegido salió de la vista, su lugar ya lo ocupa el que seguía.
+    const present = items[at]?.id === this.filter().sel;
+    const next = delta > 0 ? at + (present ? 1 : 0) : at - 1;
+    return items[Math.min(Math.max(next, 0), items.length - 1)]?.id;
+  }
+
+  focusRow(id: number): void {
+    const at = this.data()?.items.findIndex((item) => item.id === id) ?? -1;
+    const row = this.host.nativeElement.querySelectorAll<HTMLElement>('app-ticket-row')[at];
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: 'nearest' });
   }
 
   select(id: number, replaceUrl = false): void {

@@ -47,6 +47,8 @@ import { TicketListItem } from './ticket.model';
       border-bottom: 1px solid var(--line);
       border-left: 3px solid transparent;
       cursor: pointer;
+      /* En el celular la barra superior y las pestañas tapan los bordes. */
+      scroll-margin: 52px 0 64px;
     }
     :host(:hover) {
       background: var(--hover);
@@ -128,7 +130,7 @@ import { TicketListItem } from './ticket.model';
   `,
   host: {
     role: 'option',
-    tabindex: '0',
+    '[attr.tabindex]': 'tabbable() ? 0 : -1',
     '[attr.aria-selected]': 'active()',
     '[class.unread]': 'unread()',
     '(click)': 'select()',
@@ -141,6 +143,8 @@ export class TicketRowComponent {
   readonly ticket = input.required<TicketListItem>();
   readonly active = input(false);
   readonly unread = input(false);
+  /** La lista tiene una sola parada de Tab. */
+  readonly tabbable = input(true);
   /** Clic o espacio. */
   readonly selected = output<number>();
   /** Enter: el detalle completo. */

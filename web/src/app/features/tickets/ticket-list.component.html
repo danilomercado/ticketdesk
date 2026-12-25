@@ -65,11 +65,19 @@
       </div>
     }
     @case ('ready') {
-      <div class="rows" role="listbox" aria-label="Tickets">
+      <div
+        class="rows"
+        role="listbox"
+        aria-label="Tickets"
+        tabindex="-1"
+        (keydown.arrowdown)="$event.preventDefault(); stepped.emit(1)"
+        (keydown.arrowup)="$event.preventDefault(); stepped.emit(-1)"
+      >
         @for (ticket of current.data.items; track ticket.id) {
           <app-ticket-row
             [ticket]="ticket"
             [active]="ticket.id === filter().sel"
+            [tabbable]="ticket.id === tabStop()"
             (selected)="pick($event)"
             (opened)="openTicket($event)"
           />
@@ -79,9 +87,14 @@
   }
   <div class="list-foot">
     <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
-    <span class="keys"><span class="kbd">A</span> asignarme</span>
-    <span class="keys"><span class="kbd">E</span> estado</span>
-    <span class="keys"><span class="kbd">R</span> responder</span>
+    <!-- Solo los atajos que valen acá: sin vista previa no hay nada que asignar ni responder. -->
+    @if (wideScreen()) {
+      @if (staff) {
+        <span class="keys"><span class="kbd">A</span> asignarme</span>
+      }
+      <span class="keys"><span class="kbd">E</span> estado</span>
+      <span class="keys"><span class="kbd">R</span> responder</span>
+    }
     <app-paginator
       [page]="data()?.page ?? 1"
       [pageSize]="data()?.pageSize ?? 25"

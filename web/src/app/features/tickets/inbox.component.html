@@ -1,4 +1,10 @@
-<app-ticket-list #list (picked)="list.select($event)" />
+<app-ticket-list
+  #list
+  appInboxKeys
+  (inboxKey)="onKey($event)"
+  (picked)="list.select($event)"
+  (stepped)="step($event)"
+/>
 <!-- En pantallas angostas la vista previa no existe: ni se crea ni pide nada. -->
 @if (wide()) {
   <div class="pane">

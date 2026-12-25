@@ -37,8 +37,10 @@ export class TicketActionsComponent {
   private readonly tickets = inject(TicketsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toasts = inject(ToastService);
-  private readonly role = inject(AuthService).role();
+  private readonly auth = inject(AuthService);
+  private readonly role = this.auth.role();
   private readonly closeDialog = viewChild.required(ConfirmDialogComponent);
+  private readonly statusMenu = viewChild<OptionMenuComponent<TicketStatus>>('statusMenu');
 
   readonly ticket = input.required<TicketDetail>();
   /** Con el ticket que confirmó la API; sin él, lo que se ve quedó viejo y hay que recargar. */
@@ -72,6 +74,19 @@ export class TicketActionsComponent {
       ...all.map((u) => ({ value: u.id, label: u.name, initials: initials(u.name) })),
     ];
   });
+
+  /** El atajo A: no hace nada si ya es mío, está cerrado o no soy del equipo. */
+  assignToMe(): void {
+    const me = this.auth.user()?.id;
+    const { assignedToId, status } = this.ticket();
+    if (!this.staff || me === undefined || assignedToId === me || status === 'Cerrado') return;
+    this.assign(me);
+  }
+
+  /** El atajo E: sin transiciones no hay menú. */
+  openStatus(): void {
+    this.statusMenu()?.show();
+  }
 
   protected loadAssignees(): void {
     if (this.loadingUsers()) return;

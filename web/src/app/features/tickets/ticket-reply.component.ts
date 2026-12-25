@@ -62,6 +62,11 @@ export class TicketReplyComponent {
     nextStatuses(this.ticket().status, this.role).includes('EnEspera'),
   );
 
+  /** El atajo R. Un ticket cerrado no tiene caja. */
+  focus(): void {
+    this.field()?.nativeElement.focus();
+  }
+
   protected setInternal(internal: boolean): void {
     // Con un envío en curso el modo no cambia.
     if (!this.sending()) this.internal.set(internal);

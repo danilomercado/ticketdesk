@@ -343,7 +343,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/inbox-keys.directive.ts`, `features/tickets/inbox.component.*`, `features/tickets/ticket-list.component.*`
 - Detalle: los atajos se ignoran al escribir, con modificadores o con un menú o diálogo abierto. Una sola parada de Tab en la lista. El pie muestra solo los atajos que valen para el rol y el ancho.
 - Tests: J mueve la selección; escribir "j" en la búsqueda no la mueve; R pone el foco en la respuesta.
-- Estado: pendiente
+- Estado: hecha
 
 ### T6.4c Bandeja: no perder el borrador
 - Objetivo: con texto en la caja de respuesta, J, K y el clic en otra fila piden confirmación.

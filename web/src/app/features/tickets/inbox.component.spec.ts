@@ -33,7 +33,17 @@ describe('InboxComponent', () => {
   let opened: number[];
   let changes: Subject<void>;
   let missing: number[];
+  let assigned: [number, number | null][];
+  let status: 'EnProgreso' | 'Cerrado';
+  let owner: number | null;
+  const ticket = (id: number) =>
+    detail({ id, title: `Ticket ${id}`, status, assignedToId: owner, assignedToName: 'Otra' });
   const tickets = {
+    assign: (id: number, userId: number | null) => {
+      assigned.push([id, userId]);
+      return of(ticket(id));
+    },
+    assignees: () => of([]),
     list: (query: TicketListQuery) => {
       const reply = new Subject<TicketListResponse>();
       lists.push({ query, reply });
@@ -43,7 +53,7 @@ describe('InboxComponent', () => {
       opened.push(id);
       return missing.includes(id)
         ? throwError(() => new ApiError(404, 'No está.'))
-        : of(detail({ id, title: `Ticket ${id}` }));
+        : of(ticket(id));
     },
     comments: () => of([]),
     systems: () => of([]),
@@ -56,6 +66,9 @@ describe('InboxComponent', () => {
     lists = [];
     opened = [];
     missing = [];
+    assigned = [];
+    status = 'EnProgreso';
+    owner = null;
     changes = new Subject();
     role.set('Tecnico');
     wide.set(true);
@@ -252,6 +265,194 @@ describe('InboxComponent', () => {
     lists[1].reply.error(new ApiError(500, 'x'));
     await stable();
     expect(el.querySelector('app-ticket-list [role="alert"]')).not.toBeNull();
+  });
+
+  function keys(stable: () => Promise<unknown>) {
+    return async (key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+      await stable();
+      return event;
+    };
+  }
+
+  it('J y K mueven la selección y el foco, con replaceUrl y sin pasar de los extremos', async () => {
+    const { router, rows, selected, preview, stable } = await render();
+    const press = keys(stable);
+    const navigate = vi.spyOn(router, 'navigate');
+    await press('k');
+    expect(selected()).toEqual([]);
+
+    await press('j');
+    expect(selected()).toEqual(['#1']);
+    expect(preview()).toBe('Ticket 1');
+    expect(document.activeElement).toBe(rows()[0]);
+    expect(navigate.mock.lastCall?.[1]?.replaceUrl).toBe(true);
+
+    await press('J');
+    await press('j', { repeat: true });
+    await press('j');
+    expect(selected()).toEqual(['#3']);
+    await press('k');
+    expect(selected()).toEqual(['#2']);
+    expect(document.activeElement).toBe(rows()[1]);
+    expect(lists).toHaveLength(1);
+  });
+
+  it('las flechas sobre la lista hacen lo mismo, y hay una sola parada de Tab', async () => {
+    const { rows, selected, stable } = await render('/tickets?sel=2');
+    const press = keys(stable);
+    const tabbable = () => rows().map((row) => row.getAttribute('tabindex'));
+    expect(tabbable()).toEqual(['-1', '0', '-1']);
+
+    rows()[1].focus();
+    const down = await press('ArrowDown');
+    expect(down.defaultPrevented).toBe(true);
+    expect(selected()).toEqual(['#3']);
+    expect(tabbable()).toEqual(['-1', '-1', '0']);
+    await press('ArrowUp');
+    expect(selected()).toEqual(['#2']);
+  });
+
+  it('sin elegido, la parada de Tab es la primera fila', async () => {
+    const { rows } = await render();
+    expect(rows().map((row) => row.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+  });
+
+  for (const [key, expected] of [
+    ['j', '#3'],
+    ['k', '#1'],
+  ]) {
+    it(`si el elegido salió de la vista, ${key.toUpperCase()} sigue desde su lugar`, async () => {
+      const { selected, preview, answer, stable } = await render('/tickets?sel=2');
+      changes.next();
+      await answer(response([1, 3]));
+      expect(preview()).toBe('Ticket 2');
+      await keys(stable)(key);
+      expect(selected()).toEqual([expected]);
+    });
+  }
+
+  it('escribir "j" en la búsqueda no mueve la selección ni bloquea la letra', async () => {
+    const { el, selected, preview, stable } = await render();
+    el.querySelector('input')!.focus();
+    const event = await keys(stable)('j');
+    expect(event.defaultPrevented).toBe(false);
+    expect(selected()).toEqual([]);
+    expect(preview()).toBeNull();
+  });
+
+  for (const [name, init] of [
+    ['Ctrl', { ctrlKey: true }],
+    ['Alt', { altKey: true }],
+    ['Meta', { metaKey: true }],
+  ] as const) {
+    it(`con ${name} no actúa`, async () => {
+      const { selected, stable } = await render();
+      const event = await keys(stable)('j', init);
+      expect(event.defaultPrevented).toBe(false);
+      expect(selected()).toEqual([]);
+    });
+  }
+
+  it('R pone el foco en la respuesta y / en el buscador', async () => {
+    const { el, stable } = await render('/tickets?sel=2');
+    const press = keys(stable);
+    await press('r');
+    expect(document.activeElement).toBe(el.querySelector('textarea'));
+    // Escribiendo, los atajos no actúan.
+    await press('/');
+    expect(document.activeElement).toBe(el.querySelector('textarea'));
+    (document.activeElement as HTMLElement).blur();
+    const slash = await press('/');
+    expect(slash.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('.search input'));
+  });
+
+  it('A me asigna el ticket', async () => {
+    const { stable } = await render('/tickets?sel=2');
+    await keys(stable)('a');
+    expect(assigned).toEqual([[2, 3]]);
+  });
+
+  for (const [name, setup] of [
+    ['ya es mío', () => (owner = 3)],
+    ['está cerrado', () => (status = 'Cerrado')],
+    ['soy Cliente', () => role.set('Cliente')],
+    ['la tecla queda apretada', () => undefined],
+  ] as const) {
+    it(`A no hace nada si ${name}`, async () => {
+      setup();
+      const { stable } = await render('/tickets?sel=2');
+      await keys(stable)('a', { repeat: name === 'la tecla queda apretada' });
+      expect(assigned).toEqual([]);
+    });
+  }
+
+  it('A, E y R sin elegido no hacen nada', async () => {
+    const { el, stable } = await render();
+    const press = keys(stable);
+    for (const key of ['a', 'e', 'r']) await press(key);
+    expect(assigned).toEqual([]);
+    expect(opened).toEqual([]);
+    expect(el.querySelector('[aria-expanded="true"]')).toBeNull();
+  });
+
+  it('E abre el menú de estado, y con él abierto los atajos se ignoran', async () => {
+    const { el, selected, stable } = await render('/tickets?sel=2');
+    const press = keys(stable);
+    await press('e');
+    expect(el.querySelector('.status [role="listbox"]')).not.toBeNull();
+    await press('j');
+    expect(selected()).toEqual(['#2']);
+    await press('Escape');
+    await press('j');
+    expect(selected()).toEqual(['#3']);
+  });
+
+  it('E en un ticket sin transiciones no hace nada', async () => {
+    status = 'Cerrado';
+    const { el, stable } = await render('/tickets?sel=2');
+    await keys(stable)('e');
+    expect(el.querySelector('[aria-expanded="true"]')).toBeNull();
+  });
+
+  it('con un diálogo abierto se ignoran', async () => {
+    const { el, selected, stable } = await render('/tickets?sel=2');
+    el.querySelector('dialog')!.showModal();
+    await keys(stable)('j');
+    expect(selected()).toEqual(['#2']);
+  });
+
+  for (const [who, isWide, expected] of [
+    ['Tecnico', true, ['J K moverse', 'A asignarme', 'E estado', 'R responder']],
+    ['Cliente', true, ['J K moverse', 'E estado', 'R responder']],
+    ['Tecnico', false, ['J K moverse']],
+  ] as const) {
+    it(`pie de ${who} en pantalla ${isWide ? 'ancha' : 'angosta'}`, async () => {
+      role.set(who);
+      wide.set(isWide);
+      const { el } = await render();
+      const hints = Array.from(el.querySelectorAll('.keys'), (k) =>
+        k.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+      expect(hints).toEqual(expected);
+    });
+  }
+
+  it('angosta: J mueve la fila activa sin abrir nada', async () => {
+    wide.set(false);
+    const { router, selected, rows, stable } = await render();
+    await keys(stable)('j');
+    expect(router.url).toBe('/tickets?sel=1');
+    expect(selected()).toEqual(['#1']);
+    expect(document.activeElement).toBe(rows()[0]);
+    expect(opened).toEqual([]);
   });
 
   it('elegir un ticket no descarta la búsqueda pendiente', async () => {

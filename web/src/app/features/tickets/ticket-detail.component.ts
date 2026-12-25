@@ -85,6 +85,9 @@ export class TicketDetailComponent {
   protected readonly stale = signal<string | null>(null);
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
   private retried = false;
+  // Para los atajos de la bandeja: solo existen con el ticket cargado.
+  private readonly actions = viewChild(TicketActionsComponent);
+  private readonly reply = viewChild(TicketReplyComponent);
 
   /** De la ruta llega como texto. */
   readonly id = input.required({ transform: numberAttribute });
@@ -151,6 +154,18 @@ export class TicketDetailComponent {
       const ticket = this.ticket();
       if (ticket && !this.preview()) title.setTitle(`#${ticket.id} · TicketDesk`);
     });
+  }
+
+  assignToMe(): void {
+    this.actions()?.assignToMe();
+  }
+
+  openStatus(): void {
+    this.actions()?.openStatus();
+  }
+
+  focusReply(): void {
+    this.reply()?.focus();
   }
 
   /** Tras una acción: vuelve a pedir todo sin esqueleto ni desmontar la pantalla. */
