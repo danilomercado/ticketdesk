@@ -282,7 +282,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/ticket-filters.component.*`, `features/tickets/ticket-list.component.*`
 - Detalle: `valueChanges` + `debounceTime(300)` + `distinctUntilChanged`; el `switchMap` del listado cancela el pedido anterior. Chips y orden son `<select>` nativos. El botón "Filtro" del diseño no va: los tres filtros ya están a la vista.
 - Tests: escribir rápido dispara una sola request; quitar un chip actualiza la URL.
-- Estado: pendiente
+- Estado: hecha
 
 ### T6.2 Formulario de alta y edición
 - Objetivo: `design/ticket-form.html` en Reactive Forms, uno solo para alta y edición.

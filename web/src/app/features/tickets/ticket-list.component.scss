@@ -14,31 +14,9 @@
   min-width: 0;
   min-height: 0;
 }
-.list-head {
-  padding: 16px 20px 12px;
-  border-bottom: 1px solid var(--line);
-  display: grid;
-  gap: 12px;
-}
-.top {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
 h1 {
   font-size: var(--fs-xl);
   font-weight: 600;
-}
-.sort {
-  margin-left: auto;
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 .rows {
   overflow: auto;
@@ -86,12 +64,6 @@ app-paginator {
 @media (max-width: 760px) {
   :host {
     height: auto;
-  }
-  .list-head {
-    padding: 14px 16px 12px;
-  }
-  .top {
-    flex-wrap: wrap;
   }
   h1 {
     flex: 1 1 100%;

@@ -297,6 +297,12 @@ describe('ShellComponent', () => {
     });
   }
 
+  it('un Cliente que filtra por sistema sigue viendo marcada su vista', async () => {
+    const { all, go } = await render('Cliente');
+    await go('/tickets?systemId=3');
+    expect(names(all('.side [aria-current="page"]'))).toEqual(['Abiertos, 3']);
+  });
+
   it('un Cliente en una vista que no tiene marca "Abiertos"', async () => {
     const { all, go } = await render('Cliente');
     await go('/tickets?view=overdue');

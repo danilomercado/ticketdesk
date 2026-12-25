@@ -14,6 +14,6 @@ export function navKey(tree: UrlTree, isClient: boolean): string {
   if (first !== 'tickets' || !(path.length === 1 || detail)) return `/${path.join('/')}`;
 
   const { view, systemId } = parseTicketFilter(tree.queryParamMap, isClient);
-  // Con vista y sistema a la vez se marca la vista.
-  return `${INBOX_KEY}${view === 'active' ? (systemId ?? view) : view}`;
+  // Con vista y sistema a la vez se marca la vista. El Cliente no tiene links de sistemas.
+  return `${INBOX_KEY}${view === 'active' && !isClient ? (systemId ?? view) : view}`;
 }

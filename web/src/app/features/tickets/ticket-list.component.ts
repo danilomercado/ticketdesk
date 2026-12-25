@@ -9,12 +9,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  LucideChevronDown,
   LucideDynamicIcon,
-  LucideFunnel,
   LucideInbox,
   LucideRotateCw,
-  LucideSearch,
   LucideSearchX,
   LucideTriangleAlert,
 } from '@lucide/angular';
@@ -29,6 +26,7 @@ import {
   toListQuery,
   toUrlParams,
 } from '../../shared/ticket-views';
+import { TicketFiltersComponent } from './ticket-filters.component';
 import { TicketRowComponent } from './ticket-row.component';
 import { TicketListResponse } from './ticket.model';
 import { TicketsService } from './tickets.service';
@@ -40,10 +38,16 @@ type ListState =
 
 const LOADING: ListState = { status: 'loading' };
 
-// Orden, búsqueda y chips todavía no hacen nada: llegan en T6.1b.
+// Los atajos de teclado y la vista previa llegan en T6.4.
 @Component({
   selector: 'app-ticket-list',
-  imports: [LucideDynamicIcon, PaginatorComponent, RouterLink, TicketRowComponent],
+  imports: [
+    LucideDynamicIcon,
+    PaginatorComponent,
+    RouterLink,
+    TicketFiltersComponent,
+    TicketRowComponent,
+  ],
   templateUrl: './ticket-list.component.html',
   styleUrl: './ticket-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,40 +80,14 @@ export class TicketListComponent {
     { initialValue: LOADING },
   );
 
-  // El nombre del sistema solo hace falta si la URL filtra por uno. undefined: se está buscando;
-  // null: no existe o no se pudo saber.
-  private readonly pickedSystem = toSignal(
-    this.filter$.pipe(
-      switchMap(({ systemId }) =>
-        systemId === undefined
-          ? of(undefined)
-          : this.tickets.systems().pipe(
-              map((systems) => systems.find((system) => system.id === systemId)?.name ?? null),
-              catchError(() => of(null)),
-              startWith(undefined),
-            ),
-      ),
-    ),
-  );
-  private readonly systemName = computed(() => {
-    if (this.filter().systemId === undefined) return undefined;
-    const state = this.state();
-    return (
-      this.pickedSystem() ?? (state.status === 'ready' ? state.data.items[0].systemName : null)
-    );
-  });
-  protected readonly systemChip = computed(() => {
+  // undefined: se están buscando; null: no se pudieron saber.
+  protected readonly systems = toSignal(this.tickets.systems().pipe(catchError(() => of(null))));
+  protected readonly systemName = computed(() => {
     const { systemId } = this.filter();
-    if (systemId === undefined) return 'todos';
-    return this.systemName() ?? (this.pickedSystem() === undefined ? '…' : `#${systemId}`);
-  });
-
-  protected readonly view = computed(() => TICKET_VIEWS[this.filter().view]);
-  protected readonly title = computed(() => {
-    const view = this.view();
-    const label = (this.auth.role() === 'Cliente' && view.clientLabel) || view.label;
-    // Sin vista manda el sistema; sin su nombre, queda el título de la vista.
-    return this.filter().view === 'active' ? (this.systemName() ?? label) : label;
+    if (systemId === undefined) return null;
+    const picked = this.systems()?.find((system) => system.id === systemId);
+    const state = this.state();
+    return picked?.name ?? (state.status === 'ready' ? state.data.items[0].systemName : null);
   });
   protected readonly data = computed(() => {
     const state = this.state();
@@ -118,6 +96,14 @@ export class TicketListComponent {
   protected readonly filtered = computed(() => {
     const { status, priority, systemId, q } = this.filter();
     return [status, priority, systemId, q].some((value) => value !== undefined);
+  });
+
+  protected readonly view = computed(() => TICKET_VIEWS[this.filter().view]);
+  protected readonly title = computed(() => {
+    const view = this.view();
+    const label = (this.auth.role() === 'Cliente' && view.clientLabel) || view.label;
+    // Sin vista manda el sistema; sin su nombre, queda el título de la vista.
+    return this.filter().view === 'active' ? (this.systemName() ?? label) : label;
   });
 
   protected readonly countLabel = computed(() => {
@@ -165,9 +151,6 @@ export class TicketListComponent {
   }
 
   protected readonly skeletons = [1, 2, 3, 4];
-  protected readonly downIcon = LucideChevronDown;
-  protected readonly searchIcon = LucideSearch;
-  protected readonly filterIcon = LucideFunnel;
   protected readonly inboxIcon = LucideInbox;
   protected readonly noMatchIcon = LucideSearchX;
   protected readonly alertIcon = LucideTriangleAlert;

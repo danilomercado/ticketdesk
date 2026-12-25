@@ -34,8 +34,6 @@ interface TicketView {
   label: string;
   /** Solo las vistas que ve un Cliente. */
   clientLabel?: string;
-  /** Lo que muestra el chip "Estado". */
-  chip: string;
   /** Estados que se pueden elegir sin salir de la vista. El primero es el que muestra sola. */
   statuses: StatusChoice[];
   query: TicketListQuery;
@@ -46,43 +44,50 @@ export const TICKET_VIEWS: Record<TicketViewKey, TicketView> = {
   active: {
     label: 'Activos del equipo',
     clientLabel: 'Abiertos',
-    chip: 'activos',
     statuses: ANY_STATUS,
     query: { status: ACTIVE_STATUSES },
   },
   mine: {
     label: 'Asignados a mí',
-    chip: 'activos',
     statuses: ANY_STATUS,
     query: { view: 'mine', status: ACTIVE_STATUSES },
   },
   unassigned: {
     label: 'Sin asignar',
-    chip: 'activos',
     statuses: OPEN_STATUSES,
     query: { view: 'unassigned' },
   },
   overdue: {
     label: 'Vencidos',
-    chip: 'activos',
     statuses: OPEN_STATUSES,
     query: { view: 'overdue' },
   },
   waiting: {
     label: 'Esperando al cliente',
     clientLabel: 'Esperan mi respuesta',
-    chip: 'en espera',
     statuses: ['EnEspera'],
     query: { view: 'waiting' },
   },
   resolved: {
     label: 'Resueltos',
     clientLabel: 'Resueltos',
-    chip: 'resueltos',
     statuses: ['Resuelto'],
     query: { view: 'resolved' },
   },
 };
+
+/**
+ * La vista y el estado que quedan al elegir un estado. Si la vista actual no lo admite, se sale de
+ * ella.
+ */
+export function withStatus(
+  current: TicketViewKey,
+  status: StatusChoice,
+): Pick<TicketFilter, 'view' | 'status'> {
+  const view = TICKET_VIEWS[current].statuses.includes(status) ? current : 'active';
+  const isDefault = status === TICKET_VIEWS[view].statuses[0];
+  return { view, status: isDefault ? undefined : (status as TicketFilter['status']) };
+}
 
 /** Cómo se llama el listado para cada rol, y el botón que vuelve a él. */
 export const inboxTexts = (role: Role | null) =>

@@ -1,31 +1,14 @@
 <section class="list" aria-labelledby="h-list">
-  <div class="list-head">
-    <div class="top">
-      <h1 #heading id="h-list" tabindex="-1">{{ title() }}</h1>
-      <span class="muted num count">{{ countLabel() }}</span>
-      <button class="sort" type="button">
-        Más urgentes primero <svg class="i" [lucideIcon]="downIcon"></svg>
-      </button>
-    </div>
-    <label class="search">
-      <svg class="i" [lucideIcon]="searchIcon"></svg>
-      <span class="sr-only">Buscar tickets</span>
-      <input placeholder="Buscar por número, título o cliente" />
-      <span class="kbd" aria-hidden="true">/</span>
-    </label>
-    <div class="chips">
-      <button class="chip" type="button">
-        Estado <b>{{ view().chip }}</b>
-      </button>
-      <button class="chip" type="button">Prioridad <b>todas</b></button>
-      <button class="chip" type="button">
-        Sistema <b>{{ systemChip() }}</b>
-      </button>
-      <button class="chip add" type="button">
-        <svg class="i" [lucideIcon]="filterIcon"></svg>Filtro
-      </button>
-    </div>
-  </div>
+  <app-ticket-filters
+    [filter]="filter()"
+    [systems]="systems()"
+    [systemName]="systemName()"
+    (changed)="apply($event)"
+    (searched)="apply({ q: $event || undefined }, true)"
+  >
+    <h1 #heading id="h-list" tabindex="-1">{{ title() }}</h1>
+    <span class="muted num count">{{ countLabel() }}</span>
+  </app-ticket-filters>
   @let current = state();
   @switch (current.status) {
     @case ('loading') {
