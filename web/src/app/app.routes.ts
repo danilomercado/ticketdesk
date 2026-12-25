@@ -48,7 +48,8 @@ export const routes: Routes = [
         path: 'tickets/:id',
         title: 'Ticket · TicketDesk',
         canMatch: [ticketId],
-        loadComponent: pending,
+        loadComponent: () =>
+          import('./features/tickets/ticket-detail.component').then((m) => m.TicketDetailComponent),
       },
       {
         path: 'tickets/:id/editar',

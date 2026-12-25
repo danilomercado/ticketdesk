@@ -25,7 +25,13 @@ describe('rutas', () => {
     isLoggedIn: () => session() !== null,
     logout: () => defer(() => of(session.set(null))),
   };
-  const tickets = { list: () => NEVER, counts: () => NEVER, systems: () => NEVER };
+  const tickets = {
+    list: () => NEVER,
+    counts: () => NEVER,
+    systems: () => NEVER,
+    get: () => NEVER,
+    comments: () => NEVER,
+  };
 
   async function open(url: string, role: Role | null = 'Tecnico') {
     session.set(role ? user(role) : null);
@@ -46,7 +52,7 @@ describe('rutas', () => {
   for (const [url, screen, title] of [
     ['/tickets', 'app-ticket-list', 'Bandeja'],
     ['/tickets/nuevo', 'app-pending', 'Nuevo ticket'],
-    ['/tickets/12', 'app-pending', 'Ticket'],
+    ['/tickets/12', 'app-ticket-detail', 'Ticket'],
     ['/tickets/12/editar', 'app-pending', 'Editar ticket'],
     ['/admin/tablero', 'app-pending', 'Tablero'],
     ['/admin/usuarios', 'app-pending', 'Usuarios'],

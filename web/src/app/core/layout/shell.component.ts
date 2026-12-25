@@ -27,19 +27,13 @@ import {
   LucideUsers,
 } from '@lucide/angular';
 import { catchError, combineLatest, filter, forkJoin, map, of, startWith, switchMap } from 'rxjs';
-import type { Role } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { TicketsService } from '../../features/tickets/tickets.service';
 import { initials } from '../../shared/initials';
+import { ROLE_LABELS } from '../../shared/role-labels';
 import { TICKET_VIEWS, TicketViewKey } from '../../shared/ticket-views';
 import { AccountMenuComponent } from './account-menu.component';
 import { INBOX_KEY, navKey } from './nav-key';
-
-const ROLE_LABELS: Record<Role, string> = {
-  Cliente: 'Cliente',
-  Tecnico: 'Técnico',
-  Admin: 'Admin',
-};
 
 interface NavLink {
   label: string;

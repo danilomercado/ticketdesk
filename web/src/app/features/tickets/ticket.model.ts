@@ -1,3 +1,4 @@
+import type { Role } from '../../core/auth/auth.model';
 import { TicketPriority, TicketStatus } from '../../shared/ticket-meta';
 
 /** Fila de la bandeja: espejo de TicketListItem (api/TicketDesk.Api/Dtos/TicketDtos.cs). */
@@ -41,4 +42,25 @@ export interface SystemItem {
   id: number;
   code: string;
   name: string;
+}
+
+/** GET /api/tickets/{id}: la fila más lo que solo se ve al abrir el ticket. */
+export interface TicketDetail extends TicketListItem {
+  description: string;
+  systemId: number;
+  createdById: number;
+  firstResponseAt: string | null;
+  rowVersion: string;
+  history: { from: TicketStatus; to: TicketStatus; changedByName: string; changedAt: string }[];
+}
+
+/** Un mensaje de la conversación (CommentItem en CommentDtos.cs). */
+export interface CommentItem {
+  id: number;
+  body: string;
+  isInternal: boolean;
+  authorId: number;
+  authorName: string;
+  authorRole: Role;
+  createdAt: string;
 }
