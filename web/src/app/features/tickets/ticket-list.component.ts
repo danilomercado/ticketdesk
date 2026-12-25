@@ -101,9 +101,13 @@ export class TicketListComponent {
   protected readonly view = computed(() => TICKET_VIEWS[this.filter().view]);
   protected readonly title = computed(() => {
     const view = this.view();
-    const label = (this.auth.role() === 'Cliente' && view.clientLabel) || view.label;
-    // Sin vista manda el sistema; sin su nombre, queda el título de la vista.
-    return this.filter().view === 'active' ? (this.systemName() ?? label) : label;
+    const isClient = this.auth.role() === 'Cliente';
+    const label = (isClient && view.clientLabel) || view.label;
+    const { view: key, status } = this.filter();
+    if (key !== 'active') return label;
+    // Sin vista manda el sistema; con otro estado elegido, la lista ya no es la de los activos.
+    const other = isClient ? 'Mis tickets' : 'Tickets';
+    return this.systemName() ?? (status === undefined ? label : other);
   });
 
   protected readonly countLabel = computed(() => {
@@ -131,6 +135,8 @@ export class TicketListComponent {
   private loaded(data: TicketListResponse): ListState {
     const last = Math.max(1, Math.ceil(data.total / data.pageSize));
     if (data.page <= last) return { status: data.items.length ? 'ready' : 'empty', data };
+    // Si el usuario ya está yendo a otro lado, corregir la URL cancelaría su clic.
+    if (this.router.currentNavigation()) return LOADING;
     this.apply({ page: last > 1 ? last : undefined }, true);
     return LOADING;
   }

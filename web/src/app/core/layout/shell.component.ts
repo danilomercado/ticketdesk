@@ -115,7 +115,8 @@ export class ShellComponent {
     initialValue: this.router.url,
   });
   // Sistemas y cantidades: al haber sesión y al cambiar de ruta, vista o sistema (no al buscar,
-  // filtrar ni paginar). Con una navegación en curso alcanza con esperar su final. Cada respuesta queda marcada con la cuenta que la pidió.
+  // filtrar ni paginar). Con una navegación en curso alcanza con esperar su final. Cada respuesta
+  // queda marcada con la cuenta que la pidió.
   private readonly loaded = toSignal(
     combineLatest([
       toObservable(this.userId),

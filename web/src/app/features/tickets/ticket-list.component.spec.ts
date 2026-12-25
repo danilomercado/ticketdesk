@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Subject } from 'rxjs';
+import { ReplaySubject, Subject } from 'rxjs';
 import { routes } from '../../app.routes';
 import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -234,6 +234,61 @@ describe('TicketListComponent', () => {
     });
   }
 
+  it('la cantidad es la región que anuncia, siempre presente y también con cero', async () => {
+    const { el, get, text, answer } = await render();
+    const count = get('.count')!;
+    expect(count.getAttribute('role')).toBe('status');
+    expect(text('.count')).toBe('');
+    await answer(response([]));
+    expect(get('.count')).toBe(count);
+    expect(text('.count')).toBe('0 tickets');
+    expect(el.querySelectorAll('[role="status"]')).toHaveLength(1);
+  });
+
+  for (const [who, url, title] of [
+    ['Tecnico', '/tickets?status=Resuelto', 'Tickets'],
+    ['Tecnico', '/tickets?status=todos&priority=Alta', 'Tickets'],
+    ['Cliente', '/tickets?status=Cerrado', 'Mis tickets'],
+    ['Tecnico', '/tickets?priority=Alta', 'Activos del equipo'],
+    ['Cliente', '/tickets?q=a', 'Abiertos'],
+    ['Tecnico', '/tickets?view=mine&status=todos', 'Asignados a mí'],
+  ] as const) {
+    it(`${who} en ${url}: titula "${title}"`, async () => {
+      role.set(who);
+      const { text } = await render(url);
+      expect(text('h1')).toBe(title);
+    });
+  }
+
+  it('con sistema y estado elegido, el título sigue siendo el sistema', async () => {
+    const { text, stable } = await render('/tickets?status=todos&systemId=2');
+    expect(text('h1')).toBe('Tickets');
+    systems.next([{ id: 2, code: 'RRHH', name: 'Legajos' }]);
+    await stable();
+    expect(text('h1')).toBe('Legajos');
+  });
+
+  it('no corrige la página mientras el usuario está yendo a otra pantalla', async () => {
+    const { stable, last } = await render('/tickets?page=9');
+    const router = TestBed.inject(Router);
+    const gate = new ReplaySubject<boolean>(1);
+    router.resetConfig([
+      ...router.config,
+      { path: 'lenta', component: Blank, canActivate: [() => gate] },
+    ]);
+    const navigation = router.navigateByUrl('/lenta');
+    const navigate = vi.spyOn(router, 'navigate');
+
+    // Sin esperar estabilidad: incluiría la navegación retenida.
+    last().reply.next(response([], 30, 9));
+    expect(navigate).not.toHaveBeenCalled();
+    gate.next(true);
+    gate.complete();
+    expect(await navigation).toBe(true);
+    await stable();
+    expect(router.url).toBe('/lenta');
+  });
+
   it('por sistema pide los activos y usa su nombre en el título y el chip', async () => {
     const { text, chips, stable } = await render('/tickets?systemId=2');
     expect(calls[0].query).toEqual({ status: ACTIVE, systemId: 2, pageSize: 25 });
@@ -300,7 +355,8 @@ describe('TicketListComponent', () => {
   it('vacío en "Asignados a mí": texto del diseño y link a sin asignar', async () => {
     const { get, text, answer } = await render('/tickets?view=mine');
     await answer(response([]));
-    expect(get('.empty')?.getAttribute('role')).toBe('status');
+    // El anuncio lo hace la cantidad: la caja no suma un segundo mensaje.
+    expect(get('.empty')?.getAttribute('role')).toBeNull();
     expect(text('.empty h3')).toBe('No tenés tickets asignados');
     expect(text('.empty p')).toBe(
       'Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.',

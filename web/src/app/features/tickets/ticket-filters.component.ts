@@ -50,6 +50,11 @@ type ChipKey = 'status' | 'priority' | 'systemId';
 
 const clean = (text: string) => text.trim().slice(0, 100).trim();
 
+// parseTicketFilter arma las claves siempre en el mismo orden.
+const onlyPageChanged = (previous: TicketFilter | undefined, next: TicketFilter) =>
+  !!previous &&
+  JSON.stringify({ ...previous, page: undefined }) === JSON.stringify({ ...next, page: undefined });
+
 /** Cabecera de la bandeja: orden, búsqueda y chips. Muestra la URL y pide los cambios. */
 @Component({
   selector: 'app-ticket-filters',
@@ -91,6 +96,8 @@ export class TicketFiltersComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['filter']) return;
+    // Paginar o corregir la página no es otra búsqueda: lo que se está escribiendo sigue en pie.
+    if (onlyPageChanged(changes['filter'].previousValue, this.filter())) return;
     const q = this.filter().q ?? '';
     const own = q === this.typed;
     this.typed = undefined;

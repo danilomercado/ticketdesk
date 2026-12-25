@@ -3,6 +3,7 @@
   padding: 16px 20px 12px;
   border-bottom: 1px solid var(--line);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .top {
@@ -36,8 +37,27 @@
   color: var(--ink-2);
   font-size: var(--fs-sm);
 }
+// Un nombre de sistema largo se corta con puntos suspensivos en vez de ensanchar la pantalla.
+.filter,
+.pick {
+  min-width: 0;
+  max-width: 100%;
+}
 .filter {
   display: inline-flex;
+}
+.pick .chip {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.chip b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drop {
+  flex: none;
 }
 .removable .chip[aria-hidden] {
   border-radius: 5px 0 0 5px;

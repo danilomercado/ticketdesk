@@ -40,6 +40,11 @@ describe('filtro de la bandeja en la URL', () => {
     expect(parse({ q: `  ${'x'.repeat(100)}  ` }).q).toHaveLength(100);
   });
 
+  it('ignora un id que no entra en un int y nombres heredados de Object', () => {
+    expect(parse({ systemId: '2147483648' })).toEqual({ view: 'active' });
+    expect(parse({ priority: 'toString' })).toEqual({ view: 'active' });
+  });
+
   for (const [view, admitted, rejected] of [
     ['active', ['todos', 'Abierto', 'Resuelto', 'Cerrado'], []],
     ['mine', ['todos', 'Resuelto', 'Cerrado'], []],
