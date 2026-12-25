@@ -53,4 +53,27 @@
       </ol>
     </section>
   }
+  @if (admin) {
+    @if (failure(); as message) {
+      <div class="alert" role="alert">
+        <b>{{ message }}</b>
+      </div>
+    }
+    <button
+      class="btn btn-danger"
+      type="button"
+      [attr.aria-disabled]="deleting()"
+      (click)="deleting() || dialog.open()"
+    >
+      {{ deleting() ? 'Eliminando…' : 'Eliminar ticket' }}
+    </button>
+    <app-confirm-dialog
+      #dialog
+      [title]="'¿Eliminar el ticket #' + t.id + '?'"
+      [text]="warning()"
+      keepLabel="Conservar ticket"
+      confirmLabel="Eliminar ticket"
+      (confirmed)="remove()"
+    />
+  }
 </aside>

@@ -17,6 +17,7 @@ import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { nextStatuses } from '../../shared/ticket-meta';
+import { ToastService } from '../../shared/toast.service';
 import { TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
 
@@ -35,6 +36,7 @@ const STATUS_FAILED = 'La respuesta se envió, pero no se pudo cambiar el estado
 export class TicketReplyComponent {
   private readonly tickets = inject(TicketsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
   private readonly role = inject(AuthService).role();
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
 
@@ -77,13 +79,15 @@ export class TicketReplyComponent {
     const { id } = this.ticket();
     this.sending.set(wait ? 'wait' : 'send');
     this.failure.set(null);
+    const isInternal = this.staff && this.internal();
     this.tickets
-      .addComment(id, { body, isInternal: this.staff && this.internal() })
+      .addComment(id, { body, isInternal })
       .pipe(
         // Ya se envió: el texto se va, aunque después falle el estado.
         tap(() => {
           this.form.reset();
           this.attempted.set(false);
+          this.toasts.show(isInternal ? 'Nota guardada' : 'Respuesta enviada');
         }),
         switchMap(() =>
           wait

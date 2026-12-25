@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
+import { Role } from '../../core/auth/auth.model';
+import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TicketListQuery } from '../../shared/ticket-views';
+import { stubDialog } from '../../shared/dialog.testing';
+import { ToastService } from '../../shared/toast.service';
 import { TicketAsideComponent } from './ticket-aside.component';
 import { at, detail } from './ticket-detail.fixtures';
 import { TicketDetail, TicketListResponse } from './ticket.model';
@@ -13,7 +17,15 @@ const other = (id: number, company: string | null = 'Distribuidora Paraná Sur')
 
 describe('TicketAsideComponent', () => {
   let calls: { query: TicketListQuery; reply: Subject<TicketListResponse> }[];
+  stubDialog();
+  let role: Role;
+  let deletions: { id: number; reply: Subject<void> }[];
   const tickets = {
+    delete: (id: number) => {
+      const reply = new Subject<void>();
+      deletions.push({ id, reply });
+      return reply;
+    },
     list: (query: TicketListQuery) => {
       const reply = new Subject<TicketListResponse>();
       calls.push({ query, reply });
@@ -21,14 +33,23 @@ describe('TicketAsideComponent', () => {
     },
   };
 
-  beforeEach(() => (calls = []));
+  beforeEach(() => {
+    calls = [];
+    deletions = [];
+    role = 'Tecnico';
+  });
 
   async function render(ticket: TicketDetail = detail()) {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: TicketsService, useValue: tickets }],
+      providers: [
+        provideRouter([]),
+        { provide: TicketsService, useValue: tickets },
+        { provide: AuthService, useValue: { role: () => role } },
+      ],
     });
     const fixture = TestBed.createComponent(TicketAsideComponent);
     fixture.componentRef.setInput('ticket', ticket);
+    fixture.componentRef.setInput('comments', 2);
     TestBed.tick();
     const el = fixture.nativeElement as HTMLElement;
     const clean = (node: Element) => node.textContent?.replace(/\s+/g, ' ').trim();
@@ -131,4 +152,87 @@ describe('TicketAsideComponent', () => {
     expect(el.querySelector('.related, [role="alert"]')).toBeNull();
     expect(all('h2')).toEqual(['Datos', 'Recorrido del estado']);
   });
+
+  const press = async (view: Awaited<ReturnType<typeof render>>, label: string) => {
+    Array.from(view.el.querySelectorAll('button'))
+      .find((b) => b.textContent!.trim() === label)!
+      .click();
+    await view.fixture.whenStable();
+  };
+  const trigger = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.btn-danger')!;
+
+  for (const other of ['Cliente', 'Tecnico'] as const) {
+    it(`${other} no puede eliminar`, async () => {
+      role = other;
+      const { el } = await render();
+      expect(el.querySelector('.btn-danger, dialog')).toBeNull();
+    });
+  }
+
+  for (const [count, text] of [
+    [0, 'No se puede deshacer.'],
+    [1, 'Se borra también su comentario. No se puede deshacer.'],
+    [2, 'Se borran también sus 2 comentarios. No se puede deshacer.'],
+  ] as const) {
+    it(`la confirmación cuenta ${count} comentarios`, async () => {
+      role = 'Admin';
+      const view = await render();
+      view.fixture.componentRef.setInput('comments', count);
+      await view.fixture.whenStable();
+      expect(view.el.querySelector('dialog h2')!.textContent).toBe('¿Eliminar el ticket #12?');
+      expect(view.el.querySelector('dialog p')!.textContent).toBe(text);
+    });
+  }
+
+  it('cancelar el diálogo no borra', async () => {
+    role = 'Admin';
+    const view = await render();
+    trigger(view.el).click();
+    expect(view.el.querySelector('dialog')!.open).toBe(true);
+    await press(view, 'Conservar ticket');
+    expect(view.el.querySelector('dialog')!.open).toBe(false);
+    expect(deletions).toHaveLength(0);
+  });
+
+  it('confirmar borra una sola vez, avisa y va a la bandeja reemplazando el historial', async () => {
+    role = 'Admin';
+    const view = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    trigger(view.el).click();
+    await press(view, 'Eliminar ticket');
+    // El primero con ese texto es el que abre; la confirmación está en el diálogo.
+    view.el.querySelector<HTMLElement>('.btn-danger-solid')!.click();
+    await view.fixture.whenStable();
+    expect(deletions.map((d) => d.id)).toEqual([12]);
+    expect(trigger(view.el).textContent!.trim()).toBe('Eliminando…');
+    trigger(view.el).click();
+    expect(view.el.querySelector('dialog')!.open).toBe(false);
+    deletions[0].reply.next();
+    await view.fixture.whenStable();
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Ticket #12 eliminado');
+    expect(navigate).toHaveBeenCalledWith(['/tickets'], {
+      queryParamsHandling: 'preserve',
+      replaceUrl: true,
+    });
+  });
+
+  for (const [status, reloads] of [
+    [500, 0],
+    [404, 1],
+  ]) {
+    it(`si borrar falla con ${status}: alerta en el lugar, sin toast`, async () => {
+      role = 'Admin';
+      const view = await render();
+      let gone = 0;
+      view.fixture.componentInstance.gone.subscribe(() => gone++);
+      view.el.querySelector<HTMLElement>('.btn-danger-solid')!.click();
+      await view.fixture.whenStable();
+      deletions[0].reply.error(new ApiError(status, 'No se pudo.'));
+      await view.fixture.whenStable();
+      expect(view.el.querySelector('[role="alert"]')!.textContent!.trim()).toBe('No se pudo.');
+      expect(trigger(view.el).getAttribute('aria-disabled')).toBe('false');
+      expect(TestBed.inject(ToastService).message()).toBeNull();
+      expect(gone).toBe(reloads);
+    });
+  }
 });

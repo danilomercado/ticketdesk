@@ -70,6 +70,17 @@ describe('TicketsService', () => {
     expect(request.body).toStrictEqual({ assignedToId: null });
   });
 
+  it('borra con DELETE y avisa el cambio', () => {
+    const { service, http } = setup();
+    let changes = 0;
+    service.changes.subscribe(() => changes++);
+    service.delete(12).subscribe();
+    const request = http.expectOne('/api/tickets/12');
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expect(changes).toBe(1);
+  });
+
   it('pide cantidades y sistemas', () => {
     const { service, http } = setup();
     service.counts().subscribe();

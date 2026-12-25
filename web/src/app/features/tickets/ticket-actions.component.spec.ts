@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { stubDialog } from '../../shared/dialog.testing';
 import { TicketStatus } from '../../shared/ticket-meta';
+import { ToastService } from '../../shared/toast.service';
 import { TicketActionsComponent } from './ticket-actions.component';
 import { detail } from './ticket-detail.fixtures';
 import { AssignableUser, TicketDetail } from './ticket.model';
@@ -133,6 +134,20 @@ describe('TicketActionsComponent', () => {
     expect(calls.map(({ kind, value }) => [kind, value])).toEqual([['assign', null]]);
   });
 
+  for (const [name, text] of [
+    ['Sofía Benítez', 'Asignado a Sofía Benítez'],
+    [null, 'Ticket sin asignar'],
+  ] as const) {
+    it(`al confirmar avisa "${text}"`, async () => {
+      const view = await render();
+      await view.openAssignee();
+      await view.loadUsers();
+      await view.click(view.option(name ?? 'Sin asignar'));
+      calls[0].reply.next(detail({ assignedToId: name ? 5 : null, assignedToName: name }));
+      expect(TestBed.inject(ToastService).message()?.text).toBe(text);
+    });
+  }
+
   it('si falla la lista de asignables, ofrece reintentar', async () => {
     const view = await render();
     await view.openAssignee();
@@ -158,8 +173,10 @@ describe('TicketActionsComponent', () => {
     expect(view.options()).toEqual([]);
     expect(calls).toHaveLength(1);
     const updated = detail({ status: 'Resuelto' });
+    expect(TestBed.inject(ToastService).message()).toBeNull();
     calls[0].reply.next(updated);
     await view.stable();
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Estado cambiado a Resuelto');
     expect(view.emitted).toEqual([updated]);
   });
 
@@ -173,6 +190,7 @@ describe('TicketActionsComponent', () => {
         'El ticket cambió mientras tanto. Ya ves la última versión.',
       );
       expect(view.emitted).toEqual([undefined]);
+      expect(TestBed.inject(ToastService).message()).toBeNull();
       expect(view.get('app-status-badge').textContent).toBe('En progreso');
     });
   }

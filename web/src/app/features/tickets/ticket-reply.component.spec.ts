@@ -4,6 +4,7 @@ import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { nextStatuses, TicketStatus } from '../../shared/ticket-meta';
+import { ToastService } from '../../shared/toast.service';
 import { comment, detail } from './ticket-detail.fixtures';
 import { TicketReplyComponent } from './ticket-reply.component';
 import { CommentItem, CommentRequest, TicketDetail } from './ticket.model';
@@ -124,6 +125,7 @@ describe('TicketReplyComponent', () => {
     await accept();
     expect(get<HTMLTextAreaElement>('textarea').value).toBe('');
     expect(changes()).toBe(1);
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Nota guardada');
     expect(statuses).toHaveLength(0);
     // Sigue en modo nota: lo próximo no sale al cliente sin elegirlo.
     expect(get('form').classList.contains('note')).toBe(true);
@@ -177,6 +179,7 @@ describe('TicketReplyComponent', () => {
     expect(statuses).toHaveLength(0);
     expect(get<HTMLTextAreaElement>('textarea').value).toBe('Hola');
     expect(text('[role="alert"]')).toBe('El servidor tuvo un problema.');
+    expect(TestBed.inject(ToastService).message()).toBeNull();
     expect(changes()).toBe(0);
   });
 
@@ -194,6 +197,7 @@ describe('TicketReplyComponent', () => {
     statuses[0].reply.complete();
     await stable();
     expect(changes()).toBe(1);
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Respuesta enviada');
     expect(document.activeElement).toBe(get('textarea'));
   });
 

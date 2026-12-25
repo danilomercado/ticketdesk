@@ -19,6 +19,7 @@ import { initials } from '../../shared/initials';
 import { MenuOption, OptionMenuComponent } from '../../shared/option-menu.component';
 import { StatusBadgeComponent } from '../../shared/ticket-badges.component';
 import { nextStatuses, TICKET_STATUS, TicketStatus } from '../../shared/ticket-meta';
+import { ToastService } from '../../shared/toast.service';
 import { AssignableUser, TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
 
@@ -35,6 +36,7 @@ const CHANGED = 'El ticket cambió mientras tanto. Ya ves la última versión.';
 export class TicketActionsComponent {
   private readonly tickets = inject(TicketsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
   private readonly role = inject(AuthService).role();
   private readonly closeDialog = viewChild.required(ConfirmDialogComponent);
 
@@ -97,20 +99,32 @@ export class TicketActionsComponent {
   }
 
   protected changeStatus(status: TicketStatus): void {
-    this.apply(() => this.tickets.changeStatus(this.ticket().id, status));
+    this.apply(
+      () => this.tickets.changeStatus(this.ticket().id, status),
+      () => `Estado cambiado a ${TICKET_STATUS[status].label}`,
+    );
   }
 
   protected assign(userId: number | null): void {
-    this.apply(() => this.tickets.assign(this.ticket().id, userId));
+    this.apply(
+      () => this.tickets.assign(this.ticket().id, userId),
+      ({ assignedToName: name }) => (name ? `Asignado a ${name}` : 'Ticket sin asignar'),
+    );
   }
 
   // Sin takeUntilDestroyed: irse de la pantalla no cancela un cambio ya pedido.
-  private apply(request: () => Observable<TicketDetail>): void {
+  private apply(
+    request: () => Observable<TicketDetail>,
+    success: (ticket: TicketDetail) => string,
+  ): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.failure.set(null);
     request().subscribe({
-      next: (ticket) => this.done(null, ticket),
+      next: (ticket) => {
+        this.toasts.show(success(ticket));
+        this.done(null, ticket);
+      },
       error: ({ status, message }: ApiError) => {
         // Los textos de estos códigos nombran estados como los guarda la API.
         const outdated = [400, 404, 409].includes(status);

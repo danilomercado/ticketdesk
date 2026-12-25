@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Role } from '../../core/auth/auth.model';
 import { ApiError } from '../../core/http/api-error';
 import { detail } from './ticket-detail.fixtures';
+import { ToastService } from '../../shared/toast.service';
 import { TicketFormComponent } from './ticket-form.component';
 import {
   AssignableUser,
@@ -247,6 +248,7 @@ describe('TicketFormComponent', () => {
 
     creations[0].response.next(detail({ id: 40 }));
     await stable();
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Ticket #40 creado');
     expect(navigate).toHaveBeenCalledWith(['/tickets', 40], {
       queryParamsHandling: 'preserve',
       replaceUrl: true,
@@ -397,6 +399,7 @@ describe('TicketFormComponent', () => {
       ]);
       updates[0].response.next(current);
       await stable();
+      expect(TestBed.inject(ToastService).message()?.text).toBe('Cambios guardados');
       expect(navigate).toHaveBeenCalledWith(['/tickets', 12], {
         queryParamsHandling: 'preserve',
         replaceUrl: true,

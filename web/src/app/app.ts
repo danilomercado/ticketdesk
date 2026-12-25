@@ -8,12 +8,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { ToastComponent } from './shared/toast.component';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ToastComponent],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<router-outlet />',
+  template: '<router-outlet /><app-toast />',
 })
 export class App {
   // Al cambiar de pantalla, lo enfocado suele desaparecer y el foco cae en body: pasa al contenido.

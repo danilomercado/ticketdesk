@@ -60,6 +60,10 @@ export class TicketsService {
     return this.notify(this.http.patch<TicketDetail>(url, { assignedToId }));
   }
 
+  delete(id: number): Observable<void> {
+    return this.notify(this.http.delete<void>(`/api/tickets/${id}`));
+  }
+
   assignees(): Observable<AssignableUser[]> {
     return this.http.get<AssignableUser[]>('/api/users/assignable');
   }

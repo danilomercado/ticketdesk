@@ -30,6 +30,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import { TICKET_PRIORITY, TicketPriority } from '../../shared/ticket-meta';
 import { inboxTexts } from '../../shared/ticket-views';
+import { ToastService } from '../../shared/toast.service';
 import { AssignableUser, SystemItem, TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
 
@@ -90,6 +91,7 @@ const PRIORITY_HINTS: Record<TicketPriority, string> = {
 export class TicketFormComponent {
   private readonly tickets = inject(TicketsService);
   private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly retries = new Subject<void>();
@@ -216,6 +218,7 @@ export class TicketFormComponent {
     // Si se fue de la pantalla o ya es otro ticket, la respuesta no lo mueve.
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ id }) => {
+        this.toasts.show(ticket ? 'Cambios guardados' : `Ticket #${id} creado`);
         if (current !== this.state()) return;
         // Reemplaza el formulario en el historial: "Atrás" no vuelve a él para mandarlo otra vez.
         void this.router.navigate(['/tickets', id], {

@@ -327,7 +327,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Referencia visual: `design/screens/estados-1920.png` · `design/screens/ticket-detail-1920.png` y el HTML del prototipo.
 - Archivos: `shared/toast.service.ts`, `shared/toast.component.ts`, `features/tickets/ticket-aside.component.*`
 - Tests: cancelar el diálogo no borra; el aviso no se va con el foco o el mouse encima.
-- Estado: pendiente
+- Estado: hecha
 
 ### T6.4 Bandeja: vista previa y atajos de teclado
 - Objetivo: lista + ticket abierto al costado desde 1100 px; J/K para moverse, A asignarse, E estado, R responder, / buscar.

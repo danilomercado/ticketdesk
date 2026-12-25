@@ -138,7 +138,11 @@
       }
     </article>
     @if (t && !preview()) {
-      <app-ticket-aside [ticket]="t" />
+      <app-ticket-aside
+        [ticket]="t"
+        [comments]="current.status === 'ready' ? current.comments.length : 0"
+        (gone)="refresh()"
+      />
     }
   </div>
 }
