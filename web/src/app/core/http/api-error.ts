@@ -7,6 +7,8 @@ export class ApiError extends Error {
     message: string,
     /** Errores por campo de un ProblemDetails de validación, con la clave en camelCase. */
     readonly fieldErrors: Record<string, string[]> = {},
+    /** Extensión "code" del ProblemDetails, en los errores que la mandan. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -15,6 +17,7 @@ export class ApiError extends Error {
 
 interface ProblemDetails {
   title?: string;
+  code?: string;
   errors?: Record<string, string[]>;
 }
 
@@ -44,5 +47,6 @@ export function toApiError(error: unknown): ApiError {
     );
     return new ApiError(status, 'Revisá los datos ingresados.', Object.fromEntries(fields));
   }
-  return new ApiError(status, problem.title ?? 'No se pudo completar el pedido.');
+  const title = problem.title ?? 'No se pudo completar el pedido.';
+  return new ApiError(status, title, {}, problem.code);
 }

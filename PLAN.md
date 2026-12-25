@@ -420,6 +420,13 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: foco al abrir y cerrar; descartar cambios; no se ofrece desactivar al propio admin; recarga después de cada cambio.
 - Estado: hecha
 
+### T7.3c Código de error en los conflictos de usuarios
+- Objetivo: distinguir los dos 409 de usuarios sin deducirlo por contexto.
+- Archivos: `Services/UserService.cs`, `Controllers/UsersController.cs`, `Dtos/UserDtos.cs`, `core/http/api-error.ts`, `features/admin/user-form.component.ts`
+- Detalle: extensión `code` en el ProblemDetails (`duplicate_email`, `last_admin`). Textos sin cambios.
+- Tests: la API manda el código; sin `code`, el 409 va a la alerta.
+- Estado: hecha
+
 ---
 
 ## Fase 8: Cierre (etapa 7)
@@ -434,6 +441,8 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - El login dice que un admin puede restablecer la contraseña (texto del diseño), pero la API todavía no lo permite: hace falta un endpoint y su lugar en la pantalla de usuarios.
 - Si la sesión vence al guardar un ticket o una respuesta, lo escrito se pierde al volver a entrar. Una opción es un borrador en memoria atado al usuario; nunca en `localStorage`.
 - Salir del formulario con el guardado en curso no lo deshace: el ticket puede quedar creado sin aviso.
+- Salir de una pantalla con cambios sin guardar (usuarios, ticket) no pregunta: haría falta un `canDeactivate` común.
+- Buscar un usuario por email deja el email en la URL y en el historial; al publicar, revisar que el proxy no guarde la URL completa en sus logs.
 - La celda "Resuelto" del tablero lleva a la vista de resueltos del sistema, que no filtra por período: puede mostrar más tickets que el número.
 
 ### T8.2 README final y guion de 5 minutos

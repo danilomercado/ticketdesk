@@ -20,7 +20,8 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         """;
 
     private static readonly UserResult Forbidden = new(UserOutcome.Forbidden, Message: "Tu usuario ya no es un admin activo.");
-    private static readonly UserResult DuplicateEmail = new(UserOutcome.Conflict, Message: "Ya existe un usuario con ese email.");
+    private static readonly UserResult DuplicateEmail =
+        new(UserOutcome.Conflict, Message: "Ya existe un usuario con ese email.", Code: UserErrorCodes.DuplicateEmail);
 
     /// <summary>Null si quien pregunta ya no es un admin activo, aunque su token todavía lo diga.</summary>
     public async Task<UserListResponse?> ListAsync(UserQuery filter, int actorId, CancellationToken ct)
@@ -151,7 +152,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         if (target is { Role: Role.Admin, IsActive: true } && !staysActiveAdmin && target.Id != actorId
             && !await db.Users.AnyAsync(u => u.Id != target.Id && u.Role == Role.Admin && u.IsActive, ct))
         {
-            return new(UserOutcome.Conflict, Message: "Tiene que quedar al menos un admin activo.");
+            return new(UserOutcome.Conflict, Message: "Tiene que quedar al menos un admin activo.", Code: UserErrorCodes.LastAdmin);
         }
 
         if (!await IsActiveAdminAsync(actorId, ct))

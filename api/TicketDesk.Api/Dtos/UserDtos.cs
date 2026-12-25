@@ -96,4 +96,11 @@ public enum UserOutcome
 }
 
 /// <summary>Resultado de un alta o de un cambio; el controller lo traduce a HTTP.</summary>
-public sealed record UserResult(UserOutcome Outcome, UserItem? User = null, string? Message = null);
+public sealed record UserResult(UserOutcome Outcome, UserItem? User = null, string? Message = null, string? Code = null);
+
+/// <summary>Extensión "code" del ProblemDetails: distingue los conflictos sin comparar textos.</summary>
+public static class UserErrorCodes
+{
+    public const string DuplicateEmail = "duplicate_email";
+    public const string LastAdmin = "last_admin";
+}
