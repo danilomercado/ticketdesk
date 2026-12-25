@@ -383,7 +383,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/admin/users.component.ts|html|scss`
 - Detalle: igual que en la bandeja (`debounceTime(300)`), y "Limpiar filtros" sin resultados.
 - Tests: buscar rápido hace un solo pedido; filtrar por rol vuelve a la página 1.
-- Estado: pendiente
+- Estado: hecha
 
 ### T7.3b Alta, edición y baja de usuarios
 - Objetivo: panel lateral de alta y edición, y desactivar con confirmación.

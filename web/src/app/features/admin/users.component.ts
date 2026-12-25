@@ -7,10 +7,26 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { LucideDynamicIcon, LucideRotateCw, LucideTriangleAlert } from '@lucide/angular';
-import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
+import {
+  LucideDynamicIcon,
+  LucideRotateCw,
+  LucideSearch,
+  LucideTriangleAlert,
+} from '@lucide/angular';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+} from 'rxjs';
 import type { Role } from '../../core/auth/auth.model';
 import { toApiError } from '../../core/http/api-error';
 import { shortDate } from '../../shared/dates';
@@ -34,6 +50,15 @@ type ListState =
 const LOADING: ListState = { status: 'loading' };
 const PAGE_SIZE = 10;
 
+const ROLE_TABS: { role: Role | undefined; label: string }[] = [
+  { role: undefined, label: 'Todos' },
+  { role: 'Cliente', label: 'Clientes' },
+  { role: 'Tecnico', label: 'Técnicos' },
+  { role: 'Admin', label: 'Admin' },
+];
+
+const clean = (text: string) => text.trim().slice(0, 100).trim();
+
 /** Lee la URL. Lo inválido se trata como ausente. */
 function parseFilter(params: ParamMap): UserFilter {
   const result: UserFilter = {};
@@ -51,7 +76,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 @Component({
   selector: 'app-users',
-  imports: [LucideDynamicIcon, PaginatorComponent],
+  imports: [LucideDynamicIcon, PaginatorComponent, ReactiveFormsModule],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +89,12 @@ export class UsersComponent {
 
   private readonly filter$ = inject(ActivatedRoute).queryParamMap.pipe(map(parseFilter));
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
+
+  protected readonly search = new FormControl('', { nonNullable: true });
+  /** La búsqueda que se acaba de pedir: cuando vuelve en la URL no se toca el campo. */
+  private typed?: string;
+  /** La URL cambió por otra cosa: se descarta la búsqueda pendiente. */
+  private readonly external = new Subject<void>();
 
   // switchMap descarta la respuesta vieja; catchError va adentro para no cortar el flujo.
   protected readonly state = toSignal(
@@ -116,14 +147,51 @@ export class UsersComponent {
     );
   });
 
-  /** El único lugar que escribe la URL. */
+  constructor() {
+    this.filter$.pipe(takeUntilDestroyed()).subscribe(({ q = '' }) => this.syncSearch(q));
+    this.external
+      .pipe(
+        startWith(undefined),
+        switchMap(() =>
+          this.search.valueChanges.pipe(map(clean), debounceTime(300), distinctUntilChanged()),
+        ),
+        // Sin cambios respecto de la URL, o yéndose a otra pantalla, no hay nada que pedir.
+        filter((q) => q !== (this.filter().q ?? '') && !this.router.currentNavigation()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((q) => {
+        this.typed = q;
+        this.apply({ q: q || undefined }, true);
+      });
+  }
+
+  private syncSearch(q: string): void {
+    const own = q === this.typed;
+    this.typed = undefined;
+    if (own) return;
+    this.external.next();
+    // Si ya dice lo mismo no se reescribe: se perderían los espacios y el cursor.
+    if (clean(this.search.value) !== q) this.search.setValue(q, { emitEvent: false });
+  }
+
+  /** El único lugar que escribe la URL. Cualquier cambio de filtro vuelve a la página 1. */
   private apply(patch: UserFilter, replaceUrl = false): void {
     const queryParams = { ...this.filter(), page: undefined, ...patch };
     void this.router.navigate(['/admin/usuarios'], { queryParams, replaceUrl });
   }
 
+  // Lo escrito que todavía esperaba los 300 ms viaja con el cambio y no se pierde.
+  protected chooseRole(role: Role | undefined): void {
+    this.apply({ role, q: clean(this.search.value) || undefined });
+  }
+
   protected goTo(page: number): void {
     this.apply({ page: page > 1 ? page : undefined });
+  }
+
+  protected clearFilters(): void {
+    this.heading().nativeElement.focus();
+    this.apply({ role: undefined, q: undefined });
   }
 
   // Una página que ya no existe (URL vieja o escrita a mano) se cambia por la última.
@@ -140,8 +208,10 @@ export class UsersComponent {
     this.retries.next();
   }
 
+  protected readonly tabs = ROLE_TABS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly skeletons = [1, 2, 3, 4];
+  protected readonly searchIcon = LucideSearch;
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;
 }

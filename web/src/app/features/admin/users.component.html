@@ -8,6 +8,28 @@
   </div>
   <div class="split">
     <section class="panel" aria-label="Listado de usuarios">
+      <div class="panel-head filters">
+        <label class="search">
+          <svg class="i" [lucideIcon]="searchIcon"></svg>
+          <span class="sr-only">Buscar usuarios</span>
+          <input
+            [formControl]="search"
+            maxlength="100"
+            placeholder="Buscar por nombre, email o empresa"
+          />
+        </label>
+        <div class="seg" role="group" aria-label="Rol">
+          @for (tab of tabs; track tab.label) {
+            <button
+              type="button"
+              [attr.aria-pressed]="filter().role === tab.role"
+              (click)="chooseRole(tab.role)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      </div>
       @switch (current.status) {
         @case ('loading') {
           <div class="panel-body skeleton" aria-busy="true">
@@ -33,7 +55,13 @@
         }
         @case ('empty') {
           <div class="empty" role="status">
-            <h3>No hay usuarios</h3>
+            @if (filter().role || filter().q) {
+              <h3>Ningún usuario coincide</h3>
+              <p>Probá cambiar el rol o la búsqueda.</p>
+              <button class="btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+            } @else {
+              <h3>No hay usuarios</h3>
+            }
           </div>
         }
         @case ('ready') {

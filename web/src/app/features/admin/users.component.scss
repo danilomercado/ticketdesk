@@ -11,6 +11,12 @@
 .split > * {
   min-width: 0;
 }
+.filters {
+  flex-wrap: wrap;
+}
+.search {
+  flex: 1 1 260px;
+}
 .skeleton {
   display: grid;
   gap: 16px;

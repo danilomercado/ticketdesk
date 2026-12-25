@@ -52,12 +52,27 @@ describe('UsersComponent', () => {
       last().reply.next(data);
       await stable();
     };
+    const go = async (to: string) => {
+      await harness.navigateByUrl(to);
+      await stable();
+    };
     const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
       el.querySelector<T>(selector)!;
     const text = (selector: string) => get(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+    const input = () => get<HTMLInputElement>('.search input');
+    const type = (value: string) => {
+      input().value = value;
+      input().dispatchEvent(new Event('input'));
+    };
+    const tab = (label: string) =>
+      Array.from(el.querySelectorAll<HTMLButtonElement>('.seg button')).find(
+        (button) => button.textContent!.trim() === label,
+      )!;
     const url$ = () => TestBed.inject(Router).url;
-    return { el, get, text, answer, stable, last, url: url$ };
+    return { el, get, text, answer, go, stable, input, type, tab, last, url: url$ };
   }
+
+  afterEach(() => vi.useRealTimers());
 
   it('muestra carga y después la tabla, con rol, empresa, estado y último ingreso', async () => {
     const { el, get, text, answer } = await render();
@@ -103,6 +118,57 @@ describe('UsersComponent', () => {
     expect(calls[0].query).toEqual({ pageSize: 10 });
   });
 
+  it('escribir rápido hace un solo pedido', async () => {
+    const { type, answer, stable, url, input } = await render();
+    await answer(response([user(1)]));
+    vi.useFakeTimers();
+
+    for (const value of ['l', 'lu', 'lucia ']) {
+      type(value);
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(300);
+    vi.useRealTimers();
+    await stable();
+
+    expect(calls.map((call) => call.query)).toEqual([
+      { pageSize: 10 },
+      { q: 'lucia', pageSize: 10 },
+    ]);
+    expect(url()).toBe('/admin/usuarios?q=lucia');
+    expect(input().value).toBe('lucia ');
+  });
+
+  it('una navegación externa descarta la búsqueda pendiente y reescribe el campo', async () => {
+    const { type, answer, go, input, url } = await render('/admin/usuarios?q=ana');
+    await answer(response([user(1)]));
+    vi.useFakeTimers();
+    type('anab');
+
+    vi.useRealTimers();
+    await go('/admin/usuarios');
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    expect(input().value).toBe('');
+    expect(url()).toBe('/admin/usuarios');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('filtrar por rol vuelve a la página 1 y lleva lo escrito', async () => {
+    const { tab, type, answer, stable, url } = await render('/admin/usuarios?page=2');
+    await answer(response([user(1)], { page: 2, total: 24 }));
+    expect(tab('Todos').getAttribute('aria-pressed')).toBe('true');
+    type('sur');
+
+    tab('Clientes').click();
+    await stable();
+
+    expect(url()).toBe('/admin/usuarios?role=Cliente&q=sur');
+    expect(calls.at(-1)!.query).toEqual({ role: 'Cliente', q: 'sur', pageSize: 10 });
+    expect(tab('Clientes').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('el paginador escribe la página en la URL', async () => {
     const { get, answer, stable, url } = await render('/admin/usuarios?role=Cliente');
     await answer(response([user(1)], { total: 24 }));
@@ -120,6 +186,17 @@ describe('UsersComponent', () => {
 
     expect(url()).toBe('/admin/usuarios?page=3');
     expect(calls.at(-1)!.query).toEqual({ page: 3, pageSize: 10 });
+  });
+
+  it('sin resultados ofrece limpiar los filtros', async () => {
+    const { get, text, answer, stable, url } = await render('/admin/usuarios?role=Admin&q=zz');
+    await answer(response([]));
+    expect(text('.empty h3')).toBe('Ningún usuario coincide');
+
+    get<HTMLButtonElement>('.empty .btn').click();
+    await stable();
+
+    expect(url()).toBe('/admin/usuarios');
   });
 
   it('un error se puede reintentar', async () => {
