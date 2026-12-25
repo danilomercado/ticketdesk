@@ -26,7 +26,7 @@ import { dayTime } from '../../shared/dates';
 import { initials } from '../../shared/initials';
 import { PriorityTagComponent, StatusBadgeComponent } from '../../shared/ticket-badges.component';
 import { TICKET_STATUS } from '../../shared/ticket-meta';
-import { parseTicketFilter, TICKET_VIEWS } from '../../shared/ticket-views';
+import { inboxTexts, parseTicketFilter, TICKET_VIEWS } from '../../shared/ticket-views';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
 import { TicketAsideComponent } from './ticket-aside.component';
 import { TicketThreadComponent } from './ticket-thread.component';
@@ -127,6 +127,7 @@ export class TicketDetailComponent {
     this.retries.next();
   }
 
+  protected readonly back = inboxTexts(this.auth.role()).back;
   protected readonly dayTime = dayTime;
   protected readonly initials = initials;
   protected readonly skeletons = [1, 2, 3];

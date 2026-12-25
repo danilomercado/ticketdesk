@@ -6,7 +6,8 @@ import { authGuard, guestGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { ShellComponent } from './core/layout/shell.component';
 import { LoginComponent } from './features/auth/login.component';
-import { isId } from './shared/ticket-views';
+import { LoadErrorComponent } from './features/load-error.component';
+import { inboxTexts, isId } from './shared/ticket-views';
 
 // Con un id que no sea un entero positivo, la ruta no coincide y cae en el 404.
 const ticketId: CanMatchFn = (_route, segments) => isId(segments[1]?.path);
@@ -21,6 +22,12 @@ export const routes: Routes = [
     component: LoginComponent,
     title: 'Ingresar · TicketDesk',
     canActivate: [guestGuard],
+  },
+  // Fuera del shell y sin carga perezosa.
+  {
+    path: 'error-de-carga',
+    component: LoadErrorComponent,
+    title: 'Error de carga · TicketDesk',
   },
   {
     path: '',
@@ -39,7 +46,7 @@ export const routes: Routes = [
       },
       {
         path: 'tickets',
-        title: 'Bandeja · TicketDesk',
+        title: () => `${inboxTexts(inject(AuthService).role()).name} · TicketDesk`,
         loadComponent: () =>
           import('./features/tickets/ticket-list.component').then((m) => m.TicketListComponent),
       },

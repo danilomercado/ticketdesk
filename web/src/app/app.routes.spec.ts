@@ -90,6 +90,13 @@ describe('rutas', () => {
     });
   }
 
+  it('para el Cliente, el listado es "Mis tickets" en la pestaña y en los botones', async () => {
+    const view = await open('/tickets', 'Cliente');
+    expect(TestBed.inject(Title).getTitle()).toBe('Mis tickets · TicketDesk');
+    await view.harness.navigateByUrl('/no/existe');
+    expect(view.el.querySelector('main .empty a')?.textContent).toBe('Volver a mis tickets');
+  });
+
   for (const url of ['/tickets?view=mine', '/tickets/12/editar', '/admin/usuarios', '/no/existe']) {
     it(`sin sesión, ${url} va al login y recuerda el destino`, async () => {
       const view = await open(url, null);

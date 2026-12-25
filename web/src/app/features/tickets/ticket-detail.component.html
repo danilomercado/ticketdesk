@@ -9,7 +9,7 @@
       <h1>No encontramos este ticket</h1>
     }
     <p>Puede que se haya eliminado o que no tengas acceso.</p>
-    <a class="btn" routerLink="/tickets">Volver a la bandeja</a>
+    <a class="btn" routerLink="/tickets">{{ back }}</a>
   </div>
 } @else {
   <div [class.detail]="!preview()">

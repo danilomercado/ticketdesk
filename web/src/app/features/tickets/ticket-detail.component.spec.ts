@@ -194,6 +194,13 @@ describe('TicketDetailComponent', () => {
     });
   }
 
+  it('para el Cliente, el botón del "no encontrado" vuelve a sus tickets', async () => {
+    TestBed.overrideProvider(AuthService, { useValue: { role: () => 'Cliente' } });
+    const { text, fail } = await render();
+    await fail('ticket', 404);
+    expect(text('.empty a')).toBe('Volver a mis tickets');
+  });
+
   it('como vista previa no tiene migas, usa h2 y no cambia el título de la pestaña', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
     TestBed.inject(Title).setTitle('Bandeja · TicketDesk');

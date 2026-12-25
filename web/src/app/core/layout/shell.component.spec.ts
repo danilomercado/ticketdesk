@@ -259,6 +259,7 @@ describe('ShellComponent', () => {
     ['/tickets/1287/editar', 'Activos del equipo, 11', 'Bandeja'],
     ['/tickets/nuevo', undefined, 'Nuevo'],
     ['/tickets/abc', undefined, undefined],
+    ['/tickets/12/otra', undefined, undefined],
   ] as const) {
     it(`${url}: marca un solo link por navegación`, async () => {
       const { all, go } = await render();
@@ -269,6 +270,12 @@ describe('ShellComponent', () => {
       expect(texts(all('.tabbar [aria-current="page"]'))).toEqual(tab ? [tab] : []);
     });
   }
+
+  it('un Cliente en una vista que no tiene marca "Abiertos"', async () => {
+    const { all, go } = await render('Cliente');
+    await go('/tickets?view=overdue');
+    expect(names(all('.side [aria-current="page"]'))).toEqual(['Abiertos, 3']);
+  });
 
   it('deja Bandeja activa con cualquier query param y no en otras rutas', async () => {
     const { all, go } = await render();

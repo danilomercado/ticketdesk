@@ -1,3 +1,4 @@
+import type { Role } from '../core/auth/auth.model';
 import { TICKET_STATUS, TicketStatus } from './ticket-meta';
 
 const ACTIVE_STATUSES = (Object.keys(TICKET_STATUS) as TicketStatus[]).filter(
@@ -54,6 +55,12 @@ export const TICKET_VIEWS: Record<TicketViewKey, TicketView> = {
     query: { view: 'resolved' },
   },
 };
+
+/** Cómo se llama el listado para cada rol, y el botón que vuelve a él. */
+export const inboxTexts = (role: Role | null) =>
+  role === 'Cliente'
+    ? { name: 'Mis tickets', back: 'Volver a mis tickets' }
+    : { name: 'Bandeja', back: 'Volver a la bandeja' };
 
 /** Id válido en una URL: entero positivo que entra en un int. */
 export const isId = (value: string | null | undefined) => /^[1-9]\d{0,8}$/.test(value ?? '');

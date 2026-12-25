@@ -31,7 +31,7 @@ import { AuthService } from '../auth/auth.service';
 import { TicketsService } from '../../features/tickets/tickets.service';
 import { initials } from '../../shared/initials';
 import { ROLE_LABELS } from '../../shared/role-labels';
-import { TICKET_VIEWS, TicketViewKey } from '../../shared/ticket-views';
+import { inboxTexts, TICKET_VIEWS, TicketViewKey } from '../../shared/ticket-views';
 import { AccountMenuComponent } from './account-menu.component';
 import { INBOX_KEY, navKey } from './nav-key';
 
@@ -76,11 +76,11 @@ const ADMIN_GROUP: NavGroup = {
 
 const NEW_TAB: NavLink = { label: 'Nuevo', path: '/tickets/nuevo', icon: LucidePlus };
 const CLIENT_TABS: NavLink[] = [
-  { label: 'Mis tickets', path: '/tickets', icon: LucideList, anyView: true },
+  { label: inboxTexts('Cliente').name, path: '/tickets', icon: LucideList, anyView: true },
   NEW_TAB,
 ];
 const STAFF_TABS: NavLink[] = [
-  { label: 'Bandeja', path: '/tickets', icon: LucideInbox, anyView: true },
+  { label: inboxTexts('Tecnico').name, path: '/tickets', icon: LucideInbox, anyView: true },
   NEW_TAB,
 ];
 const ADMIN_TABS: NavLink[] = [...STAFF_TABS, ...ADMIN_GROUP.links];
@@ -168,9 +168,9 @@ export class ShellComponent {
         hot: key === 'overdue' && !!counts?.overdue,
       };
     });
-    if (isClient) return [{ title: 'Mis tickets', links: views }];
+    if (isClient) return [{ title: inboxTexts(role).name, links: views }];
 
-    const groups: NavGroup[] = [{ title: 'Bandeja', links: views }];
+    const groups: NavGroup[] = [{ title: inboxTexts(role).name, links: views }];
     if (mine?.systems.length) {
       const links = mine.systems.map((system): NavLink => ({
         label: system.name,

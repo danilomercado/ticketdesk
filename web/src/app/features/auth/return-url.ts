@@ -1,4 +1,10 @@
-import { DefaultUrlSerializer } from '@angular/router';
+import { DefaultUrlSerializer, UrlSegmentGroup } from '@angular/router';
+
+// Un outlet secundario no existe en la app: volver ahí daría siempre error.
+const onlyPrimary = (group: UrlSegmentGroup): boolean =>
+  Object.entries(group.children).every(
+    ([outlet, child]) => outlet === 'primary' && onlyPrimary(child),
+  );
 
 // Barra invertida y caracteres de control: el navegador puede reinterpretar la URL.
 const unsafe = (char: string) => char === '\\' || char < ' ' || (char >= '\x7f' && char <= '\x9f');
@@ -6,8 +12,8 @@ const unsafe = (char: string) => char === '\\' || char < ' ' || (char >= '\x7f' 
 // Con la lectura del router, para atrapar formas como "/%6Cogin" o "/(login)".
 function isUsable(url: string): boolean {
   try {
-    const tree = new DefaultUrlSerializer().parse(url);
-    return tree.root.children['primary']?.segments[0]?.path !== 'login';
+    const { root } = new DefaultUrlSerializer().parse(url);
+    return onlyPrimary(root) && root.children['primary']?.segments[0]?.path !== 'login';
   } catch {
     return false;
   }
