@@ -156,6 +156,41 @@ describe('TicketListComponent', () => {
     expect(text('h1')).toBe('Stock y depósitos');
   });
 
+  for (const [name, respond] of [
+    ['no existe', () => systems.next([{ id: 2, code: 'RRHH', name: 'Legajos' }])],
+    ['no se pudo consultar', () => systems.error(new ApiError(500, 'x'))],
+  ] as const) {
+    it(`un sistema que ${name}, sin filas: "…" mientras busca y después su número`, async () => {
+      const { text, chips, answer, stable } = await render('/tickets?systemId=999');
+      await answer(response([]));
+      expect(chips()[2]).toBe('…');
+
+      respond();
+      await stable();
+      expect(chips()[2]).toBe('#999');
+      expect(text('h1')).toBe('Activos del equipo');
+    });
+  }
+
+  for (const [url, selector] of [
+    ['/tickets', '[role="alert"] button'],
+    ['/tickets?view=mine', '.empty a'],
+  ]) {
+    it(`al usar "${selector}" el foco pasa al título`, async () => {
+      const { el, get, answer, fail, stable } = await render(url);
+      // En el documento, para poder comprobar el foco.
+      document.body.appendChild(el);
+      await (url === '/tickets' ? fail(new ApiError(500, 'x')) : answer(response([])));
+
+      get(selector)!.focus();
+      get(selector)!.click();
+      await stable();
+      expect(document.activeElement).toBe(get('h1'));
+      expect(get('h1')!.getAttribute('tabindex')).toBe('-1');
+      el.remove();
+    });
+  }
+
   it('el Cliente usa sus textos y no tiene las vistas del equipo', async () => {
     role.set('Cliente');
     const { text, go } = await render();
@@ -170,7 +205,7 @@ describe('TicketListComponent', () => {
   it('vacío en "Asignados a mí": texto del diseño y link a sin asignar', async () => {
     const { get, text, answer } = await render('/tickets?view=mine');
     await answer(response([]));
-    expect(get('.empty')?.getAttribute('role')).toBe('alert');
+    expect(get('.empty')?.getAttribute('role')).toBe('status');
     expect(text('.empty h3')).toBe('No tenés tickets asignados');
     expect(text('.empty p')).toBe(
       'Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.',

@@ -1,7 +1,7 @@
 <section class="list" aria-labelledby="h-list">
   <div class="list-head">
     <div class="top">
-      <h1 id="h-list">{{ title() }}</h1>
+      <h1 #heading id="h-list" tabindex="-1">{{ title() }}</h1>
       <span class="muted num count">{{ countLabel() }}</span>
       <button class="sort" type="button">
         Más urgentes primero <svg class="i" [lucideIcon]="downIcon"></svg>
@@ -19,7 +19,7 @@
       </button>
       <button class="chip" type="button">Prioridad <b>todas</b></button>
       <button class="chip" type="button">
-        Sistema <b>{{ systemName() ?? 'todos' }}</b>
+        Sistema <b>{{ systemChip() }}</b>
       </button>
       <button class="chip add" type="button">
         <svg class="i" [lucideIcon]="filterIcon"></svg>Filtro
@@ -59,12 +59,16 @@
     }
     @case ('empty') {
       <div class="rows">
-        <div class="empty" role="alert">
+        <div class="empty" role="status">
           <svg class="i" [lucideIcon]="inboxIcon"></svg>
           @if (filter().view === 'mine') {
             <h3>No tenés tickets asignados</h3>
             <p>Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.</p>
-            <a class="btn" routerLink="/tickets" [queryParams]="{ view: 'unassigned' }"
+            <a
+              class="btn"
+              routerLink="/tickets"
+              [queryParams]="{ view: 'unassigned' }"
+              (click)="focusHeading()"
               >Ver sin asignar</a
             >
           } @else {

@@ -150,6 +150,35 @@ describe('ShellComponent', () => {
     expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 12');
   });
 
+  it('creado durante una navegación pide las cantidades una sola vez', async () => {
+    TestBed.resetTestingModule().configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'tickets', component: ShellComponent }]),
+        { provide: AuthService, useValue: auth },
+        { provide: TicketsService, useValue: tickets },
+      ],
+    });
+    session.set(user('Tecnico'));
+    const harness = await RouterTestingHarness.create('/tickets');
+    await harness.fixture.whenStable();
+    expect(tickets.counts).toHaveBeenCalledTimes(1);
+  });
+
+  it('una respuesta vieja de cantidades que llega tarde no pisa a la nueva', async () => {
+    const old = new Subject<TicketCounts>();
+    const recent = new Subject<TicketCounts>();
+    tickets.counts.mockImplementationOnce(() => old).mockImplementationOnce(() => recent);
+    const { all, go, stable } = await render();
+    await go('/tickets?view=mine');
+
+    recent.next({ ...COUNTS, active: 20 });
+    recent.complete();
+    old.next({ ...COUNTS, active: 99 });
+    old.complete();
+    await stable();
+    expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 20');
+  });
+
   it('el Cliente no pide sistemas', async () => {
     await render('Cliente');
     expect(tickets.systems).not.toHaveBeenCalled();
