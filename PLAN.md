@@ -209,6 +209,21 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: email inválido no envía; credenciales malas muestran la alerta; ok navega según rol.
 - Estado: hecha
 
+### T4.3b Cantidades de la bandeja en la API
+- Objetivo: `GET /api/tickets/counts`, para los números de la barra lateral con un solo pedido.
+- Archivos: `Controllers/TicketsController.cs`, `Services/TicketService.cs`, `Dtos/TicketDtos.cs`
+- Detalle: activos, asignados a mí, sin asignar, vencidos, esperando al cliente, resueltos y activos por sistema. Cada número coincide con el total de su vista en la bandeja.
+- Seguridad: mismo filtro de propiedad que el listado: un Cliente cuenta solo lo suyo.
+- Tests: cada cantidad coincide con el total del listado; Cliente no cuenta ajenos; sin token → 401.
+- Estado: pendiente
+
+### T4.3c Tickets de demo en el seed
+- Objetivo: que la bandeja, el detalle y el tablero tengan datos en desarrollo.
+- Archivos: `Data/DemoTickets.cs`, `Data/Seed.cs`
+- Detalle: los tickets del prototipo con comentarios e historial, fechas relativas al momento del seed. Solo en Development y solo si no hay tickets.
+- Tests: correrlo dos veces no duplica; con tickets cargados no agrega nada; fuera de Development no corre.
+- Estado: pendiente
+
 ### T4.4 Listado con datos reales
 - Objetivo: `TicketsService` y el listado contra la API, con carga, vacío y error.
 - Referencia visual: `design/screens/tickets-{1920,1280,768,390}.png` · `design/screens/estados-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
