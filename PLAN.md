@@ -241,22 +241,28 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `app.routes.ts`, `features/not-found.component.ts`
 - Detalle: `loadComponent` en todas menos login; `withComponentInputBinding()` para recibir `id` como input. Comodín `**` al final.
 - Tests: ruta inexistente muestra 404.
-- Pendiente anotado: reemplazar la ruta comodín provisoria. La barra lateral marca la vista por coincidencia exacta de query params: al sumar filtros, página, `sel` o el detalle, comparar solo ruta, `view` y `systemId`, y tratar `/tickets/:id` como bandeja.
-- Estado: pendiente
+- Estado: hecha
 
 ### T5.2 Guards
 - Objetivo: `authGuard` y `roleGuard`, y redirección inicial por rol (Admin → tablero, resto → tickets).
 - Archivos: `core/guards/auth.guard.ts`, `core/guards/role.guard.ts`
 - Tests: sin sesión → `/login?returnUrl=`; Técnico a `/admin/usuarios` → `/tickets`.
-- Estado: pendiente
+- Estado: hecha
 
-### T5.3 Detalle del ticket (lectura)
-- Objetivo: detalle como `design/ticket-detail.html`: cabecera con acciones, propiedades, conversación (mensajes del cliente, respuestas, notas internas y cambios de estado) y columna de datos. El mismo componente se usa como vista previa en la bandeja (recibe el `id` con `input()`).
+### T5.3a Detalle del ticket: cabecera y conversación (lectura)
+- Objetivo: detalle como `design/ticket-detail.html`: migas, cabecera, propiedades y conversación (mensajes del cliente, respuestas, notas internas y cambios de estado). El mismo componente se usa como vista previa en la bandeja (recibe el `id` con `input()`).
 - Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/tickets/ticket-detail.component.ts|html|scss`
-- Detalle: la actividad mezcla comentarios y cambios de estado ordenados por fecha.
+- Archivos: `features/tickets/ticket-detail.component.*`, `features/tickets/ticket-thread.component.*`
+- Detalle: la actividad mezcla comentarios y cambios de estado ordenados por fecha. Solo lectura: las acciones son de T6.3.
 - Tests: 404 de la API muestra estado "no encontrado".
-- Estado: pendiente
+- Estado: hecha
+
+### T5.3b Columna de datos del ticket
+- Objetivo: columna con Datos, Recorrido del estado y Del mismo cliente; a dos columnas hasta 1100 px y apilada debajo.
+- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
+- Archivos: `features/tickets/ticket-aside.component.*`
+- Tests: datos y fechas; recorrido desde el alta; "Del mismo cliente" (empresa idéntica, sin el actual, hasta 2, oculto si falla).
+- Estado: hecha
 
 ---
 

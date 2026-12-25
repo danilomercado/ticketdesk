@@ -221,8 +221,9 @@ describe('interceptors', () => {
   });
 
   it('estando en /login un 401 no anida returnUrl', async () => {
-    await TestBed.inject(Router).navigateByUrl('/login?returnUrl=%2Ftickets');
+    // Sin sesión, para que /login no redirija.
     auth.clearSession('token-1');
+    await TestBed.inject(Router).navigateByUrl('/login?returnUrl=%2Ftickets');
     const done = get('/api/tickets');
     http.expectOne('/api/tickets').flush(...fail(401));
     http.expectOne('/api/auth/refresh').flush(...fail(401));
@@ -230,6 +231,30 @@ describe('interceptors', () => {
     await expect(done).rejects.toMatchObject({ status: 401 });
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  // La navegación queda en curso: su guard no termina nunca.
+  async function startNavigation(url: string) {
+    const router = TestBed.inject(Router);
+    const hang = () => new Promise<boolean>(() => undefined);
+    router.resetConfig([{ path: '**', children: [], canActivate: [hang] }]);
+    void router.navigateByUrl(url);
+    await tick();
+  }
+
+  for (const [target, calls] of [
+    ['/login', []],
+    ['/tickets/nuevo', [[['/login'], { queryParams: { returnUrl: '/tickets/nuevo' } }]]],
+  ] as const) {
+    it(`un 401 mientras se navega a ${target} mira el destino`, async () => {
+      await startNavigation(target);
+      const done = get('/api/tickets');
+      http.expectOne('/api/tickets').flush(...fail(401));
+      http.expectOne('/api/auth/refresh').flush(...fail(401));
+
+      await expect(done).rejects.toMatchObject({ status: 401 });
+      expect(navigate.mock.calls).toEqual(calls);
+    });
+  }
 
   it('si el refresh da 401 manda al login', async () => {
     const done = get('/api/tickets');

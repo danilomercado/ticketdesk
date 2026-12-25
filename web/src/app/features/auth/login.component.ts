@@ -11,6 +11,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { LucideDynamicIcon, LucideLock, LucideTriangleAlert } from '@lucide/angular';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
+import { homeUrl } from '../../core/auth/home-url';
 import { ApiError } from '../../core/http/api-error';
 import { TicketRowComponent } from '../tickets/ticket-row.component';
 import { LOGIN_SAMPLE } from './login-sample';
@@ -68,8 +69,7 @@ export class LoginComponent {
     this.auth.login(email, password).subscribe({
       next: (user) => {
         const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-        const home = user.role === 'Admin' ? '/admin/tablero' : '/tickets';
-        void this.router.navigateByUrl(returnUrl ?? home);
+        void this.router.navigateByUrl(returnUrl ?? homeUrl(user.role));
       },
       // errorInterceptor ya entrega un ApiError con el mensaje para mostrar.
       error: (error: ApiError) => {

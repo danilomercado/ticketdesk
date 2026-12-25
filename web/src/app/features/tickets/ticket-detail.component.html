@@ -1,0 +1,133 @@
+@let current = state();
+@let t = ticket();
+@if (current.status === 'missing') {
+  <div class="empty" role="status">
+    <svg class="i" [lucideIcon]="missingIcon"></svg>
+    @if (preview()) {
+      <h2>No encontramos este ticket</h2>
+    } @else {
+      <h1>No encontramos este ticket</h1>
+    }
+    <p>Puede que se haya eliminado o que no tengas acceso.</p>
+    <a class="btn" routerLink="/tickets">{{ back }}</a>
+  </div>
+} @else {
+  <div [class.detail]="!preview()">
+    <article class="ticket" [attr.aria-label]="'Ticket ' + id()">
+      @if (t && !preview()) {
+        <div class="trail">
+          <nav class="crumbs" aria-label="Migas">
+            <a routerLink="/tickets" [queryParams]="origin().params">{{ origin().label }}</a>
+            <span>/</span><span>#{{ t.id }}</span>
+          </nav>
+        </div>
+      }
+      <div class="t-head" [class.bare]="!t">
+        @if (t) {
+          <div class="crumbs">
+            <span class="mono">#{{ t.id }}</span
+            ><span class="sys">{{ t.systemCode }}</span
+            ><span>{{ t.systemName }}</span>
+            @if (t.company) {
+              <span class="sep">/</span><span>{{ t.company }}</span>
+            }
+          </div>
+        }
+        <!-- El mismo encabezado en todos los estados: así conserva el foco al reintentar. -->
+        @if (preview()) {
+          <h2 #heading tabindex="-1" [class.sr-only]="!t">{{ t?.title ?? 'Ticket #' + id() }}</h2>
+        } @else {
+          <h1 #heading tabindex="-1" [class.sr-only]="!t">{{ t?.title ?? 'Ticket #' + id() }}</h1>
+        }
+        @if (t) {
+          <div class="actions">
+            <app-status-badge [status]="t.status" />
+            @if (t.assignedToName; as name) {
+              <span class="who"
+                ><span class="av" aria-hidden="true">{{ initials(name) }}</span
+                ><span class="sr-only">Asignado a</span>{{ name }}</span
+              >
+            } @else {
+              <span class="who"><span class="av none" aria-hidden="true">?</span>Sin asignar</span>
+            }
+          </div>
+        }
+      </div>
+
+      @switch (current.status) {
+        @case ('loading') {
+          <div class="loading" aria-busy="true">
+            <span class="sr-only">Cargando el ticket</span>
+            @for (n of skeletons; track n) {
+              <div class="skel-msg" aria-hidden="true">
+                <span class="av lg none"></span>
+                <span class="skel" style="width: 30%"></span>
+                <span class="skel" style="width: 70%"></span>
+              </div>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="failed">
+            <div class="alert" role="alert">
+              <svg class="i" [lucideIcon]="alertIcon"></svg>
+              <div>
+                <b>No pudimos cargar el ticket</b>
+                <span>{{ current.message }}</span>
+              </div>
+              <button class="btn" type="button" (click)="retry()">
+                <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+              </button>
+            </div>
+          </div>
+        }
+        @case ('ready') {
+          <dl class="props">
+            <div>
+              <dt>Prioridad</dt>
+              <dd><app-priority-tag [priority]="current.ticket.priority" /></dd>
+            </div>
+            <div>
+              @if (active()) {
+                <dt>Sin respuesta al cliente</dt>
+                <dd>
+                  <app-wait-time
+                    format="detail"
+                    [status]="current.ticket.status"
+                    [waitingMinutes]="current.ticket.waitingMinutes"
+                    [slaMinutes]="current.ticket.slaMinutes"
+                    [lastReplyAt]="current.ticket.lastReplyAt"
+                    [updatedAt]="current.ticket.updatedAt"
+                  />
+                </dd>
+              } @else {
+                <dt>Actualizado</dt>
+                <dd class="num">
+                  <time [attr.datetime]="current.ticket.updatedAt">{{
+                    dayTime(current.ticket.updatedAt)
+                  }}</time>
+                </dd>
+              }
+            </div>
+            <div>
+              <dt>Abierto por</dt>
+              <dd>{{ current.ticket.createdByName }}</dd>
+            </div>
+            <div>
+              <dt>Creado</dt>
+              <dd class="num">
+                <time [attr.datetime]="current.ticket.createdAt">{{
+                  dayTime(current.ticket.createdAt)
+                }}</time>
+              </dd>
+            </div>
+          </dl>
+          <app-ticket-thread [ticket]="current.ticket" [comments]="current.comments" />
+        }
+      }
+    </article>
+    @if (t && !preview()) {
+      <app-ticket-aside [ticket]="t" />
+    }
+  </div>
+}

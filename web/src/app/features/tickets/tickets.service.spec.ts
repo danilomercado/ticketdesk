@@ -25,6 +25,15 @@ describe('TicketsService', () => {
     http.verify();
   });
 
+  it('pide el ticket y sus comentarios', () => {
+    const { service, http } = setup();
+    service.get(12).subscribe();
+    service.comments(12).subscribe();
+    expect(http.expectOne('/api/tickets/12').request.method).toBe('GET');
+    expect(http.expectOne('/api/tickets/12/comments').request.method).toBe('GET');
+    http.verify();
+  });
+
   it('pide cantidades y sistemas', () => {
     const { service, http } = setup();
     service.counts().subscribe();

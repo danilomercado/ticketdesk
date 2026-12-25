@@ -1,0 +1,222 @@
+import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { NEVER, Subject } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { ApiError } from '../../core/http/api-error';
+import { TicketDetailComponent } from './ticket-detail.component';
+import { comment, detail } from './ticket-detail.fixtures';
+import { CommentItem, TicketDetail } from './ticket.model';
+import { TicketsService } from './tickets.service';
+
+describe('TicketDetailComponent', () => {
+  let calls: { id: number; ticket: Subject<TicketDetail>; comments: Subject<CommentItem[]> }[];
+  const tickets = {
+    get: (id: number) => {
+      const call = {
+        id,
+        ticket: new Subject<TicketDetail>(),
+        comments: new Subject<CommentItem[]>(),
+      };
+      calls.push(call);
+      return call.ticket;
+    },
+    comments: () => calls[calls.length - 1].comments,
+    list: () => NEVER,
+  };
+  const providers = [
+    { provide: TicketsService, useValue: tickets },
+    { provide: AuthService, useValue: { role: () => 'Tecnico' } },
+  ];
+
+  beforeEach(() => (calls = []));
+
+  async function render(url = '/tickets/12') {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ path: 'tickets/:id', component: TicketDetailComponent }],
+          withComponentInputBinding(),
+        ),
+        ...providers,
+      ],
+    });
+    const harness = await RouterTestingHarness.create(url);
+    const el = harness.routeNativeElement!;
+    const stable = () => harness.fixture.whenStable();
+    const answer = async (
+      ticket = detail(),
+      comments: CommentItem[] = [],
+      call = calls.at(-1)!,
+    ) => {
+      call.ticket.next(ticket);
+      call.ticket.complete();
+      call.comments.next(comments);
+      call.comments.complete();
+      await stable();
+    };
+    const fail = async (part: 'ticket' | 'comments', status: number) => {
+      calls.at(-1)![part].error(new ApiError(status, 'Falló.'));
+      await stable();
+    };
+    const go = async (to: string) => {
+      await harness.navigateByUrl(to);
+      await stable();
+    };
+    const get = (selector: string) => el.querySelector<HTMLElement>(selector);
+    const text = (selector: string) => get(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+    const props = () =>
+      Array.from(el.querySelectorAll('.props > div'), (d) =>
+        Array.from(d.children, (c) => c.textContent?.replace(/\s+/g, ' ').trim()).join(': '),
+      );
+    await stable();
+    return { el, get, text, props, answer, fail, go, stable };
+  }
+
+  it('pide ticket y comentarios a la vez y muestra el esqueleto', async () => {
+    const { get, text, answer } = await render();
+    expect(calls.map((c) => c.id)).toEqual([12]);
+    expect(calls[0].comments.observed).toBe(true);
+    expect(get('[aria-busy="true"]')).not.toBeNull();
+    expect(text('h1')).toBe('Ticket #12');
+
+    await answer(detail(), [comment()]);
+    expect(get('[aria-busy]')).toBeNull();
+    expect(text('h1')).toBe('La factura electrónica rechaza CUIT con guiones');
+    expect(text('.t-head .crumbs')).toBe('#12FACTFacturación/Distribuidora Paraná Sur');
+    expect(text('.actions app-status-badge')).toBe('En progreso');
+    expect(text('.actions .who')).toContain('Lucía Ferreyra');
+    expect(get('.actions button, textarea, form')).toBeNull();
+    expect(TestBed.inject(Title).getTitle()).toBe('#12 · TicketDesk');
+  });
+
+  it('muestra las propiedades, y "Sin asignar" si no hay técnico', async () => {
+    const { props, text, answer } = await render();
+    await answer(detail({ assignedToId: null, assignedToName: null }));
+    expect(props()).toEqual([
+      'Prioridad: Crítica',
+      'Sin respuesta al cliente: 12 min de 1 h',
+      'Abierto por: Pablo Giménez',
+      'Creado: 18/01 09:41',
+    ]);
+    expect(text('.actions .who')).toBe('?Sin asignar');
+  });
+
+  for (const status of ['Resuelto', 'Cerrado'] as const) {
+    it(`en ${status}, la celda de espera pasa a "Actualizado" con la fecha`, async () => {
+      const { get, props, answer } = await render();
+      await answer(detail({ status, waitingMinutes: null }));
+      expect(props()[1]).toBe('Actualizado: 18/01 10:31');
+      expect(get('.props time')?.getAttribute('datetime')).toBe(detail().updatedAt);
+    });
+  }
+
+  for (const part of ['ticket', 'comments'] as const) {
+    it(`404 de ${part}: "no encontrado", sin distinguir ajeno de inexistente`, async () => {
+      const { get, text, fail } = await render();
+      await fail(part, 404);
+      expect(get('.empty')?.getAttribute('role')).toBe('status');
+      expect(text('.empty h1')).toBe('No encontramos este ticket');
+      expect(text('.empty p')).toBe('Puede que se haya eliminado o que no tengas acceso.');
+      expect(text('.empty a')).toBe('Volver a la bandeja');
+      expect(get('.empty a')?.getAttribute('href')).toBe('/tickets');
+      expect(get('article')).toBeNull();
+    });
+
+    it(`si falla ${part} muestra el error completo; "Reintentar" pide todo y enfoca el título`, async () => {
+      const { el, get, text, answer, fail, stable } = await render();
+      document.body.appendChild(el);
+      await fail(part, 500);
+      expect(text('[role="alert"] b')).toBe('No pudimos cargar el ticket');
+      expect(text('[role="alert"] span')).toBe('Falló.');
+      expect(get('.props, app-ticket-thread')).toBeNull();
+
+      get('[role="alert"] button')!.focus();
+      get('[role="alert"] button')!.click();
+      await stable();
+      expect(calls).toHaveLength(2);
+      expect(document.activeElement).toBe(get('h1'));
+      await answer();
+      expect(document.activeElement).toBe(get('h1'));
+      el.remove();
+    });
+  }
+
+  it('al cambiar el id recarga, y la respuesta vieja no aparece', async () => {
+    const { get, text, answer, go } = await render();
+    await answer();
+    await go('/tickets/13');
+    expect(calls.map((c) => c.id)).toEqual([12, 13]);
+    expect(get('.props, app-ticket-thread, .trail')).toBeNull();
+    expect(text('h1')).toBe('Ticket #13');
+
+    await go('/tickets/14');
+    expect(calls[1].ticket.observed).toBe(false);
+    await answer(detail({ id: 13, title: 'El viejo' }), [], calls[1]);
+    expect(text('h1')).toBe('Ticket #14');
+    await answer(detail({ id: 14, title: 'El nuevo' }));
+    expect(text('h1')).toBe('El nuevo');
+  });
+
+  it('entre el cambio de id y el pedido nuevo no muestra los datos anteriores', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
+    const fixture = TestBed.createComponent(TicketDetailComponent);
+    fixture.componentRef.setInput('id', '12');
+    fixture.detectChanges();
+    TestBed.tick();
+    calls[0].ticket.next(detail());
+    calls[0].ticket.complete();
+    calls[0].comments.next([]);
+    calls[0].comments.complete();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.props')).not.toBeNull();
+
+    fixture.componentRef.setInput('id', '13');
+    fixture.changeDetectorRef.detectChanges();
+    expect(el.querySelector('.props')).toBeNull();
+    expect(el.textContent).not.toContain('CUIT');
+  });
+
+  for (const [url, ticket, label, href] of [
+    ['/tickets/12', detail(), 'Activos del equipo', '/tickets'],
+    ['/tickets/12?view=mine', detail(), 'Asignados a mí', '/tickets?view=mine'],
+    ['/tickets/12?systemId=1', detail(), 'Facturación', '/tickets?systemId=1'],
+    ['/tickets/12?systemId=4', detail(), 'Activos del equipo', '/tickets'],
+  ] as const) {
+    it(`migas en ${url}: vuelven a la vista de origen`, async () => {
+      const { get, text, answer } = await render(url);
+      await answer(ticket);
+      expect(text('.trail a')).toBe(label);
+      expect(get('.trail a')?.getAttribute('href')).toBe(href);
+      expect(text('.trail .crumbs')).toBe(`${label}/#12`);
+    });
+  }
+
+  it('para el Cliente, el botón del "no encontrado" vuelve a sus tickets', async () => {
+    TestBed.overrideProvider(AuthService, { useValue: { role: () => 'Cliente' } });
+    const { text, fail } = await render();
+    await fail('ticket', 404);
+    expect(text('.empty a')).toBe('Volver a mis tickets');
+  });
+
+  it('como vista previa no tiene migas, usa h2 y no cambia el título de la pestaña', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
+    TestBed.inject(Title).setTitle('Bandeja · TicketDesk');
+    const fixture = TestBed.createComponent(TicketDetailComponent);
+    fixture.componentRef.setInput('id', 12);
+    fixture.componentRef.setInput('preview', true);
+    TestBed.tick();
+    calls[0].ticket.next(detail());
+    calls[0].ticket.complete();
+    calls[0].comments.next([]);
+    calls[0].comments.complete();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1, .trail, app-ticket-aside, .detail')).toBeNull();
+    expect(el.querySelector('h2')?.textContent).toContain('CUIT');
+    expect(el.classList.contains('preview')).toBe(true);
+    expect(TestBed.inject(Title).getTitle()).toBe('Bandeja · TicketDesk');
+  });
+});

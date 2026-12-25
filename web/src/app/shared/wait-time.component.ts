@@ -1,28 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { duration, shortDate } from './dates';
 import { TICKET_STATUS, TicketStatus } from './ticket-meta';
-
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-function duration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
-  if (minutes < 120) return minutes === 60 ? '1 h' : `1 h ${minutes - 60}`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} h`;
-  const days = Math.round(minutes / 1440);
-  return days === 1 ? '1 día' : `${days} días`;
-}
-
-// Fecha en hora local; "ayer" es el día de calendario anterior, no las últimas 24 horas.
-function shortDate(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  const two = (n: number) => String(n).padStart(2, '0');
-  const time = `${two(date.getHours())}:${two(date.getMinutes())}`;
-  if (date.toDateString() === now.toDateString()) return `hoy ${time}`;
-  if (date.toDateString() === yesterday.toDateString()) return `ayer ${time}`;
-  const day = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? day : `${day} ${date.getFullYear()}`;
-}
 
 /** Tiempo sin respuesta al cliente contra el plazo; en resueltos y cerrados, solo la fecha. */
 @Component({
@@ -46,6 +24,10 @@ function shortDate(iso: string): string {
       font: 500 12.5px var(--mono);
       color: var(--ink-2);
       white-space: nowrap;
+    }
+    /* En el detalle la celda es angosta en el celular: ahí puede partirse. */
+    :host(.wrap) {
+      white-space: normal;
     }
     :host(.warn) {
       color: var(--warn);
@@ -73,6 +55,7 @@ function shortDate(iso: string): string {
     }
   `,
   host: {
+    '[class.wrap]': "format() === 'detail'",
     '[class.warn]': "level() === 'warn'",
     '[class.late]': "level() === 'late'",
   },

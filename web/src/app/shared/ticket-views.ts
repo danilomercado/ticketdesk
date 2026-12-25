@@ -1,3 +1,4 @@
+import type { Role } from '../core/auth/auth.model';
 import { TICKET_STATUS, TicketStatus } from './ticket-meta';
 
 const ACTIVE_STATUSES = (Object.keys(TICKET_STATUS) as TicketStatus[]).filter(
@@ -9,6 +10,8 @@ export interface TicketListQuery {
   view?: 'mine' | 'unassigned' | 'overdue' | 'waiting' | 'resolved';
   status?: TicketStatus[];
   systemId?: number;
+  q?: string;
+  sort?: 'urgency' | 'newest';
   page?: number;
   pageSize?: number;
 }
@@ -53,6 +56,15 @@ export const TICKET_VIEWS: Record<TicketViewKey, TicketView> = {
   },
 };
 
+/** Cómo se llama el listado para cada rol, y el botón que vuelve a él. */
+export const inboxTexts = (role: Role | null) =>
+  role === 'Cliente'
+    ? { name: 'Mis tickets', back: 'Volver a mis tickets' }
+    : { name: 'Bandeja', back: 'Volver a la bandeja' };
+
+/** Id válido en una URL: entero positivo que entra en un int. */
+export const isId = (value: string | null | undefined) => /^[1-9]\d{0,8}$/.test(value ?? '');
+
 export interface TicketFilter {
   view: TicketViewKey;
   systemId?: number;
@@ -71,8 +83,7 @@ export function parseTicketFilter(
     const key = view as TicketViewKey;
     if (key !== 'active' && (!isClient || TICKET_VIEWS[key].clientLabel)) return { view: key };
   }
-  const valid = systemId !== null && /^[1-9]\d{0,8}$/.test(systemId);
-  return valid ? { view: 'active', systemId: Number(systemId) } : { view: 'active' };
+  return isId(systemId) ? { view: 'active', systemId: Number(systemId) } : { view: 'active' };
 }
 
 export function toListQuery({ view, systemId }: TicketFilter): TicketListQuery {

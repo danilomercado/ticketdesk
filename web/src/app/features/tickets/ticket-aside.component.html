@@ -1,0 +1,56 @@
+@let t = ticket();
+<aside class="aside" aria-label="Datos del ticket">
+  <section>
+    <h2>Datos</h2>
+    <dl>
+      <dt>Sistema</dt>
+      <dd>
+        <span class="sys">{{ t.systemCode }}</span>{{ t.systemName }}
+      </dd>
+      @if (t.company) {
+        <dt>Cliente</dt>
+        <dd>{{ t.company }}</dd>
+        <dt>Contacto</dt>
+        <dd>{{ t.createdByName }}</dd>
+      }
+      <dt>Prioridad</dt>
+      <dd><app-priority-tag [priority]="t.priority" /></dd>
+      <dt>Responder en</dt>
+      <dd>{{ respondIn() }}</dd>
+      <dt>Creado</dt>
+      <dd class="num">
+        <time [attr.datetime]="t.createdAt">{{ fullDateTime(t.createdAt) }}</time>
+      </dd>
+      <dt>Actualizado</dt>
+      <dd class="num">
+        <time [attr.datetime]="t.updatedAt">{{ fullDateTime(t.updatedAt) }}</time>
+      </dd>
+    </dl>
+  </section>
+  <section>
+    <h2>Recorrido del estado</h2>
+    <ol class="timeline path">
+      @for (step of path(); track $index) {
+        <li>
+          <time [attr.datetime]="step.at">{{ dayTime(step.at) }}</time>
+          <app-status-badge [status]="step.status" />
+        </li>
+      }
+    </ol>
+  </section>
+  @if (related().length) {
+    <section>
+      <h2>Del mismo cliente</h2>
+      <ol class="timeline related">
+        @for (other of related(); track other.id) {
+          <li>
+            <span class="ref">#{{ other.id }}</span>
+            <a [routerLink]="['/tickets', other.id]" queryParamsHandling="preserve">{{
+              other.title
+            }}</a>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+</aside>

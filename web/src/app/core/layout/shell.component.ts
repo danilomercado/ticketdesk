@@ -10,15 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import {
-  IsActiveMatchOptions,
-  NavigationEnd,
-  Params,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import {
   LucideCheck,
   LucideClock,
@@ -34,19 +26,14 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
-import { catchError, combineLatest, filter, forkJoin, of, startWith, switchMap } from 'rxjs';
-import type { Role } from '../auth/auth.model';
+import { catchError, combineLatest, filter, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { TicketsService } from '../../features/tickets/tickets.service';
 import { initials } from '../../shared/initials';
-import { TICKET_VIEWS, TicketViewKey } from '../../shared/ticket-views';
+import { ROLE_LABELS } from '../../shared/role-labels';
+import { inboxTexts, TICKET_VIEWS, TicketViewKey } from '../../shared/ticket-views';
 import { AccountMenuComponent } from './account-menu.component';
-
-const ROLE_LABELS: Record<Role, string> = {
-  Cliente: 'Cliente',
-  Tecnico: 'Técnico',
-  Admin: 'Admin',
-};
+import { INBOX_KEY, navKey } from './nav-key';
 
 interface NavLink {
   label: string;
@@ -56,8 +43,8 @@ interface NavLink {
   code?: string;
   count?: number;
   hot?: boolean;
-  /** Queda activo con cualquier query param (pestaña de la bandeja). */
-  anyParams?: boolean;
+  /** Queda activo con cualquier vista (pestaña de la bandeja). */
+  anyView?: boolean;
 }
 
 interface NavGroup {
@@ -89,32 +76,18 @@ const ADMIN_GROUP: NavGroup = {
 
 const NEW_TAB: NavLink = { label: 'Nuevo', path: '/tickets/nuevo', icon: LucidePlus };
 const CLIENT_TABS: NavLink[] = [
-  { label: 'Mis tickets', path: '/tickets', icon: LucideList, anyParams: true },
+  { label: inboxTexts('Cliente').name, path: '/tickets', icon: LucideList, anyView: true },
   NEW_TAB,
 ];
 const STAFF_TABS: NavLink[] = [
-  { label: 'Bandeja', path: '/tickets', icon: LucideInbox, anyParams: true },
+  { label: inboxTexts('Tecnico').name, path: '/tickets', icon: LucideInbox, anyView: true },
   NEW_TAB,
 ];
 const ADMIN_TABS: NavLink[] = [...STAFF_TABS, ...ADMIN_GROUP.links];
 
-const EXACT: IsActiveMatchOptions = {
-  paths: 'exact',
-  queryParams: 'exact',
-  matrixParams: 'ignored',
-  fragment: 'ignored',
-};
-
 @Component({
   selector: 'app-shell',
-  imports: [
-    AccountMenuComponent,
-    LucideDynamicIcon,
-    NgTemplateOutlet,
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-  ],
+  imports: [AccountMenuComponent, LucideDynamicIcon, NgTemplateOutlet, RouterLink, RouterOutlet],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,6 +101,9 @@ export class ShellComponent {
   private readonly navigations = this.router.events.pipe(
     filter((event) => event instanceof NavigationEnd),
   );
+  private readonly url = toSignal(this.navigations.pipe(map(() => this.router.url)), {
+    initialValue: this.router.url,
+  });
   // Sistemas y cantidades: al haber sesión y en cada cambio de vista. Con una navegación en curso
   // alcanza con esperar su final. Cada respuesta queda marcada con la cuenta que la pidió.
   private readonly loaded = toSignal(
@@ -192,9 +168,9 @@ export class ShellComponent {
         hot: key === 'overdue' && !!counts?.overdue,
       };
     });
-    if (isClient) return [{ title: 'Mis tickets', links: views }];
+    if (isClient) return [{ title: inboxTexts(role).name, links: views }];
 
-    const groups: NavGroup[] = [{ title: 'Bandeja', links: views }];
+    const groups: NavGroup[] = [{ title: inboxTexts(role).name, links: views }];
     if (mine?.systems.length) {
       const links = mine.systems.map((system): NavLink => ({
         label: system.name,
@@ -218,11 +194,17 @@ export class ShellComponent {
     return role === 'Admin' ? ADMIN_TABS : STAFF_TABS;
   });
 
-  protected readonly exact = EXACT;
-  protected readonly anyParams: IsActiveMatchOptions = { ...EXACT, queryParams: 'ignored' };
   protected readonly plusIcon = LucidePlus;
   protected readonly logoutIcon = LucideLogOut;
   protected readonly alertIcon = LucideTriangleAlert;
+
+  protected isCurrent(link: NavLink): boolean {
+    const isClient = this.auth.role() === 'Cliente';
+    const current = navKey(this.router.parseUrl(this.url()), isClient);
+    if (link.anyView) return current.startsWith(INBOX_KEY);
+    const target = this.router.createUrlTree([link.path], { queryParams: link.params });
+    return current === navKey(target, isClient);
+  }
 
   protected signOut(): void {
     if (this.leaving()) return;

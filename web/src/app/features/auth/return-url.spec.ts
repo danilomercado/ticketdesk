@@ -22,6 +22,9 @@ describe('safeReturnUrl', () => {
     '/login;a=1',
     '/%6Cogin',
     '/(login)',
+    '/tickets(aux:x)',
+    '/(aux:x)',
+    '/tickets/(12//aux:x)',
     '/%',
   ]) {
     it(`rechaza ${JSON.stringify(url)}`, () => expect(safeReturnUrl(url)).toBeNull());

@@ -8,9 +8,7 @@
         <a
           [routerLink]="link.path"
           [queryParams]="link.params"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="exact"
+          [attr.aria-current]="isCurrent(link) ? 'page' : null"
           [attr.aria-label]="link.count === undefined ? link.label : link.label + ', ' + link.count"
         >
           @if (link.icon; as icon) {
@@ -86,12 +84,7 @@
 @if (tabs().length) {
   <nav class="tabbar" aria-label="Navegación móvil">
     @for (tab of tabs(); track tab.label) {
-      <a
-        [routerLink]="tab.path"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="tab.anyParams ? anyParams : exact"
-      >
+      <a [routerLink]="tab.path" [attr.aria-current]="isCurrent(tab) ? 'page' : null">
         @if (tab.icon; as icon) {
           <svg class="i" [lucideIcon]="icon"></svg>
         }
