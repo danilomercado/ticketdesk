@@ -5,8 +5,14 @@
       <h1 #heading tabindex="-1">Usuarios</h1>
       <p>{{ subtitle() }}</p>
     </div>
+    <div class="end">
+      <button #create class="btn btn-primary" type="button" (click)="open(null, create)">
+        <svg class="i" [lucideIcon]="plusIcon"></svg>Nuevo usuario
+      </button>
+    </div>
   </div>
-  <div class="split">
+  @let opened = panel();
+  <div class="split" [class.open]="opened">
     <section class="panel" aria-label="Listado de usuarios">
       <div class="panel-head filters">
         <label class="search">
@@ -73,16 +79,27 @@
                 <th scope="col" class="hide-md">Empresa</th>
                 <th scope="col">Estado</th>
                 <th scope="col" class="hide-md">Último ingreso</th>
+                <th scope="col" class="end"><span class="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
               @for (user of rows(); track user.id) {
-                <tr>
+                <tr [attr.aria-selected]="opened?.user?.id === user.id || null">
                   <td>
                     <div class="who">
                       <span class="av" aria-hidden="true">{{ user.initials }}</span>
                       <div>
                         <span class="name">{{ user.name }}</span>
+                        <!-- En el celular no está el botón del lápiz: abre el nombre. -->
+                        <button
+                          #name
+                          class="name-button"
+                          type="button"
+                          [attr.aria-label]="'Editar ' + user.name"
+                          (click)="open(user, name)"
+                        >
+                          {{ user.name }}
+                        </button>
                         <small>{{ user.email }}</small>
                       </div>
                     </div>
@@ -97,6 +114,17 @@
                     }}</span>
                   </td>
                   <td class="hide-sm hide-md num">{{ user.lastLogin }}</td>
+                  <td class="end hide-sm">
+                    <button
+                      #edit
+                      class="btn btn-ghost btn-icon"
+                      type="button"
+                      [attr.aria-label]="'Editar ' + user.name"
+                      (click)="open(user, edit)"
+                    >
+                      <svg class="i" [lucideIcon]="editIcon"></svg>
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -113,5 +141,22 @@
         />
       </div>
     </section>
+    <!-- El track por key crea un formulario limpio en cada apertura. -->
+    @for (current of opened ? [opened] : []; track current.key) {
+      <app-user-form
+        [user]="current.user"
+        [self]="editingSelf()"
+        (closed)="close()"
+        (done)="hide()"
+      />
+    }
   </div>
 </div>
+<app-confirm-dialog
+  #discard
+  title="¿Descartar los cambios?"
+  text="Lo que escribiste en el formulario no se guardó."
+  keepLabel="Seguir editando"
+  confirmLabel="Descartar"
+  (confirmed)="confirmDiscard()"
+/>

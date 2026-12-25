@@ -23,6 +23,7 @@ import {
 import { LucideDynamicIcon, LucideTriangleAlert, LucideX } from '@lucide/angular';
 import type { Role } from '../../core/auth/auth.model';
 import { ApiError } from '../../core/http/api-error';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { ROLE_LABELS } from '../../shared/role-labels';
 import { ToastService } from '../../shared/toast.service';
 import { UserItem, UsersService } from './users.service';
@@ -49,7 +50,7 @@ const email: ValidatorFn = ({ value }: AbstractControl<string>) => {
 /** Panel de alta y edición de un usuario. Se crea de nuevo cada vez que se abre. */
 @Component({
   selector: 'app-user-form',
-  imports: [LucideDynamicIcon, ReactiveFormsModule],
+  imports: [ConfirmDialogComponent, LucideDynamicIcon, ReactiveFormsModule],
   templateUrl: './user-form.component.html',
   styleUrl: './user-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -220,6 +221,22 @@ export class UserFormComponent implements OnInit {
     } else {
       this.failure.set(error.message);
     }
+  }
+
+  protected deactivate(): void {
+    const user = this.user();
+    if (!user || this.saving()) return;
+    this.saving.set(true);
+    this.failure.set(null);
+    this.users.deactivate(user.id).subscribe({
+      next: () => this.succeeded('Usuario desactivado'),
+      // Acá el 409 solo puede ser el del último admin: va a la alerta.
+      error: (error: ApiError) => {
+        if (this.destroyed) return;
+        this.saving.set(false);
+        this.failure.set(error.message);
+      },
+    });
   }
 
   private focusFirstInvalid(): void {

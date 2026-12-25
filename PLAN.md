@@ -403,7 +403,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Referencia visual: `design/screens/usuarios-{1920,1280,768,390}.png` y el HTML del prototipo.
 - Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/user-form.component.ts|html`, `features/admin/users.service.ts`
 - Tests: foco al abrir y cerrar; descartar cambios; no se ofrece desactivar al propio admin; recarga después de cada cambio.
-- Estado: pendiente
+- Estado: hecha
 
 ---
 

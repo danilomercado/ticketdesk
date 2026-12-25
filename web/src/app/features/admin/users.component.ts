@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
   linkedSignal,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -12,6 +13,8 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import {
   LucideDynamicIcon,
+  LucidePencil,
+  LucidePlus,
   LucideRotateCw,
   LucideSearch,
   LucideTriangleAlert,
@@ -28,13 +31,16 @@ import {
   switchMap,
 } from 'rxjs';
 import type { Role } from '../../core/auth/auth.model';
+import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { shortDate } from '../../shared/dates';
 import { initials } from '../../shared/initials';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { ROLE_LABELS } from '../../shared/role-labels';
 import { isId } from '../../shared/ticket-views';
-import { UserListResponse, UsersService } from './users.service';
+import { UserFormComponent } from './user-form.component';
+import { UserItem, UserListResponse, UsersService } from './users.service';
 
 interface UserFilter {
   role?: Role;
@@ -49,6 +55,12 @@ type ListState =
 
 const LOADING: ListState = { status: 'loading' };
 const PAGE_SIZE = 10;
+
+/** El panel abierto: `user` null es un alta. `key` crea un formulario nuevo en cada apertura. */
+interface Panel {
+  user: UserItem | null;
+  key: number;
+}
 
 const ROLE_TABS: { role: Role | undefined; label: string }[] = [
   { role: undefined, label: 'Todos' },
@@ -76,7 +88,13 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 @Component({
   selector: 'app-users',
-  imports: [LucideDynamicIcon, PaginatorComponent, ReactiveFormsModule],
+  imports: [
+    ConfirmDialogComponent,
+    LucideDynamicIcon,
+    PaginatorComponent,
+    ReactiveFormsModule,
+    UserFormComponent,
+  ],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +103,14 @@ export class UsersComponent {
   private readonly users = inject(UsersService);
   private readonly router = inject(Router);
   private readonly retries = new Subject<void>();
+  private readonly session = inject(AuthService).user;
+  private readonly form = viewChild(UserFormComponent);
+  private readonly discard = viewChild.required<ConfirmDialogComponent>('discard');
+  private opened = 0;
+  /** El botón que abrió el panel: ahí vuelve el foco al cerrarlo. */
+  private opener?: HTMLElement;
+  /** Lo que se iba a hacer cuando se pidió confirmar el descarte. */
+  private pending?: () => void;
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
   private readonly filter$ = inject(ActivatedRoute).queryParamMap.pipe(map(parseFilter));
@@ -102,10 +128,16 @@ export class UsersComponent {
       startWith(undefined),
       switchMap(() => this.filter$),
       switchMap((current) =>
-        this.users.list({ ...current, pageSize: PAGE_SIZE }).pipe(
-          map((data) => this.loaded(data)),
-          catchError((error: unknown) =>
-            of<ListState>({ status: 'error', message: toApiError(error).message }),
+        // Después de un cambio se vuelve a pedir sin pasar por "Cargando".
+        this.users.changes.pipe(
+          startWith(undefined),
+          switchMap(() =>
+            this.users.list({ ...current, pageSize: PAGE_SIZE }).pipe(
+              map((data) => this.loaded(data)),
+              catchError((error: unknown) =>
+                of<ListState>({ status: 'error', message: toApiError(error).message }),
+              ),
+            ),
           ),
           startWith(LOADING),
         ),
@@ -145,6 +177,12 @@ export class UsersComponent {
       `${plural(clientes, 'cliente', 'clientes')}, ` +
       `${plural(tecnicos, 'técnico', 'técnicos')} y ${plural(admins, 'admin', 'admins')}.`
     );
+  });
+
+  protected readonly panel = signal<Panel | null>(null);
+  protected readonly editingSelf = computed(() => {
+    const id = this.panel()?.user?.id;
+    return id !== undefined && id === this.session()?.id;
   });
 
   constructor() {
@@ -202,6 +240,46 @@ export class UsersComponent {
     return LOADING;
   }
 
+  protected open(user: UserItem | null, trigger: HTMLElement): void {
+    const panel = this.panel();
+    if (panel && panel.user?.id === user?.id) {
+      this.form()?.focusTitle();
+      return;
+    }
+    this.leave(() => {
+      this.opener = trigger;
+      this.panel.set({ user, key: ++this.opened });
+    });
+  }
+
+  protected close(): void {
+    this.leave(() => this.hide());
+  }
+
+  // Con un guardado en curso no se cambia de panel; con cambios sin guardar, se pregunta.
+  private leave(then: () => void): void {
+    const form = this.form();
+    if (form?.saving()) return;
+    if (form?.dirty()) {
+      this.pending = then;
+      this.discard().open();
+    } else {
+      then();
+    }
+  }
+
+  protected confirmDiscard(): void {
+    this.pending?.();
+  }
+
+  protected hide(): void {
+    this.panel.set(null);
+    this.opener?.focus();
+    // El botón puede haberse ido o estar oculto (cambió el ancho): el foco no queda en el aire.
+    if (!this.opener || document.activeElement !== this.opener)
+      this.heading().nativeElement.focus();
+  }
+
   protected retry(): void {
     // El botón desaparece: el foco no puede quedar en el aire.
     this.heading().nativeElement.focus();
@@ -211,6 +289,8 @@ export class UsersComponent {
   protected readonly tabs = ROLE_TABS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly skeletons = [1, 2, 3, 4];
+  protected readonly editIcon = LucidePencil;
+  protected readonly plusIcon = LucidePlus;
   protected readonly searchIcon = LucideSearch;
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;

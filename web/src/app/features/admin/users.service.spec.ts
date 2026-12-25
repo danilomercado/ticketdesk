@@ -43,4 +43,16 @@ describe('UsersService', () => {
     expect(changes).toBe(2);
     http.verify();
   });
+
+  it('la baja es un DELETE y también avisa', () => {
+    const { users, http } = setup();
+    let changes = 0;
+    users.changes.subscribe(() => changes++);
+
+    users.deactivate(4).subscribe();
+    http.expectOne({ method: 'DELETE', url: '/api/users/4' }).flush(null);
+
+    expect(changes).toBe(1);
+    http.verify();
+  });
 });

@@ -1,4 +1,4 @@
-// .split y .role de design/app.css.
+// .split y .role de design/app.css. La columna del panel existe solo con el panel abierto.
 :host {
   display: block;
 }
@@ -7,6 +7,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+.split.open {
+  grid-template-columns: minmax(0, 1fr) 380px;
 }
 .split > * {
   min-width: 0;
@@ -24,9 +27,22 @@
 .name {
   display: block;
 }
+.name-button {
+  display: none;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  // Más alto que el texto para tocarlo con el dedo, sin mover la fila.
+  padding: 6px 0;
+  margin: -6px 0;
+}
 .who > div {
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.dot-ok,
+.dot-off {
+  white-space: nowrap;
 }
 .role {
   display: inline-flex;
@@ -46,4 +62,28 @@
 .role[data-r='Tecnico'] {
   background: var(--select);
   color: var(--accent);
+}
+
+@media (min-width: 1700px) {
+  .split.open {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .split.open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .who > div {
+    overflow-wrap: anywhere;
+  }
+  .name {
+    display: none;
+  }
+  .name-button {
+    display: block;
+  }
 }

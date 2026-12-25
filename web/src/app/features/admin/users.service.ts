@@ -65,6 +65,11 @@ export class UsersService {
     return this.notify(this.http.put<UserItem>(`/api/users/${id}`, user));
   }
 
+  /** Baja lógica: el usuario queda inactivo y se le cierran las sesiones. */
+  deactivate(id: number): Observable<void> {
+    return this.notify(this.http.delete<void>(`/api/users/${id}`));
+  }
+
   private notify<T>(request: Observable<T>): Observable<T> {
     return request.pipe(tap(() => this.changed.next()));
   }

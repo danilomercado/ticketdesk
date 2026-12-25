@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
+import { stubDialog } from '../../shared/dialog.testing';
 import { ToastService } from '../../shared/toast.service';
 import { UserFormComponent } from './user-form.component';
 import { CreateUserRequest, UpdateUserRequest, UserItem, UsersService } from './users.service';
@@ -31,6 +32,18 @@ describe('UserFormComponent', () => {
       return (reply = new Subject<UserItem>());
     },
   };
+
+  const deactivated: number[] = [];
+  let removal: Subject<void>;
+  Object.assign(users, {
+    deactivate: (id: number) => {
+      deactivated.push(id);
+      return (removal = new Subject<void>());
+    },
+  });
+
+  beforeAll(stubDialog);
+  beforeEach(() => deactivated.splice(0));
 
   async function render(edited: UserItem | null = null, self = false) {
     calls = [];
@@ -83,7 +96,7 @@ describe('UserFormComponent', () => {
     expect(get('#u-password').getAttribute('autocomplete')).toBe('new-password');
     expect(el.textContent).toContain('Al menos 10 caracteres.');
     expect(el.textContent).not.toContain('Usuario activo');
-    expect(el.textContent).not.toContain('Desactivar usuario');
+    expect(el.querySelector('.panel-foot .btn-danger')).toBeNull();
     expect(get<HTMLButtonElement>('.btn-primary').textContent!.trim()).toBe('Crear usuario');
   });
 
@@ -273,4 +286,53 @@ describe('UserFormComponent', () => {
     expect(TestBed.inject(ToastService).message()?.text).toBe('Usuario creado');
     expect(done()).toBe(0);
   });
+
+  const button = (el: HTMLElement, label: string) =>
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === label)!;
+
+  it('desactivar pide confirmación; "Mantener activo" no hace nada', async () => {
+    const { el, get } = await render(user());
+    button(el, 'Desactivar usuario').click();
+
+    expect(get('dialog h2').textContent).toBe('¿Desactivar a Tomás Rinaldi?');
+    expect(get('dialog p').textContent).toBe('No va a poder ingresar. Sus tickets no cambian.');
+    button(el, 'Mantener activo').click();
+
+    expect(deactivated).toEqual([]);
+  });
+
+  it('al confirmar desactiva, avisa y termina', async () => {
+    const { el, get, stable, done } = await render(user());
+    button(el, 'Desactivar usuario').click();
+
+    get<HTMLButtonElement>('.btn-danger-solid').click();
+    removal.next();
+    await stable();
+
+    expect(deactivated).toEqual([4]);
+    expect(done()).toBe(1);
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Usuario desactivado');
+  });
+
+  it('si la baja falla, el mensaje va a la alerta', async () => {
+    const { el, get, stable, done } = await render(user({ role: 'Admin' }));
+    button(el, 'Desactivar usuario').click();
+
+    get<HTMLButtonElement>('.btn-danger-solid').click();
+    removal.error(new ApiError(409, 'Tiene que quedar al menos un admin activo.'));
+    await stable();
+
+    expect(get('[role="alert"]').textContent).toContain('al menos un admin activo');
+    expect(done()).toBe(0);
+  });
+
+  for (const [name, edited, self] of [
+    ['al propio admin', user({ role: 'Admin' }), true],
+    ['a un usuario inactivo', user({ isActive: false }), false],
+  ] as const) {
+    it(`no ofrece desactivar ${name}`, async () => {
+      const { el } = await render(edited, self);
+      expect(el.querySelector('.panel-foot .btn-danger')).toBeNull();
+    });
+  }
 });

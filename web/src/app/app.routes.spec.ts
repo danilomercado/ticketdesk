@@ -45,7 +45,7 @@ describe('rutas', () => {
         { provide: AuthService, useValue: auth },
         { provide: TicketsService, useValue: tickets },
         { provide: DashboardService, useValue: { summary: () => NEVER } },
-        { provide: UsersService, useValue: { list: () => NEVER } },
+        { provide: UsersService, useValue: { list: () => NEVER, changes: NEVER } },
       ],
     });
     const harness = await RouterTestingHarness.create(url);

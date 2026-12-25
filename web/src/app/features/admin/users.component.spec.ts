@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
+import { stubDialog } from '../../shared/dialog.testing';
 import { UsersComponent } from './users.component';
 import { UserItem, UserListResponse, UserQuery, UsersService } from './users.service';
 
@@ -28,7 +30,13 @@ const response = (items: UserItem[], patch: Partial<UserListResponse> = {}): Use
 
 describe('UsersComponent', () => {
   let calls: { query: UserQuery; reply: Subject<UserListResponse> }[];
+  const changes = new Subject<void>();
   const users = {
+    changes,
+    create: () => {
+      return new Subject().pipe();
+    },
+    update: () => new Subject(),
     list: (query: UserQuery) => {
       const reply = new Subject<UserListResponse>();
       calls.push({ query, reply });
@@ -36,12 +44,15 @@ describe('UsersComponent', () => {
     },
   };
 
+  beforeAll(stubDialog);
+
   async function render(url = '/admin/usuarios') {
     calls = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'admin/usuarios', component: UsersComponent }]),
         { provide: UsersService, useValue: users },
+        { provide: AuthService, useValue: { user: () => ({ id: 1 }) } },
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -94,8 +105,13 @@ describe('UsersComponent', () => {
     const cells = Array.from(el.querySelectorAll('tbody tr'), (row) =>
       Array.from(row.querySelectorAll('td'), (cell) => cell.textContent!.trim()),
     );
-    expect(cells[0].slice(1)).toEqual(['Técnico', '—', 'Activo', 'Nunca']);
-    expect(cells[1].slice(1)).toEqual(['Cliente', 'Transportes Ribera', 'Inactivo', '5 mar 2020']);
+    expect(cells[0].slice(1, 5)).toEqual(['Técnico', '—', 'Activo', 'Nunca']);
+    expect(cells[1].slice(1, 5)).toEqual([
+      'Cliente',
+      'Transportes Ribera',
+      'Inactivo',
+      '5 mar 2020',
+    ]);
     expect(text('.who .av')).toBe('LF');
     expect(text('.table-foot .num')).toBe('1–2 de 2');
     expect(text('.page-head p')).toBe('24 usuarios: 20 clientes, 3 técnicos y 1 admin.');
@@ -211,5 +227,128 @@ describe('UsersComponent', () => {
     expect(calls).toHaveLength(2);
     await answer(response([user(1)]));
     expect(get('tbody tr')).not.toBeNull();
+  });
+
+  describe('panel', () => {
+    async function open() {
+      const view = await render();
+      document.body.appendChild(view.el);
+      await view.answer(response([user(1, { name: 'Ana', role: 'Admin' }), user(2)]));
+      const edit = (index: number) =>
+        view.el.querySelectorAll<HTMLButtonElement>('tbody td.end button')[index];
+      const click = async (element: HTMLElement) => {
+        element.focus();
+        element.click();
+        await view.stable();
+      };
+      const panelTitle = () => view.el.querySelector('app-user-form h2')?.textContent;
+      const create = () => view.get<HTMLButtonElement>('.page-head .btn');
+      const close = () => view.get<HTMLButtonElement>('button[aria-label="Cerrar"]');
+      const dialogButton = (label: string) =>
+        Array.from(view.el.querySelectorAll<HTMLButtonElement>('dialog[open] button')).find(
+          (b) => b.textContent!.trim() === label,
+        )!;
+      const rename = async (value: string) => {
+        const input = view.get<HTMLInputElement>('#u-name');
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await view.stable();
+      };
+      return { ...view, edit, click, panelTitle, create, close, dialogButton, rename };
+    }
+
+    afterEach(() => document.body.replaceChildren());
+
+    it('no está hasta que se pide; al abrir toma el foco y al cerrar lo devuelve', async () => {
+      const view = await open();
+      expect(view.panelTitle()).toBeUndefined();
+      expect(view.get('.split').classList).not.toContain('open');
+
+      await view.click(view.edit(1));
+
+      expect(view.panelTitle()).toBe('Editar usuario');
+      expect(document.activeElement).toBe(view.get('app-user-form h2'));
+      expect(view.el.querySelectorAll('tbody tr[aria-selected="true"]')).toHaveLength(1);
+      expect(view.get('tbody tr:nth-child(2)').getAttribute('aria-selected')).toBe('true');
+
+      await view.click(view.close());
+      expect(view.panelTitle()).toBeUndefined();
+      expect(document.activeElement).toBe(view.edit(1));
+    });
+
+    it('si el botón que abrió ya no puede tomar el foco, va al título', async () => {
+      const view = await open();
+      await view.click(view.edit(1));
+      // Como un botón oculto: focus() no hace nada.
+      view.edit(1).disabled = true;
+
+      await view.click(view.close());
+
+      expect(document.activeElement).toBe(view.get('h1'));
+    });
+
+    it('en celular, el nombre abre la edición', async () => {
+      const view = await open();
+
+      await view.click(view.get('.name-button'));
+
+      expect(view.panelTitle()).toBe('Editar usuario');
+      expect(view.get<HTMLInputElement>('#u-name').value).toBe('Ana');
+    });
+
+    it('solo al propio admin se le bloquea el rol', async () => {
+      const view = await open();
+
+      await view.click(view.edit(0));
+      expect(view.get<HTMLSelectElement>('#u-role').disabled).toBe(true);
+
+      await view.click(view.edit(1));
+      expect(view.get<HTMLSelectElement>('#u-role').disabled).toBe(false);
+    });
+
+    it('con cambios sin guardar, cambiar de usuario o cerrar pide confirmación', async () => {
+      const view = await open();
+      await view.click(view.create());
+      await view.rename('Bea');
+
+      await view.click(view.edit(1));
+      expect(view.get('dialog[open] h2').textContent).toBe('¿Descartar los cambios?');
+      await view.click(view.dialogButton('Seguir editando'));
+      expect(view.panelTitle()).toBe('Nuevo usuario');
+      expect(view.get<HTMLInputElement>('#u-name').value).toBe('Bea');
+
+      await view.click(view.close());
+      await view.click(view.dialogButton('Descartar'));
+      expect(view.panelTitle()).toBeUndefined();
+      expect(document.activeElement).toBe(view.create());
+    });
+
+    it('sin cambios se cambia de usuario sin preguntar', async () => {
+      const view = await open();
+      await view.click(view.edit(0));
+
+      await view.click(view.edit(1));
+
+      expect(view.el.querySelector('dialog[open]')).toBeNull();
+      expect(view.get<HTMLInputElement>('#u-name').value).toBe('Usuario 2');
+    });
+
+    it('después de un cambio recarga la lista y los totales sin mostrar "cargando"', async () => {
+      const view = await open();
+
+      changes.next();
+      await view.stable();
+
+      expect(calls).toHaveLength(2);
+      expect(view.el.querySelector('[aria-busy="true"]')).toBeNull();
+      expect(view.el.querySelectorAll('tbody tr')).toHaveLength(2);
+      await view.answer(
+        response([user(1), user(2), user(3)], {
+          counts: { clientes: 21, tecnicos: 3, admins: 1 },
+        }),
+      );
+      expect(view.el.querySelectorAll('tbody tr')).toHaveLength(3);
+      expect(view.text('.page-head p')).toContain('25 usuarios');
+    });
   });
 });

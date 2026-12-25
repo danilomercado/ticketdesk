@@ -115,6 +115,16 @@
     }
   </div>
   <div class="panel-foot">
+    @if (user()?.isActive && !self()) {
+      <button
+        class="btn btn-danger"
+        type="button"
+        [disabled]="saving()"
+        (click)="confirmDeactivate.open()"
+      >
+        Desactivar usuario
+      </button>
+    }
     <button class="btn btn-primary" [disabled]="saving()">
       @if (saving()) {
         <span class="spin" aria-hidden="true"></span>{{ user() ? 'Guardando…' : 'Creando…' }}
@@ -124,3 +134,11 @@
     </button>
   </div>
 </form>
+<app-confirm-dialog
+  #confirmDeactivate
+  [title]="'¿Desactivar a ' + (user()?.name ?? '') + '?'"
+  text="No va a poder ingresar. Sus tickets no cambian."
+  keepLabel="Mantener activo"
+  confirmLabel="Desactivar usuario"
+  (confirmed)="deactivate()"
+/>
