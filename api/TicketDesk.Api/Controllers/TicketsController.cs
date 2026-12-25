@@ -23,6 +23,17 @@ public class TicketsController(TicketService tickets) : ControllerBase
         return await tickets.ListAsync(filter, user, ct);
     }
 
+    [HttpGet("counts")]
+    public async Task<ActionResult<TicketCounts>> Counts(CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } user)
+        {
+            return Unauthorized();
+        }
+
+        return await tickets.CountsAsync(user, ct);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<TicketDetail>> Get(int id, CancellationToken ct)
     {

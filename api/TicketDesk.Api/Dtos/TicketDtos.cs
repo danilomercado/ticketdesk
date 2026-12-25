@@ -149,3 +149,15 @@ public record TicketListItem(
     int SlaMinutes);
 
 public sealed record TicketListResponse(IReadOnlyList<TicketListItem> Items, int Page, int PageSize, int Total);
+
+public sealed record SystemCount(int SystemId, int Count);
+
+/// <summary>Cantidades de la barra lateral. Active, Mine, Unassigned y Systems cuentan solo tickets activos.</summary>
+public sealed record TicketCounts(
+    int Active,
+    int Mine,
+    int Unassigned,
+    int Overdue,
+    int Waiting,
+    int Resolved,
+    IReadOnlyList<SystemCount> Systems);

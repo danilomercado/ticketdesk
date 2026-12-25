@@ -67,6 +67,7 @@ Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último da
 | `POST /api/auth/refresh` · `POST /api/auth/logout` | Con cookie | Rota el refresh; logout lo revoca. Rate limit del refresh: 30/min por IP. |
 | `GET /api/auth/me` | Autenticado | |
 | `GET /api/tickets` | Autenticado | Filtros `status, priority, systemId, q, view=mine|unassigned|all`, `page, pageSize (máx 50), sort`. Un Cliente solo recibe los suyos, lo fuerza el back. |
+| `GET /api/tickets/counts` | Autenticado | Números de la barra lateral: activos, míos, sin asignar, vencidos, en espera, resueltos y activos por sistema (los sistemas activos, también con 0). Mismo filtro de propiedad que el listado; para un Cliente "míos" son sus activos. |
 | `GET /api/tickets/{id}` | Dueño, Técnico, Admin | Cliente ajeno: 404 (no se revela que existe). |
 | `POST /api/tickets` | Autenticado | Estado inicial siempre Abierto. Cliente no puede asignar. |
 | `PUT /api/tickets/{id}` | Dueño (solo si está Abierto), Técnico, Admin | |
