@@ -41,15 +41,7 @@
         }
         @if (t) {
           <div class="actions">
-            <app-status-badge [status]="t.status" />
-            @if (t.assignedToName; as name) {
-              <span class="who"
-                ><span class="av" aria-hidden="true">{{ initials(name) }}</span
-                ><span class="sr-only">Asignado a</span>{{ name }}</span
-              >
-            } @else {
-              <span class="who"><span class="av none" aria-hidden="true">?</span>Sin asignar</span>
-            }
+            <app-ticket-actions [ticket]="t" (changed)="applied($event)" />
             @if (canEdit()) {
               <a
                 class="btn"
@@ -107,7 +99,7 @@
           <dl class="props">
             <div>
               <dt>Prioridad</dt>
-              <dd><app-priority-tag [priority]="current.ticket.priority" /></dd>
+              <dd><app-priority-tag [priority]="t!.priority" /></dd>
             </div>
             <div>
               @if (active()) {
@@ -115,37 +107,33 @@
                 <dd>
                   <app-wait-time
                     format="detail"
-                    [status]="current.ticket.status"
-                    [waitingMinutes]="current.ticket.waitingMinutes"
-                    [slaMinutes]="current.ticket.slaMinutes"
-                    [lastReplyAt]="current.ticket.lastReplyAt"
-                    [updatedAt]="current.ticket.updatedAt"
+                    [status]="t!.status"
+                    [waitingMinutes]="t!.waitingMinutes"
+                    [slaMinutes]="t!.slaMinutes"
+                    [lastReplyAt]="t!.lastReplyAt"
+                    [updatedAt]="t!.updatedAt"
                   />
                 </dd>
               } @else {
                 <dt>Actualizado</dt>
                 <dd class="num">
-                  <time [attr.datetime]="current.ticket.updatedAt">{{
-                    dayTime(current.ticket.updatedAt)
-                  }}</time>
+                  <time [attr.datetime]="t!.updatedAt">{{ dayTime(t!.updatedAt) }}</time>
                 </dd>
               }
             </div>
             <div>
               <dt>Abierto por</dt>
-              <dd>{{ current.ticket.createdByName }}</dd>
+              <dd>{{ t!.createdByName }}</dd>
             </div>
             <div>
               <dt>Creado</dt>
               <dd class="num">
-                <time [attr.datetime]="current.ticket.createdAt">{{
-                  dayTime(current.ticket.createdAt)
-                }}</time>
+                <time [attr.datetime]="t!.createdAt">{{ dayTime(t!.createdAt) }}</time>
               </dd>
             </div>
           </dl>
-          <app-ticket-thread [ticket]="current.ticket" [comments]="current.comments" />
-          <app-ticket-reply [ticket]="current.ticket" (changed)="refresh()" />
+          <app-ticket-thread [ticket]="t!" [comments]="current.comments" />
+          <app-ticket-reply [ticket]="t!" (changed)="refresh()" />
         }
       }
     </article>

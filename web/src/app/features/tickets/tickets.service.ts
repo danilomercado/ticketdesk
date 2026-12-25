@@ -55,6 +55,11 @@ export class TicketsService {
     return this.notify(this.http.patch<TicketDetail>(`/api/tickets/${id}/status`, { status }));
   }
 
+  assign(id: number, assignedToId: number | null): Observable<TicketDetail> {
+    const url = `/api/tickets/${id}/assignee`;
+    return this.notify(this.http.patch<TicketDetail>(url, { assignedToId }));
+  }
+
   assignees(): Observable<AssignableUser[]> {
     return this.http.get<AssignableUser[]>('/api/users/assignable');
   }

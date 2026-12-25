@@ -62,6 +62,14 @@ describe('TicketsService', () => {
     expect(changes).toBe(1);
   });
 
+  it('asigna y desasigna mandando siempre el campo', () => {
+    const { service, http } = setup();
+    service.assign(12, null).subscribe();
+    const request = http.expectOne('/api/tickets/12/assignee').request;
+    expect(request.method).toBe('PATCH');
+    expect(request.body).toStrictEqual({ assignedToId: null });
+  });
+
   it('pide cantidades y sistemas', () => {
     const { service, http } = setup();
     service.counts().subscribe();

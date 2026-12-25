@@ -320,7 +320,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/ticket-actions.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
 - Detalle: solo transiciones válidas para el rol; cerrar pide confirmación porque es final. El valor cambia cuando la API confirma; ante 400, 404 o 409 se recarga y se avisa.
 - Tests: transición inválida no aparece; un error vuelve a mostrar el valor real.
-- Estado: pendiente
+- Estado: hecha
 
 ### T6.3d Avisos de éxito y borrado
 - Objetivo: toast de éxito y "Eliminar ticket" (solo Admin) con confirmación.

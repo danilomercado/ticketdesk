@@ -53,24 +53,13 @@ h2 {
 .empty h2 {
   font-size: var(--fs-lg);
 }
-// El alto de los botones del diseño, que llegan en T6.3.
+// Sin botones (ticket cerrado) conserva el alto.
 .actions {
   min-height: 32px;
   display: flex;
-  gap: 16px;
+  gap: 8px;
   flex-wrap: wrap;
   align-items: center;
-}
-.who {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-}
-.who .av {
-  width: 20px;
-  height: 20px;
-  font-size: 10px;
 }
 .props {
   display: grid;
