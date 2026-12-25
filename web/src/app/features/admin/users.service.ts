@@ -42,6 +42,10 @@ export interface CreateUserRequest extends UserRequest {
   password: string;
 }
 
+export interface UpdateUserRequest extends UserRequest {
+  isActive: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UsersService {
   private readonly http = inject(HttpClient);
@@ -55,6 +59,10 @@ export class UsersService {
 
   create(user: CreateUserRequest): Observable<UserItem> {
     return this.notify(this.http.post<UserItem>('/api/users', user));
+  }
+
+  update(id: number, user: UpdateUserRequest): Observable<UserItem> {
+    return this.notify(this.http.put<UserItem>(`/api/users/${id}`, user));
   }
 
   private notify<T>(request: Observable<T>): Observable<T> {

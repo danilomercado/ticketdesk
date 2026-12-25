@@ -1,6 +1,6 @@
 <form class="panel" aria-labelledby="h-user" novalidate [formGroup]="form" (ngSubmit)="submit()">
   <div class="panel-head">
-    <h2 #heading id="h-user" tabindex="-1">Nuevo usuario</h2>
+    <h2 #heading id="h-user" tabindex="-1">{{ user() ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
     <button
       class="btn btn-ghost btn-icon end"
       type="button"
@@ -15,7 +15,7 @@
       <div #alert class="alert" role="alert" tabindex="-1">
         <svg class="i" [lucideIcon]="alertIcon"></svg>
         <div>
-          <b>No pudimos crear el usuario</b>
+          <b>No pudimos guardar el usuario</b>
           <span>{{ message }}</span>
         </div>
       </div>
@@ -51,27 +51,34 @@
         <span class="error-text" id="u-email-err">{{ emailError }}</span>
       }
     </div>
-    @let passwordError = error('password');
-    <div class="field">
-      <label for="u-password">Contraseña inicial</label>
-      <input
-        class="input"
-        id="u-password"
-        type="password"
-        formControlName="password"
-        autocomplete="new-password"
-        [attr.aria-invalid]="!!passwordError"
-        [attr.aria-describedby]="passwordError ? 'u-password-err' : 'u-password-hint'"
-      />
-      @if (passwordError) {
-        <span class="error-text" id="u-password-err">{{ passwordError }}</span>
-      } @else {
-        <span class="hint" id="u-password-hint">Al menos 10 caracteres.</span>
-      }
-    </div>
+    @if (!user()) {
+      @let passwordError = error('password');
+      <div class="field">
+        <label for="u-password">Contraseña inicial</label>
+        <input
+          class="input"
+          id="u-password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          [attr.aria-invalid]="!!passwordError"
+          [attr.aria-describedby]="passwordError ? 'u-password-err' : 'u-password-hint'"
+        />
+        @if (passwordError) {
+          <span class="error-text" id="u-password-err">{{ passwordError }}</span>
+        } @else {
+          <span class="hint" id="u-password-hint">Al menos 10 caracteres.</span>
+        }
+      </div>
+    }
     <div class="field">
       <label for="u-role">Rol</label>
-      <select class="select" id="u-role" formControlName="role" aria-describedby="u-role-hint">
+      <select
+        class="select"
+        id="u-role"
+        formControlName="role"
+        [attr.aria-describedby]="self() ? 'u-role-hint u-self' : 'u-role-hint'"
+      >
         @for (role of roles; track role.value) {
           <option [value]="role.value">{{ role.label }}</option>
         }
@@ -94,13 +101,25 @@
         <span class="error-text" id="u-company-err">{{ companyError }}</span>
       }
     </div>
+    @if (user()) {
+      <label class="check">
+        <input
+          type="checkbox"
+          formControlName="isActive"
+          [attr.aria-describedby]="self() ? 'u-self' : null"
+        />Usuario activo
+      </label>
+    }
+    @if (self()) {
+      <span class="hint" id="u-self">No podés desactivarte ni quitarte el rol de admin.</span>
+    }
   </div>
   <div class="panel-foot">
     <button class="btn btn-primary" [disabled]="saving()">
       @if (saving()) {
-        <span class="spin" aria-hidden="true"></span>Creando…
+        <span class="spin" aria-hidden="true"></span>{{ user() ? 'Guardando…' : 'Creando…' }}
       } @else {
-        Crear usuario
+        {{ user() ? 'Guardar cambios' : 'Crear usuario' }}
       }
     </button>
   </div>

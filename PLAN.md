@@ -396,7 +396,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: el mismo formulario para editar, con "Usuario activo".
 - Archivos: `features/admin/user-form.component.ts|html`, `features/admin/users.service.ts`
 - Tests: precarga y cuerpo enviado; el propio admin no puede quitarse el rol ni desactivarse; los dos 409.
-- Estado: pendiente
+- Estado: hecha
 
 ### T7.3b3 Panel en el listado y baja
 - Objetivo: abrir el panel desde el listado, desactivar con confirmación y avisar antes de descartar cambios.

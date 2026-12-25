@@ -27,7 +27,7 @@ describe('UsersService', () => {
     http.verify();
   });
 
-  it('el alta avisa que algo cambió solo si salen bien', () => {
+  it('el alta y la edición avisan que algo cambió solo si salen bien', () => {
     const { users, http } = setup();
     let changes = 0;
     users.changes.subscribe(() => changes++);
@@ -35,10 +35,12 @@ describe('UsersService', () => {
 
     users.create({ ...body, password: 'clave-de-prueba' }).subscribe();
     http.expectOne({ method: 'POST', url: '/api/users' }).flush({});
-    users.create({ ...body, password: 'clave-de-prueba' }).subscribe({ error: () => undefined });
-    http.expectOne('/api/users').flush(null, { status: 409, statusText: 'Conflict' });
+    users.update(4, { ...body, isActive: true }).subscribe();
+    http.expectOne({ method: 'PUT', url: '/api/users/4' }).flush({});
+    users.update(4, { ...body, isActive: true }).subscribe({ error: () => undefined });
+    http.expectOne('/api/users/4').flush(null, { status: 409, statusText: 'Conflict' });
 
-    expect(changes).toBe(1);
+    expect(changes).toBe(2);
     http.verify();
   });
 });

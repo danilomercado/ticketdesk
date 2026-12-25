@@ -3,9 +3,9 @@ import { Subject } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
 import { ToastService } from '../../shared/toast.service';
 import { UserFormComponent } from './user-form.component';
-import { CreateUserRequest, UserItem, UsersService } from './users.service';
+import { CreateUserRequest, UpdateUserRequest, UserItem, UsersService } from './users.service';
 
-const user: UserItem = {
+const user = (patch: Partial<UserItem> = {}): UserItem => ({
   id: 4,
   name: 'Tomás Rinaldi',
   email: 'tomas@ticketdesk.test',
@@ -13,24 +13,31 @@ const user: UserItem = {
   company: null,
   isActive: true,
   lastLoginAt: null,
-};
+  ...patch,
+});
 
 const PASSWORD = '  clave con espacios  ';
 
 describe('UserFormComponent', () => {
   let reply: Subject<UserItem>;
-  let calls: { body: CreateUserRequest }[];
+  let calls: { id?: number; body: CreateUserRequest | UpdateUserRequest }[];
   const users = {
     create: (body: CreateUserRequest) => {
       calls.push({ body });
       return (reply = new Subject<UserItem>());
     },
+    update: (id: number, body: UpdateUserRequest) => {
+      calls.push({ id, body });
+      return (reply = new Subject<UserItem>());
+    },
   };
 
-  async function render() {
+  async function render(edited: UserItem | null = null, self = false) {
     calls = [];
     TestBed.configureTestingModule({ providers: [{ provide: UsersService, useValue: users }] });
     const fixture = TestBed.createComponent(UserFormComponent);
+    fixture.componentRef.setInput('user', edited);
+    fixture.componentRef.setInput('self', self);
     let done = 0;
     fixture.componentInstance.done.subscribe(() => done++);
     const el = fixture.nativeElement as HTMLElement;
@@ -130,7 +137,7 @@ describe('UserFormComponent', () => {
         },
       },
     ]);
-    reply.next(user);
+    reply.next(user());
     await stable();
     expect(done()).toBe(1);
     expect(get('#u-password').value).toBe('');
@@ -161,6 +168,59 @@ describe('UserFormComponent', () => {
     expect('company' in calls[0].body).toBe(false);
   });
 
+  it('la edición precarga, manda el id y no manda contraseña', async () => {
+    const { el, get, submit, stable, component } = await render(
+      user({ role: 'Cliente', company: 'Agrovial', isActive: false }),
+    );
+    expect(get('h2').textContent).toBe('Editar usuario');
+    expect(el.querySelector('#u-password')).toBeNull();
+    expect(get('#u-company').value).toBe('Agrovial');
+    expect(get('.check input').checked).toBe(false);
+    expect(component.dirty()).toBe(false);
+
+    get('.check input').click();
+    await stable();
+    expect(component.dirty()).toBe(true);
+    await submit();
+
+    expect(calls).toEqual([
+      {
+        id: 4,
+        body: {
+          name: 'Tomás Rinaldi',
+          email: 'tomas@ticketdesk.test',
+          role: 'Cliente',
+          company: 'Agrovial',
+          isActive: true,
+        },
+      },
+    ]);
+    reply.next(user());
+    await stable();
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Cambios guardados');
+  });
+
+  it('volver al rol anterior recupera la empresa guardada', async () => {
+    const { write, get, component } = await render(user({ role: 'Cliente', company: 'Agrovial' }));
+
+    await write('role', 'Admin');
+    await write('role', 'Cliente');
+
+    expect(get('#u-company').value).toBe('Agrovial');
+    expect(component.dirty()).toBe(false);
+  });
+
+  it('el propio admin no puede quitarse el rol ni desactivarse', async () => {
+    const { el, get, submit } = await render(user({ role: 'Admin' }), true);
+
+    expect(get<HTMLSelectElement>('#u-role').disabled).toBe(true);
+    expect(get('.check input').disabled).toBe(true);
+    expect(el.textContent).toContain('No podés desactivarte ni quitarte el rol de admin.');
+    await submit();
+
+    expect(calls[0].body).toMatchObject({ role: 'Admin', isActive: true });
+  });
+
   it('email repetido: el error va al campo, con foco, sin borrar nada', async () => {
     const { get, fill, submit, fail, errors, el, done } = await render();
     await fill();
@@ -174,6 +234,18 @@ describe('UserFormComponent', () => {
     expect(get('#u-password').value).toBe(PASSWORD);
     expect(get<HTMLButtonElement>('.btn-primary').disabled).toBe(false);
     expect(done()).toBe(0);
+  });
+
+  it('el 409 del último admin va a la alerta', async () => {
+    const { write, submit, fail, errors, get } = await render(user({ role: 'Admin' }));
+    await write('role', 'Tecnico');
+    await submit();
+
+    await fail(new ApiError(409, 'Tiene que quedar al menos un admin activo.'));
+
+    expect(errors()).toEqual([]);
+    expect(get('[role="alert"]').textContent).toContain('al menos un admin activo');
+    expect(document.activeElement).toBe(get('[role="alert"]'));
   });
 
   it('un error de validación va a su campo y cualquier otro, a la alerta', async () => {
@@ -196,7 +268,7 @@ describe('UserFormComponent', () => {
     await submit();
 
     fixture.destroy();
-    reply.next(user);
+    reply.next(user());
 
     expect(TestBed.inject(ToastService).message()?.text).toBe('Usuario creado');
     expect(done()).toBe(0);
