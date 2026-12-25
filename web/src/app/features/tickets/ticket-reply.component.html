@@ -1,6 +1,7 @@
 @let t = ticket();
 @let note = internal();
-@let problem = invalid();
+@let closed = t.status === 'Cerrado';
+@let problem = closed ? null : invalid();
 <div class="reply">
   @if (failure(); as message) {
     <div class="alert" role="alert">
@@ -8,11 +9,13 @@
       <b>{{ message }}</b>
     </div>
   }
-  @if (t.status === 'Cerrado') {
+  @if (closed) {
     <p class="closed">Este ticket está cerrado y no admite respuestas.</p>
-  } @else {
+  }
+  <!-- Si se cerró con texto sin enviar, queda a la vista para copiarlo. -->
+  @if (!closed || written()) {
     <form novalidate [formGroup]="form" (ngSubmit)="send()" [class.note]="note">
-      @if (staff) {
+      @if (staff && !closed) {
         <div class="seg" role="group" aria-label="Tipo de respuesta">
           <button type="button" [attr.aria-pressed]="!note" (click)="setInternal(false)">
             Responder al cliente
@@ -28,7 +31,7 @@
         class="textarea"
         id="reply-body"
         formControlName="body"
-        [readOnly]="sending()"
+        [readOnly]="closed || sending()"
         [placeholder]="
           note
             ? 'Escribí una nota para el equipo'
@@ -44,36 +47,39 @@
           <svg class="i" [lucideIcon]="alertIcon"></svg>{{ problem }}
         </span>
       }
-      <div class="foot">
-        {{
-          note
-            ? 'Solo la ve el equipo.'
-            : staff
-              ? 'Lo ve el cliente y queda en el historial.'
-              : 'Lo ve el equipo y queda en el historial.'
-        }}
-        @if (canWait() && !note) {
-          <button
-            class="btn wait"
-            type="button"
-            [attr.aria-disabled]="!!sending()"
-            (click)="send(true)"
-          >
-            @if (sending() === 'wait') {
-              <span class="spin" aria-hidden="true"></span>Respondiendo…
+      @if (!closed) {
+        <div class="foot">
+          {{
+            note
+              ? 'Solo la ve el equipo.'
+              : staff
+                ? 'Lo ve el cliente y queda en el historial.'
+                : 'Lo ve el equipo y queda en el historial.'
+          }}
+          @if (canWait() && !note) {
+            <button
+              class="btn wait"
+              type="button"
+              [attr.aria-disabled]="!!sending()"
+              (click)="send(true)"
+            >
+              @if (sending() === 'wait') {
+                <span class="spin" aria-hidden="true"></span>Respondiendo…
+              } @else {
+                Responder y pasar a En espera
+              }
+            </button>
+          }
+          <button class="btn btn-primary" [attr.aria-disabled]="!!sending()">
+            @if (sending() === 'send') {
+              <span class="spin" aria-hidden="true"></span
+              >{{ note ? 'Guardando…' : 'Respondiendo…' }}
             } @else {
-              Responder y pasar a En espera
+              <svg class="i" [lucideIcon]="sendIcon"></svg>{{ note ? 'Guardar nota' : 'Responder' }}
             }
           </button>
-        }
-        <button class="btn btn-primary" [attr.aria-disabled]="!!sending()">
-          @if (sending() === 'send') {
-            <span class="spin" aria-hidden="true"></span>{{ note ? 'Guardando…' : 'Respondiendo…' }}
-          } @else {
-            <svg class="i" [lucideIcon]="sendIcon"></svg>{{ note ? 'Guardar nota' : 'Responder' }}
-          }
-        </button>
-      </div>
+        </div>
+      }
     </form>
   }
 </div>

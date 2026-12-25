@@ -180,7 +180,7 @@ describe('TicketActionsComponent', () => {
     expect(view.emitted).toEqual([updated]);
   });
 
-  for (const status of [400, 404, 409]) {
+  for (const status of [400, 403, 404, 409]) {
     it(`${status}: pide recargar y avisa sin el texto de la API`, async () => {
       const view = await render();
       await view.click(view.button('Marcar resuelto'));

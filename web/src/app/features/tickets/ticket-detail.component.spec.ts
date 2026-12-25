@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NEVER, of, Subject } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TicketStatus } from '../../shared/ticket-meta';
@@ -366,6 +366,87 @@ describe('TicketDetailComponent', () => {
     expect(view.text('.props dt')).toBe('Prioridad');
     view.el.remove();
   });
+
+  // El control usado desaparece recién cuando llega la recarga (o el 404).
+  for (const preview of [false, true]) {
+    const where = preview ? 'vista previa' : 'página';
+    const tag = preview ? 'h2' : 'h1';
+
+    async function loaded() {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
+      const fixture = TestBed.createComponent(TicketDetailComponent);
+      fixture.componentRef.setInput('id', 12);
+      fixture.componentRef.setInput('preview', preview);
+      const el = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(el);
+      await fixture.whenStable();
+      const settle = async (ticket: TicketDetail | number) => {
+        const call = calls.at(-1)!;
+        if (typeof ticket === 'number') call.ticket.error(new ApiError(ticket, 'No.'));
+        else {
+          call.ticket.next(ticket);
+          call.ticket.complete();
+          call.comments.next([]);
+          call.comments.complete();
+        }
+        await fixture.whenStable();
+      };
+      await settle(detail());
+      const button = (label: string) =>
+        Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === label)!;
+      const press = async (label: string) => {
+        button(label).focus();
+        button(label).click();
+        await fixture.whenStable();
+      };
+      const write = async (value: string) => {
+        const area = el.querySelector('textarea')!;
+        area.value = value;
+        area.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+      };
+      return { el, settle, button, press, write };
+    }
+
+    for (const [action, status, label] of [
+      ['cambiar el estado', 400, 'Marcar resuelto'],
+      ['responder', 409, 'Responder'],
+    ] as const) {
+      for (const [what, reload] of [
+        ['que otro cerró', detail({ status: 'Cerrado' })],
+        ['borrado', 404],
+      ] as const) {
+        it(`${where}: ${action} en un ticket ${what} deja el foco en el encabezado`, async () => {
+          const view = await loaded();
+          const fails = throwError(() => new ApiError(status, 'No.'));
+          if (label === 'Responder') vi.spyOn(tickets, 'addComment').mockReturnValueOnce(fails);
+          else vi.spyOn(tickets, 'changeStatus').mockReturnValueOnce(fails);
+          await view.write('Sin enviar');
+          await view.press(label);
+          expect(document.activeElement).toBe(view.button(label));
+          await view.settle(reload);
+          const heading = view.el.querySelector(reload === 404 ? `.empty ${tag}` : tag);
+          expect(document.activeElement).toBe(heading);
+          if (reload !== 404) expect(view.el.querySelector('textarea')!.value).toBe('Sin enviar');
+          view.el.remove();
+        });
+      }
+    }
+
+    it(`${where}: la recarga no le quita el foco a quien ya se movió`, async () => {
+      const view = await loaded();
+      vi.spyOn(tickets, 'changeStatus').mockReturnValueOnce(
+        throwError(() => new ApiError(400, 'No.')),
+      );
+      await view.press('Marcar resuelto');
+      const other = document.body.appendChild(document.createElement('button'));
+      other.focus();
+      await view.settle(detail({ status: 'Cerrado' }));
+      expect(document.activeElement).toBe(other);
+      other.remove();
+      view.el.remove();
+    });
+  }
 
   it('como vista previa conserva las acciones y la respuesta', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });

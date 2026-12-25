@@ -234,6 +234,24 @@ describe('TicketReplyComponent', () => {
     expect(text('.closed')).toBe('Este ticket está cerrado y no admite respuestas.');
   });
 
+  it('cerrado con texto sin enviar: queda en solo lectura, sin botones ni borrador que perder', async () => {
+    const { fixture, el, get, text, buttons, write, stable } = await render();
+    await write('No perder esto');
+    const area = get<HTMLTextAreaElement>('textarea');
+    area.focus();
+    expect(fixture.componentInstance.hasDraft()).toBe(true);
+    fixture.componentRef.setInput('ticket', detail({ status: 'Cerrado' }));
+    await stable();
+    expect(text('.closed')).toBe('Este ticket está cerrado y no admite respuestas.');
+    expect(get('textarea')).toBe(area);
+    expect(area.value).toBe('No perder esto');
+    expect(area.readOnly).toBe(true);
+    expect(document.activeElement).toBe(area);
+    expect(buttons()).toEqual([]);
+    expect(el.querySelector('.foot')).toBeNull();
+    expect(fixture.componentInstance.hasDraft()).toBe(false);
+  });
+
   it('destruida (cambio de ticket), la respuesta tardía no pide recargar', async () => {
     const { fixture, write, click, changes } = await render();
     await write('Hola');

@@ -141,7 +141,7 @@
             </div>
           </dl>
           <app-ticket-thread [ticket]="t!" [comments]="current.comments" />
-          <app-ticket-reply [ticket]="t!" (changed)="refresh()" />
+          <app-ticket-reply [ticket]="t!" (changed)="applied()" />
         }
       }
     </article>
@@ -149,7 +149,7 @@
       <app-ticket-aside
         [ticket]="t"
         [comments]="current.status === 'ready' ? current.comments.length : 0"
-        (gone)="refresh()"
+        (gone)="applied()"
       />
     }
   </div>

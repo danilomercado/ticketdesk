@@ -58,8 +58,9 @@ export class TicketReplyComponent {
     if (length > MAX_LENGTH) return `El mensaje puede tener hasta ${MAX_LENGTH} caracteres.`;
     return this.attempted() && !length ? 'Escribí un mensaje antes de enviar.' : null;
   });
-  /** Hay texto sin enviar. */
-  readonly hasDraft = computed(() => !!this.text().trim());
+  protected readonly written = computed(() => !!this.text().trim());
+  /** Hay texto que se puede perder. En un ticket cerrado ya no se puede enviar. */
+  readonly hasDraft = computed(() => this.written() && this.ticket().status !== 'Cerrado');
   protected readonly canWait = computed(() =>
     nextStatuses(this.ticket().status, this.role).includes('EnEspera'),
   );

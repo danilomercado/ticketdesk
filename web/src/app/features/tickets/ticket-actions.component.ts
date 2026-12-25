@@ -142,7 +142,8 @@ export class TicketActionsComponent {
       },
       error: ({ status, message }: ApiError) => {
         // Los textos de estos códigos nombran estados como los guarda la API.
-        const outdated = [400, 404, 409].includes(status);
+        // 403: un Cliente con un estado viejo pide un cambio que ya no le corresponde.
+        const outdated = [400, 403, 404, 409].includes(status);
         this.done(outdated ? CHANGED : message, undefined, outdated);
       },
     });

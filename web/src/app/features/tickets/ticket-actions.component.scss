@@ -17,9 +17,10 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-// La alerta ocupa su propia línea.
+// La alerta ocupa su propia línea, debajo de "Editar" o "Abrir".
 .alert {
   flex-basis: 100%;
+  order: 1;
 }
 
 @media (max-width: 760px) {
