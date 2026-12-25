@@ -1,9 +1,24 @@
 import { TestBed } from '@angular/core/testing';
 import { TicketRowComponent } from './ticket-row.component';
 import { TicketListItem } from './ticket.model';
-import { mockTickets } from './tickets.mock';
 
-const BASE = mockTickets().find((t) => t.id === 1287)!;
+const BASE: TicketListItem = {
+  id: 1287,
+  title: 'La factura electrónica rechaza CUIT con guiones',
+  status: 'EnProgreso',
+  priority: 'Critica',
+  systemCode: 'FACT',
+  systemName: 'Facturación',
+  company: 'Distribuidora Paraná Sur',
+  createdByName: 'Pablo Giménez',
+  assignedToId: 1,
+  assignedToName: 'Lucía Ferreyra',
+  createdAt: '2026-01-05T12:00:00Z',
+  updatedAt: '2026-01-05T12:00:00Z',
+  lastReplyAt: '2026-01-05T12:00:00Z',
+  waitingMinutes: 12,
+  slaMinutes: 60,
+};
 
 describe('TicketRowComponent', () => {
   async function render(ticket: Partial<TicketListItem> = {}, active?: boolean) {

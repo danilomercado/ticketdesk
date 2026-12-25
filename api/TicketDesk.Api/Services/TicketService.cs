@@ -86,6 +86,40 @@ public class TicketService(AppDbContext db, TimeProvider clock)
         return new TicketListResponse(items, filter.Page, filter.PageSize, total);
     }
 
+    /// <summary>Los números de la barra lateral, sobre los mismos tickets que ve el listado. Tres consultas.</summary>
+    public async Task<TicketCounts> CountsAsync(CurrentUser user, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var visible = Visible(user).AsNoTracking();
+
+        // Una sola agregación por estado y asignado; de esos grupos salen casi todos los números.
+        var groups = await visible
+            .GroupBy(t => new { t.Status, t.AssignedToId })
+            .Select(g => new { g.Key.Status, g.Key.AssignedToId, Count = g.Count() })
+            .ToListAsync(ct);
+        var active = groups.Where(g => ActiveStatuses.Contains(g.Status)).ToList();
+
+        var overdue = await Overdue(Rows(visible), now).CountAsync(ct);
+
+        // Parte de los sistemas para que los que no tienen tickets salgan con 0.
+        var activeTickets = visible.Where(t => ActiveStatuses.Contains(t.Status));
+        var systems = await db.Systems
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name).ThenBy(s => s.Id)
+            .Select(s => new SystemCount(s.Id, activeTickets.Count(t => t.SystemId == s.Id)))
+            .ToListAsync(ct);
+
+        return new TicketCounts(
+            Active: active.Sum(g => g.Count),
+            // Los activos que ve un Cliente son los que creó: esos son "los suyos".
+            Mine: active.Where(g => !user.IsStaff || g.AssignedToId == user.Id).Sum(g => g.Count),
+            Unassigned: active.Where(g => g.AssignedToId == null).Sum(g => g.Count),
+            Overdue: overdue,
+            Waiting: groups.Where(g => g.Status == TicketStatus.EnEspera).Sum(g => g.Count),
+            Resolved: groups.Where(g => g.Status == TicketStatus.Resuelto).Sum(g => g.Count),
+            Systems: systems);
+    }
+
     /// <summary>Null si no existe o si es de otro Cliente: desde afuera no se distinguen.</summary>
     public async Task<TicketDetail?> GetAsync(int id, CurrentUser user, CancellationToken ct)
     {

@@ -27,6 +27,10 @@ public static partial class Seed
         ("Pablo Giménez", "pablo.gimenez@paranasur.test", Role.Cliente, "Distribuidora Paraná Sur"),
         ("Tomás Rinaldi", "tomas.rinaldi@ticketdesk.test", Role.Tecnico, null),
         ("Martín Acosta", "martin.acosta@ticketdesk.test", Role.Admin, null),
+        ("Lucía Ferreyra", "lucia.ferreyra@ticketdesk.test", Role.Tecnico, null),
+        ("Sofía Benítez", "sofia.benitez@ticketdesk.test", Role.Tecnico, null),
+        ("Carla Medina", "carla.medina@transportesribera.test", Role.Cliente, "Transportes Ribera"),
+        ("Diego Sosa", "diego.sosa@agrovial.test", Role.Cliente, "Cooperativa Agrovial"),
     ];
 
     public static async Task RunAsync(
@@ -83,6 +87,7 @@ public static partial class Seed
         }
 
         await db.SaveChangesAsync(ct);
+        await DemoTickets.RunAsync(db, DateTimeOffset.UtcNow, ct);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Seed: falta {Key}; se crean los sistemas pero no los usuarios de demo. Cargala con: dotnet user-secrets set \"{Key}\" \"<contraseña>\" --project TicketDesk.Api")]

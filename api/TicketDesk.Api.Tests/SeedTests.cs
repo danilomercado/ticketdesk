@@ -21,6 +21,10 @@ public class SeedTests(SqlServerFixture fixture) : IAsyncLifetime
         "pablo.gimenez@paranasur.test",
         "tomas.rinaldi@ticketdesk.test",
         "martin.acosta@ticketdesk.test",
+        "lucia.ferreyra@ticketdesk.test",
+        "sofia.benitez@ticketdesk.test",
+        "carla.medina@transportesribera.test",
+        "diego.sosa@agrovial.test",
     ];
 
     // Borra solo lo del seed (y los tickets que lo referencian); no toca datos de otros tests.
@@ -39,7 +43,8 @@ public class SeedTests(SqlServerFixture fixture) : IAsyncLifetime
 
     private static Task<int> CountUsersAsync(AppDbContext db) => db.Users.CountAsync(u => SeedEmails.Contains(u.Email));
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    // El seed puede dejar tickets de demo en la base compartida: se borran también al salir.
+    public Task DisposeAsync() => InitializeAsync();
 
     private static IConfiguration Config(string? password) => new ConfigurationBuilder()
         .AddInMemoryCollection(password is null ? [] : new Dictionary<string, string?> { [Seed.PasswordKey] = password })
@@ -61,11 +66,13 @@ public class SeedTests(SqlServerFixture fixture) : IAsyncLifetime
 
         await using var db = fixture.CreateContext();
         Assert.Equal(5, await CountSystemsAsync(db));
-        Assert.Equal(3, await CountUsersAsync(db));
+        Assert.Equal(7, await CountUsersAsync(db));
         var users = await db.Users.Where(u => SeedEmails.Contains(u.Email)).ToListAsync();
         Assert.Equal(3, users.Select(u => u.Role).Distinct().Count());
         Assert.All(users, u => Assert.True(u.IsActive));
-        Assert.Equal("Distribuidora Paraná Sur", users.Single(u => u.Role == Role.Cliente).Company);
+        Assert.Equal(
+            ["Cooperativa Agrovial", "Distribuidora Paraná Sur", "Transportes Ribera"],
+            users.Where(u => u.Role == Role.Cliente).Select(u => u.Company).Order());
     }
 
     [Fact]
@@ -156,7 +163,7 @@ public class SeedTests(SqlServerFixture fixture) : IAsyncLifetime
 
         await using var check = fixture.CreateContext();
         Assert.Equal(5, await CountSystemsAsync(check));
-        Assert.Equal(3, await CountUsersAsync(check));
+        Assert.Equal(7, await CountUsersAsync(check));
         Assert.True(await check.Tickets.AnyAsync(t => t.Id == ticketId));
         Assert.True(await check.Users.AnyAsync(u => u.Email == email));
         Assert.True(await check.Systems.AnyAsync(s => s.Code == code));

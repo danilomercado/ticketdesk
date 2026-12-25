@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   IsActiveMatchOptions,
   NavigationEnd,
@@ -34,10 +34,12 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
-import { filter } from 'rxjs';
+import { catchError, combineLatest, filter, forkJoin, of, startWith, switchMap } from 'rxjs';
 import type { Role } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
+import { TicketsService } from '../../features/tickets/tickets.service';
 import { initials } from '../../shared/initials';
+import { TICKET_VIEWS, TicketViewKey } from '../../shared/ticket-views';
 import { AccountMenuComponent } from './account-menu.component';
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -63,56 +65,18 @@ interface NavGroup {
   links: NavLink[];
 }
 
-// Cantidades y sistemas de prueba: los reales llegan con la API (T4.4).
-const view = (label: string, icon: LucideIconInput, count: number, name?: string): NavLink => ({
-  label,
-  icon,
-  count,
-  path: '/tickets',
-  params: name ? { view: name } : undefined,
-});
-
-const system = (systemId: number, code: string, label: string, count: number): NavLink => ({
-  label,
-  code,
-  count,
-  path: '/tickets',
-  params: { systemId },
-});
-
-const CLIENT_GROUPS: NavGroup[] = [
-  {
-    title: 'Mis tickets',
-    links: [
-      view('Abiertos', LucideList, 3),
-      view('Esperan mi respuesta', LucideHourglass, 1, 'waiting'),
-      view('Resueltos', LucideCheck, 4, 'resolved'),
-    ],
-  },
+const CLIENT_VIEWS: [TicketViewKey, LucideIconInput][] = [
+  ['active', LucideList],
+  ['waiting', LucideHourglass],
+  ['resolved', LucideCheck],
 ];
-
-const STAFF_GROUPS: NavGroup[] = [
-  {
-    title: 'Bandeja',
-    links: [
-      view('Activos del equipo', LucideList, 11),
-      view('Asignados a mí', LucideUserRound, 5, 'mine'),
-      view('Sin asignar', LucideInbox, 3, 'unassigned'),
-      { ...view('Vencidos', LucideClock, 3, 'overdue'), hot: true },
-      view('Esperando al cliente', LucideHourglass, 2, 'waiting'),
-      view('Resueltos', LucideCheck, 2, 'resolved'),
-    ],
-  },
-  {
-    title: 'Sistemas',
-    links: [
-      system(1, 'FA', 'Facturación', 3),
-      system(2, 'RH', 'Legajos', 2),
-      system(3, 'ST', 'Stock y depósitos', 3),
-      system(4, 'PO', 'Portal de clientes', 1),
-      system(5, 'TE', 'Tesorería', 0),
-    ],
-  },
+const STAFF_VIEWS: [TicketViewKey, LucideIconInput][] = [
+  ['active', LucideList],
+  ['mine', LucideUserRound],
+  ['unassigned', LucideInbox],
+  ['overdue', LucideClock],
+  ['waiting', LucideHourglass],
+  ['resolved', LucideCheck],
 ];
 
 const ADMIN_GROUP: NavGroup = {
@@ -158,6 +122,30 @@ const EXACT: IsActiveMatchOptions = {
 export class ShellComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly tickets = inject(TicketsService);
+  private readonly userId = computed(() => this.auth.user()?.id);
+
+  private readonly navigations = this.router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+  );
+  // Sistemas y cantidades: al haber sesión y en cada cambio de vista. Con una navegación en curso
+  // alcanza con esperar su final. Cada respuesta queda marcada con la cuenta que la pidió.
+  private readonly loaded = toSignal(
+    combineLatest([
+      toObservable(this.userId),
+      this.router.currentNavigation() ? this.navigations : this.navigations.pipe(startWith(null)),
+    ]).pipe(
+      switchMap(([userId]) => {
+        if (userId === undefined) return of(null);
+        const isClient = this.auth.role() === 'Cliente';
+        return forkJoin({
+          userId: of(userId),
+          counts: this.tickets.counts().pipe(catchError(() => of(null))),
+          systems: isClient ? of([]) : this.tickets.systems().pipe(catchError(() => of([]))),
+        });
+      }),
+    ),
+  );
 
   protected readonly leaving = signal(false);
   /** Fallos de "Salir" sin atender: con alguno se muestra el aviso, y cada uno se anuncia. */
@@ -187,8 +175,40 @@ export class ShellComponent {
   protected readonly groups = computed(() => {
     const role = this.auth.role();
     if (!role) return [];
-    if (role === 'Cliente') return CLIENT_GROUPS;
-    return role === 'Admin' ? [...STAFF_GROUPS, ADMIN_GROUP] : STAFF_GROUPS;
+    const loaded = this.loaded();
+    // Lo pedido por otra cuenta no se muestra ni mientras llega lo nuevo.
+    const mine = loaded && loaded.userId === this.userId() ? loaded : null;
+    const counts = mine?.counts;
+    const isClient = role === 'Cliente';
+
+    const views = (isClient ? CLIENT_VIEWS : STAFF_VIEWS).map(([key, icon]): NavLink => {
+      const view = TICKET_VIEWS[key];
+      return {
+        label: (isClient && view.clientLabel) || view.label,
+        icon,
+        path: '/tickets',
+        params: key === 'active' ? undefined : { view: key },
+        count: counts?.[key],
+        hot: key === 'overdue' && !!counts?.overdue,
+      };
+    });
+    if (isClient) return [{ title: 'Mis tickets', links: views }];
+
+    const groups: NavGroup[] = [{ title: 'Bandeja', links: views }];
+    if (mine?.systems.length) {
+      const links = mine.systems.map((system): NavLink => ({
+        label: system.name,
+        code: system.code.slice(0, 2),
+        path: '/tickets',
+        params: { systemId: system.id },
+        // Sin respuesta de cantidades no hay número; en una que llegó, el ausente tiene cero.
+        count: counts
+          ? (counts.systems.find((c) => c.systemId === system.id)?.count ?? 0)
+          : undefined,
+      }));
+      groups.push({ title: 'Sistemas', links });
+    }
+    return role === 'Admin' ? [...groups, ADMIN_GROUP] : groups;
   });
 
   protected readonly tabs = computed(() => {
