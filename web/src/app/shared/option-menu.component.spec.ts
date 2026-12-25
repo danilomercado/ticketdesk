@@ -149,8 +149,16 @@ describe('OptionMenuComponent', () => {
     expect(view.el.querySelector('[role="status"]')?.textContent).toBe('Cargando…');
     await view.set('loading', false);
     await view.set('failed', true);
-    await view.click(view.el.querySelector<HTMLElement>('.popup button')!);
+    const retry = view.el.querySelector<HTMLElement>('.popup button')!;
+    retry.focus();
+    await view.click(retry);
     expect(view.opened()).toBe(2);
+    // "Reintentar" se va con el nuevo pedido: el foco queda en el botón y Escape sigue cerrando.
+    expect(document.activeElement).toBe(view.trigger);
+    expect(view.open()).toBe(true);
+    await view.key('Escape');
+    expect(view.open()).toBe(false);
+    await view.click(view.trigger);
     await view.set('failed', false);
     await view.set('options', OPTIONS);
     expect(view.focused()).toBe('DS Dos');

@@ -62,18 +62,83 @@ describe('ToastComponent', () => {
     });
   }
 
-  it('se puede cerrar; el foco vuelve al contenido y el siguiente se va solo', () => {
-    const { el, main, show, pass, toast, fire, fixture } = render();
+  const closeButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('button')!;
+  const field = () => document.body.appendChild(document.createElement('textarea'));
+
+  it('al cerrarlo con el teclado el foco vuelve a donde estaba; el siguiente se va solo', () => {
+    const { el, show, pass, toast, fire, fixture } = render();
+    const previous = field();
+    previous.focus();
     show();
     fire('mouseenter');
-    const button = el.querySelector('button')!;
+    const button = closeButton(el);
     expect(button.getAttribute('aria-label')).toBe('Cerrar aviso');
+    button.focus();
     button.click();
     fixture.detectChanges();
     expect(toast()).toBeNull();
-    expect(document.activeElement).toBe(main);
+    expect(document.activeElement).toBe(previous);
     show('Cambios guardados');
     pass(5000);
     expect(toast()).toBeNull();
+  });
+
+  it('si el elemento anterior ya no está, el foco va al contenido', () => {
+    const { el, main, show, fixture } = render();
+    const previous = field();
+    previous.focus();
+    show();
+    closeButton(el).focus();
+    previous.remove();
+    closeButton(el).click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(main);
+  });
+
+  it('cerrarlo con el mouse mientras se escribe no mueve el foco', () => {
+    const { el, show, toast, fixture } = render();
+    const writing = field();
+    writing.focus();
+    show();
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    closeButton(el).dispatchEvent(down);
+    // Sin esto el navegador le daría el foco al botón.
+    expect(down.defaultPrevented).toBe(true);
+    closeButton(el).click();
+    fixture.detectChanges();
+    expect(toast()).toBeNull();
+    expect(document.activeElement).toBe(writing);
+  });
+
+  it('dos avisos iguales seguidos cambian el nodo, para que se anuncien', () => {
+    const { el, show, toast } = render();
+    show('Nota guardada en #12');
+    const first = el.querySelector('.toast span');
+    const box = toast();
+    show('Nota guardada en #12');
+    expect(el.querySelector('.toast span')).not.toBe(first);
+    expect(el.querySelectorAll('.toast span')).toHaveLength(1);
+    // El resto queda: el botón no pierde el foco.
+    expect(toast()).toBe(box);
+  });
+
+  it('los de error se anuncian, no se van solos y se cierran a mano de a uno', () => {
+    const { el, pass, show, fixture } = render();
+    const toasts = TestBed.inject(ToastService);
+    const errors = () => Array.from(el.querySelectorAll('[role="alert"] .toast span'));
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    toasts.showError('No se pudo enviar la respuesta en #12.');
+    toasts.showError('No se pudo cambiar el estado de #13.');
+    fixture.detectChanges();
+    show('Ticket #14 creado');
+    pass(20000);
+    expect(errors().map((e) => e.textContent)).toEqual([
+      'No se pudo enviar la respuesta en #12.',
+      'No se pudo cambiar el estado de #13.',
+    ]);
+    expect(el.querySelector('[role="status"] .toast')).toBeNull();
+    closeButton(el).click();
+    fixture.detectChanges();
+    expect(errors().map((e) => e.textContent)).toEqual(['No se pudo cambiar el estado de #13.']);
   });
 });

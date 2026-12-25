@@ -114,16 +114,20 @@ export class TicketActionsComponent {
   }
 
   protected changeStatus(status: TicketStatus): void {
+    const { id } = this.ticket();
     this.apply(
-      () => this.tickets.changeStatus(this.ticket().id, status),
-      () => `Estado cambiado a ${TICKET_STATUS[status].label}`,
+      () => this.tickets.changeStatus(id, status),
+      () => `Ticket #${id}: ${TICKET_STATUS[status].label}`,
+      `No se pudo cambiar el estado de #${id}.`,
     );
   }
 
   protected assign(userId: number | null): void {
+    const { id } = this.ticket();
     this.apply(
-      () => this.tickets.assign(this.ticket().id, userId),
-      ({ assignedToName: name }) => (name ? `Asignado a ${name}` : 'Ticket sin asignar'),
+      () => this.tickets.assign(id, userId),
+      ({ assignedToName: name }) => `Ticket #${id} ${name ? `asignado a ${name}` : 'sin asignar'}`,
+      `No se pudo cambiar el asignado de #${id}.`,
     );
   }
 
@@ -131,6 +135,7 @@ export class TicketActionsComponent {
   private apply(
     request: () => Observable<TicketDetail>,
     success: (ticket: TicketDetail) => string,
+    lost: string,
   ): void {
     if (this.busy()) return;
     this.busy.set(true);
@@ -138,19 +143,23 @@ export class TicketActionsComponent {
     request().subscribe({
       next: (ticket) => {
         this.toasts.show(success(ticket));
-        this.done(null, ticket);
+        this.done(null, lost, ticket);
       },
       error: ({ status, message }: ApiError) => {
         // Los textos de estos códigos nombran estados como los guarda la API.
         // 403: un Cliente con un estado viejo pide un cambio que ya no le corresponde.
         const outdated = [400, 403, 404, 409].includes(status);
-        this.done(outdated ? CHANGED : message, undefined, outdated);
+        this.done(outdated ? CHANGED : message, lost, undefined, outdated);
       },
     });
   }
 
-  private done(failure: string | null, ticket?: TicketDetail, reload = true): void {
-    if (this.destroyRef.destroyed) return;
+  private done(failure: string | null, lost: string, ticket?: TicketDetail, reload = true): void {
+    // Ya se pasó a otro ticket: acá no se toca nada; un fallo se avisa aparte.
+    if (this.destroyRef.destroyed) {
+      if (failure) this.toasts.showError(lost);
+      return;
+    }
     this.busy.set(false);
     this.failure.set(failure);
     if (reload) this.changed.emit(ticket);

@@ -125,7 +125,7 @@ describe('TicketReplyComponent', () => {
     await accept();
     expect(get<HTMLTextAreaElement>('textarea').value).toBe('');
     expect(changes()).toBe(1);
-    expect(TestBed.inject(ToastService).message()?.text).toBe('Nota guardada');
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Nota guardada en #12');
     expect(statuses).toHaveLength(0);
     // Sigue en modo nota: lo próximo no sale al cliente sin elegirlo.
     expect(get('form').classList.contains('note')).toBe(true);
@@ -197,7 +197,7 @@ describe('TicketReplyComponent', () => {
     statuses[0].reply.complete();
     await stable();
     expect(changes()).toBe(1);
-    expect(TestBed.inject(ToastService).message()?.text).toBe('Respuesta enviada');
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Respuesta enviada en #12');
     expect(document.activeElement).toBe(get('textarea'));
   });
 
@@ -252,14 +252,54 @@ describe('TicketReplyComponent', () => {
     expect(fixture.componentInstance.hasDraft()).toBe(false);
   });
 
-  it('destruida (cambio de ticket), la respuesta tardía no pide recargar', async () => {
+  // Cambio de ticket con el envío en curso. El emit de un destruido solo se ve en la consola.
+  const late = () => vi.spyOn(console, 'warn').mockReturnValue(undefined);
+
+  it('destruida: la confirmación tardía no pide recargar', async () => {
     const { fixture, write, click, changes } = await render();
     await write('Hola');
     await click('Responder');
     fixture.destroy();
+    const warn = late();
     comments[0].reply.next(comment());
     comments[0].reply.complete();
+    expect(warn).not.toHaveBeenCalled();
     expect(changes()).toBe(0);
+    expect(TestBed.inject(ToastService).errors()).toEqual([]);
+    warn.mockRestore();
+  });
+
+  for (const [mode, button, text] of [
+    ['Responder al cliente', 'Responder', 'No se pudo enviar la respuesta en #12.'],
+    ['Nota interna', 'Guardar nota', 'No se pudo guardar la nota en #12.'],
+  ]) {
+    it(`destruida: si falla "${button}", lo avisa nombrando el ticket`, async () => {
+      const { fixture, write, click } = await render();
+      await click(mode);
+      await write('Hola');
+      await click(button);
+      fixture.destroy();
+      const warn = late();
+      comments[0].reply.error(new ApiError(409, 'x'));
+      expect(warn).not.toHaveBeenCalled();
+      expect(TestBed.inject(ToastService).errors()).toEqual([{ text }]);
+      warn.mockRestore();
+    });
+  }
+
+  it('destruida: si entra la respuesta y falla el estado, avisa el estado', async () => {
+    const { fixture, write, click, accept } = await render();
+    await write('Hola');
+    await click('Responder y pasar a En espera');
+    fixture.destroy();
+    const warn = late();
+    await accept();
+    statuses[0].reply.error(new ApiError(500, 'x'));
+    expect(warn).not.toHaveBeenCalled();
+    expect(TestBed.inject(ToastService).errors()).toEqual([
+      { text: 'No se pudo cambiar el estado de #12.' },
+    ]);
+    warn.mockRestore();
   });
 });
 

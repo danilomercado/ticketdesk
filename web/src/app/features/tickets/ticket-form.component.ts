@@ -217,7 +217,7 @@ export class TicketFormComponent {
     // Si se fue de la pantalla o ya es otro ticket, la respuesta no lo mueve.
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ id }) => {
-        this.toasts.show(ticket ? 'Cambios guardados' : `Ticket #${id} creado`);
+        this.toasts.show(ticket ? `Cambios guardados en #${id}` : `Ticket #${id} creado`);
         if (current !== this.state()) return;
         // Reemplaza el formulario en el historial: "Atrás" no vuelve a él para mandarlo otra vez.
         void this.router.navigate(['/tickets', id], {

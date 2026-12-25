@@ -77,7 +77,7 @@ let nextId = 0;
         }
         @if (failed()) {
           <p role="alert">No pudimos cargar la lista.</p>
-          <button class="btn" type="button" (click)="opened.emit()">Reintentar</button>
+          <button class="btn" type="button" (click)="retry()">Reintentar</button>
         }
       </div>
     }
@@ -135,6 +135,12 @@ export class OptionMenuComponent<T> {
 
   protected close(): void {
     this.open.set(false);
+  }
+
+  protected retry(): void {
+    // "Reintentar" desaparece: el foco pasa al botón, así Escape sigue cerrando.
+    this.trigger().nativeElement.focus();
+    this.opened.emit();
   }
 
   protected choose(value: T): void {

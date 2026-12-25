@@ -100,7 +100,10 @@ export class TicketAsideComponent {
         });
       },
       error: ({ status, message }: ApiError) => {
-        if (this.destroyRef.destroyed) return;
+        if (this.destroyRef.destroyed) {
+          this.toasts.showError(`No se pudo eliminar el ticket #${id}.`);
+          return;
+        }
         this.deleting.set(false);
         this.failure.set(message);
         if (status === 404) this.gone.emit();

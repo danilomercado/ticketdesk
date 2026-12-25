@@ -235,4 +235,35 @@ describe('TicketAsideComponent', () => {
       expect(gone).toBe(reloads);
     });
   }
+
+  async function removing() {
+    role = 'Admin';
+    const view = await render();
+    view.el.querySelector<HTMLElement>('.btn-danger-solid')!.click();
+    await view.fixture.whenStable();
+    let gone = 0;
+    view.fixture.componentInstance.gone.subscribe(() => gone++);
+    view.fixture.destroy();
+    return { gone: () => gone };
+  }
+
+  it('destruido: el borrado tardío avisa y no navega', async () => {
+    await removing();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    deletions[0].reply.next();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Ticket #12 eliminado');
+  });
+
+  it('destruido: si borrar falla, lo avisa y no pide recargar', async () => {
+    const view = await removing();
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+    deletions[0].reply.error(new ApiError(404, 'No está.'));
+    expect(warn).not.toHaveBeenCalled();
+    expect(view.gone()).toBe(0);
+    expect(TestBed.inject(ToastService).errors()).toEqual([
+      { text: 'No se pudo eliminar el ticket #12.' },
+    ]);
+    warn.mockRestore();
+  });
 });
