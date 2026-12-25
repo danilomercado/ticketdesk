@@ -318,7 +318,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: cambiar estado y asignado desde la cabecera, y "Marcar resuelto".
 - Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo.
 - Archivos: `features/tickets/ticket-actions.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
-- Detalle: solo transiciones válidas para el rol; cerrar pide confirmación porque es final. El valor cambia cuando la API confirma; ante 400, 404 o 409 se recarga y se avisa.
+- Detalle: solo transiciones válidas para el rol; cerrar pide confirmación porque es final. El valor cambia cuando la API confirma; ante 400, 403, 404 o 409 se recarga y se avisa.
 - Tests: transición inválida no aparece; un error vuelve a mostrar el valor real.
 - Estado: hecha
 
@@ -354,7 +354,6 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ---
 
-
 ## Fase 7: Signals y admin (etapa 6)
 
 ### T7.1 Estado de la lista en signals
@@ -362,7 +361,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/ticket-list.component.ts`, `features/tickets/tickets.service.ts`
 - Detalle: nada de `effect` para copiar valores; `computed` para derivados (ej. "Mostrando 1–10 de 42").
 - Tests: cambiar de página actualiza el rango mostrado.
-- Estado: pendiente
+- Estado: hecha
 
 ### T7.2a Tablero: indicadores y matriz
 - Objetivo: `design/dashboard.html` con datos de `/dashboard/summary`: encabezado con período, 4 indicadores y matriz estado × sistema.
@@ -436,6 +435,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Si la sesión vence al guardar un ticket o una respuesta, lo escrito se pierde al volver a entrar. Una opción es un borrador en memoria atado al usuario; nunca en `localStorage`.
 - Salir del formulario con el guardado en curso no lo deshace: el ticket puede quedar creado sin aviso.
 - La celda "Resuelto" del tablero lleva a la vista de resueltos del sistema, que no filtra por período: puede mostrar más tickets que el número.
+- Filtrar, volver atrás, la barra lateral o achicar la ventana a menos de 1101 px descartan una respuesta sin enviar sin preguntar.
 
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.

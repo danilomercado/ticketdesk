@@ -128,6 +128,17 @@ describe('TicketListComponent', () => {
     expect(text('.pager .num')).toBe('1–1 de 1');
   });
 
+  it('cambiar de página actualiza el rango mostrado', async () => {
+    const { get, text, answer, stable } = await render();
+    await answer(response([1], 42));
+    expect(text('.pager .num')).toBe('1–25 de 42');
+
+    get('[aria-label="Página siguiente"]')!.click();
+    await stable();
+    await answer(response([26], 42, 2));
+    expect(text('.pager .num')).toBe('26–42 de 42');
+  });
+
   for (const [url, query, title, chip] of [
     ['/tickets', { status: ACTIVE }, 'Activos del equipo', 'activos'],
     ['/tickets?view=mine', { view: 'mine', status: ACTIVE }, 'Asignados a mí', 'activos'],
