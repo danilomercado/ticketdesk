@@ -356,11 +356,20 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: renderiza los indicadores; clic en una celda navega con estado y sistema como filtro.
 - Estado: pendiente
 
-### T7.3 ABM de usuarios
-- Objetivo: `design/usuarios.html`: tabla paginada y panel lateral de alta/edición.
+### T7.3a Listado de usuarios
+- Objetivo: la tabla de `design/usuarios.html` con búsqueda, filtro por rol y paginador numerado.
 - Referencia visual: `design/screens/usuarios-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/users.service.ts`
-- Tests: email duplicado muestra error del campo; no se ofrece desactivar al propio admin.
+- Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/users.service.ts`, `shared/paginator.component.ts`
+- Detalle: filtros y página en la URL, estados de carga, vacío y error.
+- Tests: buscar rápido hace un solo pedido; filtrar por rol vuelve a la página 1; página fuera de rango.
+- Estado: pendiente
+
+### T7.3b Alta, edición y baja de usuarios
+- Objetivo: panel lateral de alta y edición, y desactivar con confirmación.
+- Referencia visual: `design/screens/usuarios-{1920,1280,768,390}.png` y el HTML del prototipo.
+- Archivos: `features/admin/user-form.component.ts|html|scss`, `features/admin/users.component.*`
+- Detalle: el alta suma "Contraseña inicial", que el diseño no muestra. Empresa solo para clientes.
+- Tests: email duplicado muestra error del campo; no se ofrece desactivar al propio admin ni quitarse el rol.
 - Estado: pendiente
 
 ---
