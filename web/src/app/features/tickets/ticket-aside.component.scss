@@ -33,6 +33,10 @@ dd {
   gap: 6px;
   align-items: center;
 }
+// Con un nombre de sistema largo, el código no se parte.
+dd .sys {
+  flex: none;
+}
 .timeline {
   list-style: none;
   margin: 0;

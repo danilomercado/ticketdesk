@@ -1,3 +1,4 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
@@ -9,6 +10,14 @@ import { TicketDetailComponent } from './ticket-detail.component';
 import { comment, detail } from './ticket-detail.fixtures';
 import { CommentItem, TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
+
+@Component({
+  imports: [TicketDetailComponent],
+  template: '<app-ticket-detail [id]="id()" />',
+})
+class Host {
+  readonly id = signal(12);
+}
 
 describe('TicketDetailComponent', () => {
   let calls: { id: number; ticket: Subject<TicketDetail>; comments: Subject<CommentItem[]> }[];
@@ -159,12 +168,10 @@ describe('TicketDetailComponent', () => {
     expect(text('h1')).toBe('El nuevo');
   });
 
-  it('entre el cambio de id y el pedido nuevo no muestra los datos anteriores', () => {
+  it('si el padre cambia el id, no quedan los datos anteriores mientras carga', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
-    const fixture = TestBed.createComponent(TicketDetailComponent);
-    fixture.componentRef.setInput('id', '12');
+    const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
-    TestBed.tick();
     calls[0].ticket.next(detail());
     calls[0].ticket.complete();
     calls[0].comments.next([]);
@@ -173,11 +180,55 @@ describe('TicketDetailComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.props')).not.toBeNull();
 
-    fixture.componentRef.setInput('id', '13');
-    fixture.changeDetectorRef.detectChanges();
+    fixture.componentInstance.id.set(13);
+    fixture.detectChanges();
+    expect(calls.map((c) => c.id)).toEqual([12, 13]);
     expect(el.querySelector('.props')).toBeNull();
     expect(el.textContent).not.toContain('CUIT');
   });
+
+  for (const preview of [false, true]) {
+    const tag = preview ? 'h2' : 'h1';
+    it(`"Reintentar" que termina en 404 deja el foco en el ${tag} del "no encontrado"`, async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
+      const fixture = TestBed.createComponent(TicketDetailComponent);
+      fixture.componentRef.setInput('id', 12);
+      fixture.componentRef.setInput('preview', preview);
+      const el = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(el);
+      await fixture.whenStable();
+      calls[0].ticket.error(new ApiError(500, 'Falló.'));
+      await fixture.whenStable();
+
+      el.querySelector<HTMLElement>('[role="alert"] button')!.focus();
+      el.querySelector<HTMLElement>('[role="alert"] button')!.click();
+      await fixture.whenStable();
+      calls[1].ticket.error(new ApiError(404, 'No está.'));
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(el.querySelector(`.empty ${tag}`));
+      el.remove();
+    });
+  }
+
+  it('un 404 al cargar, sin reintentar, no mueve el foco', async () => {
+    const { el, fail } = await render();
+    document.body.appendChild(el);
+    await fail('ticket', 404);
+    expect(document.activeElement).toBe(document.body);
+    el.remove();
+  });
+
+  // El Cliente no tiene "Asignados a mí": la URL se ignora para el nombre y se conserva al volver.
+  for (const url of ['/tickets/12', '/tickets/12?view=mine']) {
+    it(`migas de un Cliente en ${url}: "Abiertos"`, async () => {
+      TestBed.overrideProvider(AuthService, { useValue: { role: () => 'Cliente' } });
+      const { get, text, answer } = await render(url);
+      await answer();
+      expect(text('.trail a')).toBe('Abiertos');
+      expect(get('.trail a')?.getAttribute('href')).toBe(url.replace('/12', ''));
+    });
+  }
 
   for (const [url, ticket, label, href] of [
     ['/tickets/12', detail(), 'Activos del equipo', '/tickets'],

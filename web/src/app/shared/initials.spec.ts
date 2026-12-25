@@ -7,6 +7,8 @@ describe('initials', () => {
     ['  Tomás   Rinaldi  ', 'TR'],
     ['Ángela', 'Á'],
     ['', ''],
+    ['🚀 Cohete', '🚀C'],
+    ['Ana 😀', 'A😀'],
   ];
 
   for (const [name, expected] of cases) {

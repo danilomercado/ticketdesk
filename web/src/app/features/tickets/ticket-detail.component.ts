@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -62,13 +63,16 @@ export class TicketDetailComponent {
   private readonly auth = inject(AuthService);
   private readonly retries = new Subject<void>();
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
+  private retried = false;
 
   /** De la ruta llega como texto. */
   readonly id = input.required({ transform: numberAttribute });
   /** Vista previa de la bandeja (T6.4): sin migas y con un título de menor nivel. */
   readonly preview = input(false, { transform: booleanAttribute });
 
-  private readonly loaded = toSignal(
+  // Al cambiar el id, el efecto de toObservable corre antes que la plantilla: el ticket anterior
+  // pasa a "cargando" sin llegar a pintarse.
+  protected readonly state = toSignal(
     combineLatest([toObservable(this.id), this.retries.pipe(startWith(undefined))]).pipe(
       switchMap(([id]) =>
         forkJoin({ ticket: this.tickets.get(id), comments: this.tickets.comments(id) }).pipe(
@@ -85,11 +89,6 @@ export class TicketDetailComponent {
     ),
     { initialValue: LOADING },
   );
-  // Entre que cambia el id y sale el pedido nuevo, lo cargado sigue siendo del ticket anterior.
-  protected readonly state = computed(() => {
-    const state = this.loaded();
-    return state.status === 'ready' && state.ticket.id !== this.id() ? LOADING : state;
-  });
   protected readonly ticket = computed(() => {
     const state = this.state();
     return state.status === 'ready' ? state.ticket : null;
@@ -115,6 +114,16 @@ export class TicketDetailComponent {
 
   constructor() {
     const title = inject(Title);
+    // Si reintentar termina en "no encontrado", el encabezado enfocado desaparece: va al nuevo.
+    afterRenderEffect(() => {
+      const { status } = this.state();
+      const heading = this.heading();
+      if (status === 'loading' || !this.retried) return;
+      this.retried = false;
+      if (status === 'missing' && document.activeElement === document.body) {
+        heading?.nativeElement.focus();
+      }
+    });
     effect(() => {
       const ticket = this.ticket();
       if (ticket && !this.preview()) title.setTitle(`#${ticket.id} · TicketDesk`);
@@ -122,8 +131,9 @@ export class TicketDetailComponent {
   }
 
   protected retry(): void {
-    // "Reintentar" desaparece: el foco pasa al encabezado, que queda en todos los estados.
+    // "Reintentar" desaparece: el foco pasa al encabezado, que sigue al cargar, fallar o mostrar.
     this.heading()?.nativeElement.focus();
+    this.retried = true;
     this.retries.next();
   }
 

@@ -4,9 +4,9 @@
   <div class="empty" role="status">
     <svg class="i" [lucideIcon]="missingIcon"></svg>
     @if (preview()) {
-      <h2>No encontramos este ticket</h2>
+      <h2 #heading tabindex="-1">No encontramos este ticket</h2>
     } @else {
-      <h1>No encontramos este ticket</h1>
+      <h1 #heading tabindex="-1">No encontramos este ticket</h1>
     }
     <p>Puede que se haya eliminado o que no tengas acceso.</p>
     <a class="btn" routerLink="/tickets">{{ back }}</a>

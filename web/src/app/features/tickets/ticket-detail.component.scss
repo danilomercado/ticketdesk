@@ -93,13 +93,16 @@ h2 {
   font-size: var(--fs-xs);
   color: var(--ink-3);
 }
-// El valor puede usar el margen derecho de la celda, como en el diseño a 768 px.
 .props dd {
-  margin: 0 -16px 0 0;
+  margin: 0;
   font-weight: 500;
   display: flex;
   gap: 6px;
   align-items: center;
+}
+// La espera puede usar el margen derecho de su celda, como en el diseño a 768 px.
+.props dd:has(app-wait-time) {
+  margin-right: -16px;
 }
 .failed {
   padding: 16px;
