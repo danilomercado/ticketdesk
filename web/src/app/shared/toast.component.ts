@@ -50,9 +50,10 @@ const DURATION_MS = 5000;
       outline-color: #fff;
     }
     @media (max-width: 760px) {
-      /* Por encima de las pestañas. */
+      /* Arriba, bajo la barra superior (52 px): abajo taparía "Responder". */
       :host {
-        bottom: calc(65px + env(safe-area-inset-bottom));
+        top: calc(60px + env(safe-area-inset-top));
+        bottom: auto;
       }
     }
     @media (pointer: coarse) {
