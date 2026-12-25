@@ -1,0 +1,5 @@
+:host {
+  display: block;
+  // La barra superior del celular es fija: al traer el panel a la vista no lo tapa.
+  scroll-margin-top: 64px;
+}

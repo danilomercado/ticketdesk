@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import type { Role } from '../../core/auth/auth.model';
 
 /** Un usuario del listado: espejo de Dtos/UserDtos.cs. */
@@ -30,11 +30,34 @@ export interface UserQuery {
   pageSize: number;
 }
 
+/** Campos comunes al alta y la edición. La empresa solo viaja para un cliente. */
+export interface UserRequest {
+  name: string;
+  email: string;
+  role: Role;
+  company?: string;
+}
+
+export interface CreateUserRequest extends UserRequest {
+  password: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UsersService {
   private readonly http = inject(HttpClient);
+  private readonly changed = new Subject<void>();
+  /** Algo cambió en los usuarios: el listado vuelve a pedirse. */
+  readonly changes = this.changed.asObservable();
 
   list(query: UserQuery): Observable<UserListResponse> {
     return this.http.get<UserListResponse>('/api/users', { params: { ...query } });
+  }
+
+  create(user: CreateUserRequest): Observable<UserItem> {
+    return this.notify(this.http.post<UserItem>('/api/users', user));
+  }
+
+  private notify<T>(request: Observable<T>): Observable<T> {
+    return request.pipe(tap(() => this.changed.next()));
   }
 }

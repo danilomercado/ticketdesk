@@ -385,12 +385,24 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: buscar rápido hace un solo pedido; filtrar por rol vuelve a la página 1.
 - Estado: hecha
 
-### T7.3b Alta, edición y baja de usuarios
-- Objetivo: panel lateral de alta y edición, y desactivar con confirmación.
+### T7.3b1 Alta de usuario
+- Objetivo: el panel de alta en Reactive Forms, con los límites del back.
+- Archivos: `features/admin/user-form.component.ts|html|scss`, `features/admin/users.service.ts`
+- Detalle: suma "Contraseña inicial", que el diseño no muestra. Empresa solo para clientes. T7.3b se partió por el límite de líneas.
+- Tests: email duplicado muestra error del campo; la contraseña no queda en memoria.
+- Estado: hecha
+
+### T7.3b2 Edición de usuario
+- Objetivo: el mismo formulario para editar, con "Usuario activo".
+- Archivos: `features/admin/user-form.component.ts|html`, `features/admin/users.service.ts`
+- Tests: precarga y cuerpo enviado; el propio admin no puede quitarse el rol ni desactivarse; los dos 409.
+- Estado: pendiente
+
+### T7.3b3 Panel en el listado y baja
+- Objetivo: abrir el panel desde el listado, desactivar con confirmación y avisar antes de descartar cambios.
 - Referencia visual: `design/screens/usuarios-{1920,1280,768,390}.png` y el HTML del prototipo.
-- Archivos: `features/admin/user-form.component.ts|html|scss`, `features/admin/users.component.*`
-- Detalle: el alta suma "Contraseña inicial", que el diseño no muestra. Empresa solo para clientes.
-- Tests: email duplicado muestra error del campo; no se ofrece desactivar al propio admin ni quitarse el rol.
+- Archivos: `features/admin/users.component.ts|html|scss`, `features/admin/user-form.component.ts|html`, `features/admin/users.service.ts`
+- Tests: foco al abrir y cerrar; descartar cambios; no se ofrece desactivar al propio admin; recarga después de cada cambio.
 - Estado: pendiente
 
 ---

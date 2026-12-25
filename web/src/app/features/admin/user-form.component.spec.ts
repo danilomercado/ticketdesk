@@ -1,0 +1,204 @@
+import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { ApiError } from '../../core/http/api-error';
+import { ToastService } from '../../shared/toast.service';
+import { UserFormComponent } from './user-form.component';
+import { CreateUserRequest, UserItem, UsersService } from './users.service';
+
+const user: UserItem = {
+  id: 4,
+  name: 'Tomás Rinaldi',
+  email: 'tomas@ticketdesk.test',
+  role: 'Tecnico',
+  company: null,
+  isActive: true,
+  lastLoginAt: null,
+};
+
+const PASSWORD = '  clave con espacios  ';
+
+describe('UserFormComponent', () => {
+  let reply: Subject<UserItem>;
+  let calls: { body: CreateUserRequest }[];
+  const users = {
+    create: (body: CreateUserRequest) => {
+      calls.push({ body });
+      return (reply = new Subject<UserItem>());
+    },
+  };
+
+  async function render() {
+    calls = [];
+    TestBed.configureTestingModule({ providers: [{ provide: UsersService, useValue: users }] });
+    const fixture = TestBed.createComponent(UserFormComponent);
+    let done = 0;
+    fixture.componentInstance.done.subscribe(() => done++);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    const stable = () => fixture.whenStable();
+    await stable();
+    const get = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
+      el.querySelector<T>(selector)!;
+    const write = async (field: string, value: string) => {
+      const control = get<HTMLInputElement>(`#u-${field}`);
+      control.value = value;
+      control.dispatchEvent(new Event(field === 'role' ? 'change' : 'input'));
+      await stable();
+    };
+    const submit = async () => {
+      get<HTMLButtonElement>('.btn-primary').click();
+      await stable();
+    };
+    const fill = async (company = 'Transportes Ribera') => {
+      await write('name', '  Ana Ríos  ');
+      await write('email', ' ana@ticketdesk.test ');
+      await write('password', PASSWORD);
+      await write('company', company);
+    };
+    const errors = () =>
+      Array.from(el.querySelectorAll('.error-text'), (node) => node.textContent!.trim());
+    const fail = async (error: ApiError) => {
+      reply.error(error);
+      await stable();
+    };
+    const component = fixture.componentInstance;
+    const counters = { done: () => done };
+    return { el, get, write, fill, submit, errors, fail, stable, component, ...counters, fixture };
+  }
+
+  afterEach(() => document.body.replaceChildren());
+
+  it('el alta pide contraseña, no ofrece "activo" y pone el foco en el título', async () => {
+    const { el, get } = await render();
+
+    expect(get('h2').textContent).toBe('Nuevo usuario');
+    expect(document.activeElement).toBe(get('h2'));
+    expect(get('#u-password').getAttribute('autocomplete')).toBe('new-password');
+    expect(el.textContent).toContain('Al menos 10 caracteres.');
+    expect(el.textContent).not.toContain('Usuario activo');
+    expect(el.textContent).not.toContain('Desactivar usuario');
+    expect(get<HTMLButtonElement>('.btn-primary').textContent!.trim()).toBe('Crear usuario');
+  });
+
+  it('no envía inválido y lleva el foco al primer error', async () => {
+    const { get, write, submit, errors } = await render();
+    await write('password', 'corta');
+
+    await submit();
+
+    expect(calls).toEqual([]);
+    expect(errors()).toEqual([
+      'Escribí un nombre de al menos 2 caracteres.',
+      'Escribí un email válido.',
+      'La contraseña tiene que tener entre 10 y 128 caracteres.',
+      'Escribí la empresa del cliente.',
+    ]);
+    expect(document.activeElement).toBe(get('#u-name'));
+  });
+
+  it('aplica los límites del back sobre el texto recortado', async () => {
+    const { fill, write, submit, errors } = await render();
+    await fill('x'.repeat(101));
+    await write('name', ' a ');
+    await write('password', 'x'.repeat(129));
+
+    await submit();
+
+    expect(calls).toEqual([]);
+    expect(errors()).toEqual([
+      'Escribí un nombre de al menos 2 caracteres.',
+      'La contraseña tiene que tener entre 10 y 128 caracteres.',
+      'La empresa puede tener hasta 100 caracteres.',
+    ]);
+  });
+
+  it('crea con los textos recortados y la contraseña sin recortar, y la olvida', async () => {
+    const { get, fill, submit, stable, done } = await render();
+    await fill(' Transportes Ribera ');
+
+    await submit();
+    await submit();
+
+    expect(calls).toEqual([
+      {
+        body: {
+          name: 'Ana Ríos',
+          email: 'ana@ticketdesk.test',
+          role: 'Cliente',
+          company: 'Transportes Ribera',
+          password: PASSWORD,
+        },
+      },
+    ]);
+    reply.next(user);
+    await stable();
+    expect(done()).toBe(1);
+    expect(get('#u-password').value).toBe('');
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Usuario creado');
+  });
+
+  it('cerrar borra la contraseña escrita', async () => {
+    const { fill, component, fixture } = await render();
+    await fill();
+    expect(component.dirty()).toBe(true);
+    const form = component['form'];
+
+    fixture.destroy();
+
+    expect(form.controls.password.value).toBe('');
+  });
+
+  it('la empresa solo se habilita y se manda para un cliente', async () => {
+    const { get, fill, write, submit } = await render();
+    await fill();
+
+    await write('role', 'Tecnico');
+    expect(get('#u-company').disabled).toBe(true);
+    expect(get('#u-company').value).toBe('');
+    expect(get('#u-company').placeholder).toBe('Solo para clientes');
+    await submit();
+
+    expect('company' in calls[0].body).toBe(false);
+  });
+
+  it('email repetido: el error va al campo, con foco, sin borrar nada', async () => {
+    const { get, fill, submit, fail, errors, el, done } = await render();
+    await fill();
+    await submit();
+
+    await fail(new ApiError(409, 'Ya existe un usuario con ese email.'));
+
+    expect(errors()).toEqual(['Ya existe un usuario con ese email.']);
+    expect(document.activeElement).toBe(get('#u-email'));
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(get('#u-password').value).toBe(PASSWORD);
+    expect(get<HTMLButtonElement>('.btn-primary').disabled).toBe(false);
+    expect(done()).toBe(0);
+  });
+
+  it('un error de validación va a su campo y cualquier otro, a la alerta', async () => {
+    const { fill, submit, fail, errors, el } = await render();
+    await fill();
+    await submit();
+
+    await fail(new ApiError(400, 'Revisá los datos ingresados.', { email: ['x'] }));
+    expect(errors()).toEqual(['Escribí un email válido.']);
+
+    await fill();
+    await submit();
+    await fail(new ApiError(403, 'Tu usuario ya no es un admin activo.'));
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain('ya no es un admin activo');
+  });
+
+  it('si la pantalla ya no está, el aviso llega igual y no emite nada', async () => {
+    const { fill, submit, fixture, done } = await render();
+    await fill();
+    await submit();
+
+    fixture.destroy();
+    reply.next(user);
+
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Usuario creado');
+    expect(done()).toBe(0);
+  });
+});

@@ -26,4 +26,19 @@ describe('UsersService', () => {
     );
     http.verify();
   });
+
+  it('el alta avisa que algo cambió solo si salen bien', () => {
+    const { users, http } = setup();
+    let changes = 0;
+    users.changes.subscribe(() => changes++);
+    const body = { name: 'Ana', email: 'ana@ticketdesk.test', role: 'Admin' as const };
+
+    users.create({ ...body, password: 'clave-de-prueba' }).subscribe();
+    http.expectOne({ method: 'POST', url: '/api/users' }).flush({});
+    users.create({ ...body, password: 'clave-de-prueba' }).subscribe({ error: () => undefined });
+    http.expectOne('/api/users').flush(null, { status: 409, statusText: 'Conflict' });
+
+    expect(changes).toBe(1);
+    http.verify();
+  });
 });
