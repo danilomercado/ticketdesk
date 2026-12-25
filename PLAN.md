@@ -299,12 +299,20 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: edición precarga; inactivos; 409 con y sin recarga; ticket que ya no se puede editar; permisos del link.
 - Estado: hecha
 
-### T6.3 Acciones en el detalle
-- Objetivo: cambiar estado y asignado, responder al cliente o dejar nota interna, "Responder y pasar a En espera", borrar con confirmación y toast de éxito.
-- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/tickets/ticket-detail.component.ts`, `shared/confirm-dialog.component.ts`, `shared/toast.service.ts`
-- Detalle: el select de estado solo ofrece transiciones válidas para el rol. Borrar solo Admin, con `<dialog>`.
-- Tests: transición inválida no aparece; comentar agrega a la actividad; cancelar el diálogo no borra.
+### T6.3a Responder en el detalle
+- Objetivo: responder al cliente o dejar una nota interna, y "Responder y pasar a En espera".
+- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo.
+- Archivos: `features/tickets/ticket-reply.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
+- Detalle: el Cliente no ve "Nota interna". Un ticket Cerrado no admite respuestas. Después de responder se recarga el detalle (cambia el `RowVersion`) sin perder la pantalla.
+- Tests: comentar agrega a la actividad; un fallo no borra lo escrito; si se envía la respuesta pero falla el estado, no se reenvía.
+- Estado: pendiente
+
+### T6.3b Estado, asignado y borrado
+- Objetivo: cambiar estado y asignado, "Marcar resuelto", borrar con confirmación y toast de éxito.
+- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png`, `design/screens/estados-1920.png` y el HTML del prototipo.
+- Archivos: `shared/option-menu.component.ts`, `shared/confirm-dialog.component.ts`, `shared/toast.service.ts`, `features/tickets/ticket-detail.component.*`
+- Detalle: el menú de estado solo ofrece transiciones válidas para el rol. Cerrar pide confirmación porque es final. Borrar solo Admin, con `<dialog>`.
+- Tests: transición inválida no aparece; cancelar el diálogo no borra; un error vuelve a mostrar el valor real.
 - Estado: pendiente
 
 ### T6.4 Bandeja: vista previa y atajos de teclado
