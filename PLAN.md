@@ -371,11 +371,18 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Estado: hecha
 
 ### T7.3a2 Listado de usuarios
-- Objetivo: la tabla de `design/usuarios.html` con búsqueda, filtro por rol y paginador numerado.
+- Objetivo: la tabla de `design/usuarios.html` con paginador numerado.
 - Referencia visual: `design/screens/usuarios-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
 - Archivos: `features/admin/users.component.ts|html|scss`
-- Detalle: filtros y página en la URL, estados de carga, vacío y error.
-- Tests: buscar rápido hace un solo pedido; filtrar por rol vuelve a la página 1; página fuera de rango.
+- Detalle: página y rol en la URL, estados de carga, vacío y error, subtítulo con los totales.
+- Tests: columnas y totales; página fuera de rango; error con reintentar.
+- Estado: hecha
+
+### T7.3a3 Búsqueda y filtro por rol
+- Objetivo: la cabecera de la tabla.
+- Archivos: `features/admin/users.component.ts|html|scss`
+- Detalle: igual que en la bandeja (`debounceTime(300)`), y "Limpiar filtros" sin resultados.
+- Tests: buscar rápido hace un solo pedido; filtrar por rol vuelve a la página 1.
 - Estado: pendiente
 
 ### T7.3b Alta, edición y baja de usuarios

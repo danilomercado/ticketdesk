@@ -1,0 +1,89 @@
+@let current = state();
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 #heading tabindex="-1">Usuarios</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+  </div>
+  <div class="split">
+    <section class="panel" aria-label="Listado de usuarios">
+      @switch (current.status) {
+        @case ('loading') {
+          <div class="panel-body skeleton" aria-busy="true">
+            <span class="sr-only">Cargando usuarios</span>
+            @for (n of skeletons; track n) {
+              <span class="skel" aria-hidden="true"></span>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="panel-body">
+            <div class="alert" role="alert">
+              <svg class="i" [lucideIcon]="alertIcon"></svg>
+              <div>
+                <b>No pudimos cargar los usuarios</b>
+                <span>{{ current.message }}</span>
+              </div>
+              <button class="btn" type="button" (click)="retry()">
+                <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+              </button>
+            </div>
+          </div>
+        }
+        @case ('empty') {
+          <div class="empty" role="status">
+            <h3>No hay usuarios</h3>
+          </div>
+        }
+        @case ('ready') {
+          <table class="table responsive" aria-label="Usuarios">
+            <thead>
+              <tr>
+                <th scope="col">Usuario</th>
+                <th scope="col">Rol</th>
+                <th scope="col" class="hide-md">Empresa</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="hide-md">Último ingreso</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of rows(); track user.id) {
+                <tr>
+                  <td>
+                    <div class="who">
+                      <span class="av" aria-hidden="true">{{ user.initials }}</span>
+                      <div>
+                        <span class="name">{{ user.name }}</span>
+                        <small>{{ user.email }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="role" [attr.data-r]="user.role">{{ user.roleLabel }}</span>
+                  </td>
+                  <td class="hide-sm hide-md">{{ user.company || '—' }}</td>
+                  <td class="hide-sm">
+                    <span [class]="user.isActive ? 'dot-ok' : 'dot-off'">{{
+                      user.isActive ? 'Activo' : 'Inactivo'
+                    }}</span>
+                  </td>
+                  <td class="hide-sm hide-md num">{{ user.lastLogin }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+      <div class="table-foot">
+        <app-paginator
+          numbered
+          [page]="page()"
+          [pageSize]="pageSize"
+          [total]="current.status === 'ready' ? total() : null"
+          (pageChange)="goTo($event)"
+        />
+      </div>
+    </section>
+  </div>
+</div>

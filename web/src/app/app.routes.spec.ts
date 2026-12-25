@@ -8,6 +8,7 @@ import { routes } from './app.routes';
 import { Role, User } from './core/auth/auth.model';
 import { AuthService } from './core/auth/auth.service';
 import { DashboardService } from './features/admin/dashboard.service';
+import { UsersService } from './features/admin/users.service';
 import { TicketsService } from './features/tickets/tickets.service';
 
 const user = (role: Role): User => ({
@@ -44,6 +45,7 @@ describe('rutas', () => {
         { provide: AuthService, useValue: auth },
         { provide: TicketsService, useValue: tickets },
         { provide: DashboardService, useValue: { summary: () => NEVER } },
+        { provide: UsersService, useValue: { list: () => NEVER } },
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -59,7 +61,7 @@ describe('rutas', () => {
     ['/tickets/12', 'app-ticket-detail', 'Ticket'],
     ['/tickets/12/editar', 'app-ticket-form', 'Editar ticket'],
     ['/admin/tablero', 'app-dashboard', 'Tablero'],
-    ['/admin/usuarios', 'app-pending', 'Usuarios'],
+    ['/admin/usuarios', 'app-users', 'Usuarios'],
   ]) {
     it(`${url} abre su pantalla dentro del shell, con su título de pestaña`, async () => {
       const view = await open(url, url.startsWith('/admin') ? 'Admin' : 'Tecnico');

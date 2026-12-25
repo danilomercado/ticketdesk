@@ -12,8 +12,6 @@ import { inboxTexts, isId } from './shared/ticket-views';
 // Con un id que no sea un entero positivo, la ruta no coincide y cae en el 404.
 const ticketId: CanMatchFn = (_route, segments) => isId(segments[1]?.path);
 
-const pending = () => import('./features/pending.component').then((m) => m.PendingComponent);
-
 const ticketForm = () =>
   import('./features/tickets/ticket-form.component').then((m) => m.TicketFormComponent);
 
@@ -83,7 +81,8 @@ export const routes: Routes = [
       {
         path: 'admin/usuarios',
         title: 'Usuarios · TicketDesk',
-        loadComponent: pending,
+        loadComponent: () =>
+          import('./features/admin/users.component').then((m) => m.UsersComponent),
         ...adminOnly,
       },
       {

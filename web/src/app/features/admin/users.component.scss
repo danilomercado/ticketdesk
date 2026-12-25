@@ -1,0 +1,43 @@
+// .split y .role de design/app.css.
+:host {
+  display: block;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.split > * {
+  min-width: 0;
+}
+.skeleton {
+  display: grid;
+  gap: 16px;
+}
+.name {
+  display: block;
+}
+.who > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role {
+  display: inline-flex;
+  height: 20px;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--sunken);
+  color: var(--ink-2);
+}
+.role[data-r='Admin'] {
+  background: var(--ink);
+  color: #fff;
+}
+.role[data-r='Tecnico'] {
+  background: var(--select);
+  color: var(--accent);
+}
