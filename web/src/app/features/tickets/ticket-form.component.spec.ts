@@ -160,6 +160,13 @@ describe('TicketFormComponent', () => {
     });
   }
 
+  it('las prioridades son un solo grupo: comparten name y Tab para una vez', async () => {
+    const { el, load } = await render();
+    await load();
+    const radios = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+    expect(radios.map((r) => r.name)).toEqual(['priority', 'priority', 'priority', 'priority']);
+  });
+
   it('no envía un formulario inválido: marca los campos y enfoca el primero', async () => {
     const { get, has, text, load, submit, type } = await render();
     await load();
@@ -291,6 +298,30 @@ describe('TicketFormComponent', () => {
     // Al corregir el campo se va su error.
     await type('description', `${DESCRIPTION} Otra vez.`);
     expect(has('#f-description-err')).toBe(false);
+  });
+
+  it('un 400 con un campo conocido y otro desconocido muestra los dos', async () => {
+    const { get, text, load, fill, submit, reject } = await render();
+    await load();
+    await fill();
+    await submit();
+    await reject(
+      new ApiError(400, 'Revisá los datos ingresados.', { title: ['x'], priority: ['x'] }),
+    );
+    expect(text('#f-title-err')).toBe('El título tiene que tener entre 8 y 120 caracteres.');
+    expect(text('[role="alert"] span')).toBe('Revisá los datos ingresados.');
+    expect(document.activeElement).toBe(get('[role="alert"]'));
+  });
+
+  it('al volver a enviar, la alerta anterior se va sin esperar la respuesta', async () => {
+    const { has, load, fill, submit, reject } = await render();
+    await load();
+    await fill();
+    await submit();
+    await reject(new ApiError(500, 'Falló.'));
+    expect(has('[role="alert"]')).toBe(true);
+    await submit();
+    expect(has('[role="alert"]')).toBe(false);
   });
 
   for (const [name, error] of [
@@ -434,6 +465,60 @@ describe('TicketFormComponent', () => {
       expect(selected('assignedToId')).toBe('Ex Técnico');
       await submit();
       expect(updates[0].body).toMatchObject({ systemId: 9, assignedToId: 8 });
+    });
+
+    for (const [name, ticket, systems, assignees] of [
+      ['activos', current, ['Facturación', 'Legajos'], ['Lucía Ferreyra']],
+      [
+        'inactivos',
+        { ...current, systemId: 9, systemName: 'Vieja', assignedToId: 8, assignedToName: 'Ex' },
+        ['Facturación', 'Legajos', 'Vieja'],
+        ['Lucía Ferreyra', 'Ex'],
+      ],
+    ] as const) {
+      it(`con sistema y asignado ${name}, las listas quedan completas y sin duplicados`, async () => {
+        const { get, answer } = await edit();
+        await answer(ticket);
+        const options = (field: string) =>
+          Array.from(get<HTMLSelectElement>(`#f-${field}`).options, (o) => o.text);
+        expect(options('systemId')).toEqual(['Elegí un sistema', ...systems]);
+        expect(options('assignedToId')).toEqual(['Sin asignar', ...assignees]);
+      });
+    }
+
+    it('al pasar a otro ticket mientras guarda, el botón vuelve a quedar habilitado', async () => {
+      const { get, text, answer, submit, stable } = await edit();
+      await answer();
+      await submit();
+      await TestBed.inject(Router).navigateByUrl('/tickets/13/editar');
+      await stable();
+      await answer({ ...current, id: 13 });
+      expect(get<HTMLButtonElement>('button.btn-primary').disabled).toBe(false);
+      expect(text('button.btn-primary')).toBe('Guardar cambios');
+    });
+
+    it('el error tardío de otro ticket no aparece', async () => {
+      const { has, answer, submit, stable } = await edit();
+      await answer();
+      await submit();
+      await TestBed.inject(Router).navigateByUrl('/tickets/13/editar');
+      await stable();
+      await answer({ ...current, id: 13 });
+      updates[0].response.error(new ApiError(400, 'x', { title: ['x'], otro: ['x'] }));
+      await stable();
+      expect(has('[role="alert"], .error-text')).toBe(false);
+    });
+
+    it('los errores tocados no pasan de un ticket a otro', async () => {
+      const { has, type, answer, stable } = await edit();
+      await answer();
+      await type('title', 'x');
+      expect(has('#f-title-err')).toBe(true);
+      await TestBed.inject(Router).navigateByUrl('/tickets/13/editar');
+      await stable();
+      // Un título corto ya guardado: sin tocarlo no se marca.
+      await answer({ ...current, id: 13, title: 'Corto' });
+      expect(has('.error-text')).toBe(false);
     });
 
     it('un ticket sin asignar queda en "Sin asignar"', async () => {

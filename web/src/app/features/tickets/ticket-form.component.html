@@ -138,27 +138,21 @@
               </div>
             }
           </div>
-          @let priorityError = error('priority');
-          <fieldset
-            class="field"
-            id="f-priority"
-            tabindex="-1"
-            [attr.aria-describedby]="priorityError ? 'f-priority-err' : null"
-          >
+          <fieldset class="field">
             <legend class="label">¿Cuánto te frena?</legend>
             <div class="radio-cards">
               @for (option of priorities; track option.value) {
                 <label>
-                  <input type="radio" formControlName="priority" [value]="option.value" />
+                  <input
+                    type="radio"
+                    name="priority"
+                    formControlName="priority"
+                    [value]="option.value"
+                  />
                   {{ option.label }}<small>{{ option.hint }}</small>
                 </label>
               }
             </div>
-            @if (priorityError) {
-              <span class="error-text" id="f-priority-err">
-                <svg class="i" [lucideIcon]="alertIcon"></svg>{{ priorityError }}
-              </span>
-            }
           </fieldset>
           @let descriptionError = error('description');
           <div class="field">

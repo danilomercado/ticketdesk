@@ -49,7 +49,7 @@ type FormPageState =
 const LOADING: FormPageState = { status: 'loading' };
 
 // En el orden de la pantalla: el primero inválido recibe el foco.
-const FIELDS = ['title', 'systemId', 'assignedToId', 'priority', 'description'] as const;
+const FIELDS = ['title', 'systemId', 'assignedToId', 'description'] as const;
 type Field = (typeof FIELDS)[number];
 
 // Para lo que rechaza la API: sus mensajes de validación vienen en inglés.
@@ -57,7 +57,6 @@ const SERVER_ERRORS: Record<Field, string> = {
   title: 'El título tiene que tener entre 8 y 120 caracteres.',
   systemId: 'El sistema no existe o está inactivo.',
   assignedToId: 'El asignado tiene que ser un técnico o admin activo.',
-  priority: 'Elegí una prioridad.',
   description: 'La descripción tiene que tener entre 20 y 4000 caracteres.',
 };
 
