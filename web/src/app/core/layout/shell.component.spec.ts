@@ -84,6 +84,7 @@ describe('ShellComponent', () => {
     counts: vi.fn(() => of(session()?.role === 'Cliente' ? CLIENT_COUNTS : COUNTS)),
     systems: vi.fn(() => of(SYSTEMS)),
     list: () => new Subject<never>(),
+    changes: new Subject<void>(),
   };
 
   // El shell se crea a mano: con las rutas reales su outlet montaría un segundo shell adentro.
@@ -202,6 +203,14 @@ describe('ShellComponent', () => {
     old.complete();
     await stable();
     expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 20');
+  });
+
+  it('tras un cambio en un ticket vuelve a pedir las cantidades', async () => {
+    const { all, stable } = await render();
+    tickets.counts.mockImplementation(() => of({ ...COUNTS, active: 12 }));
+    tickets.changes.next();
+    await stable();
+    expect(names(all('.side .group a'))[0]).toBe('Activos del equipo, 12');
   });
 
   it('el Cliente no pide sistemas', async () => {

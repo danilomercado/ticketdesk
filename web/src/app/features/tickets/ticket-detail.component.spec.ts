@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NEVER, Subject } from 'rxjs';
+import { NEVER, of, Subject } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TicketDetailComponent } from './ticket-detail.component';
@@ -33,6 +33,7 @@ describe('TicketDetailComponent', () => {
     },
     comments: () => calls[calls.length - 1].comments,
     list: () => NEVER,
+    addComment: () => of(comment()),
   };
   const providers = [
     { provide: TicketsService, useValue: tickets },
@@ -96,7 +97,7 @@ describe('TicketDetailComponent', () => {
     expect(text('.t-head .crumbs')).toBe('#12FACTFacturación/Distribuidora Paraná Sur');
     expect(text('.actions app-status-badge')).toBe('En progreso');
     expect(text('.actions .who')).toContain('Lucía Ferreyra');
-    expect(get('.actions button, textarea, form')).toBeNull();
+    expect(get('app-ticket-reply textarea')).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('#12 · TicketDesk');
   });
 
@@ -274,6 +275,62 @@ describe('TicketDetailComponent', () => {
     const { text, fail } = await render();
     await fail('ticket', 404);
     expect(text('.empty a')).toBe('Volver a mis tickets');
+  });
+
+  async function reply(view: Awaited<ReturnType<typeof render>>) {
+    const area = view.get('textarea') as HTMLTextAreaElement;
+    area.value = 'Ya está';
+    area.dispatchEvent(new Event('input'));
+    view.get('app-ticket-reply .btn-primary')!.click();
+    await view.stable();
+    return area;
+  }
+
+  it('comentar recarga en segundo plano y agrega a la actividad, sin desmontar nada', async () => {
+    const view = await render();
+    await view.answer(detail(), [comment()]);
+    const thread = view.get('app-ticket-thread');
+    const area = await reply(view);
+    expect(calls).toHaveLength(2);
+    expect(view.get('[aria-busy]')).toBeNull();
+    area.value = 'Sigo escribiendo';
+    area.dispatchEvent(new Event('input'));
+    area.focus();
+    await view.answer(detail({ rowVersion: 'BBB' }), [
+      comment(),
+      comment({ id: 2, body: 'Ya está' }),
+    ]);
+    expect(view.el.querySelectorAll('.msg')).toHaveLength(3);
+    expect(view.get('app-ticket-thread')).toBe(thread);
+    expect(view.get('textarea')).toBe(area);
+    expect(area.value).toBe('Sigo escribiendo');
+  });
+
+  it('si la recarga falla queda lo que había, con aviso y "Reintentar"', async () => {
+    const view = await render();
+    await view.answer(detail(), [comment()]);
+    await reply(view);
+    await view.fail('ticket', 500);
+    expect(view.text('.failed b')).toBe('No pudimos actualizar el ticket');
+    expect(view.el.querySelectorAll('.msg')).toHaveLength(2);
+    view.get('.failed button')!.click();
+    await view.stable();
+    expect(calls).toHaveLength(3);
+    await view.answer();
+    expect(view.get('.failed')).toBeNull();
+  });
+
+  it('al cambiar de ticket se descarta el borrador y la recarga pendiente', async () => {
+    const view = await render();
+    await view.answer();
+    await reply(view);
+    const area = view.get('textarea') as HTMLTextAreaElement;
+    area.value = 'Borrador';
+    area.dispatchEvent(new Event('input'));
+    await view.go('/tickets/13');
+    expect(calls[1].ticket.observed).toBe(false);
+    await view.answer(detail({ id: 13 }));
+    expect((view.get('textarea') as HTMLTextAreaElement).value).toBe('');
   });
 
   it('como vista previa no tiene migas, usa h2 y no cambia el título de la pestaña', async () => {

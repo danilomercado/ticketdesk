@@ -29,6 +29,7 @@ describe('rutas', () => {
     list: () => NEVER,
     counts: () => NEVER,
     systems: () => NEVER,
+    changes: NEVER,
     assignees: () => NEVER,
     get: () => NEVER,
     comments: () => NEVER,

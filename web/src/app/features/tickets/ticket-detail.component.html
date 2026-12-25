@@ -90,6 +90,20 @@
           </div>
         }
         @case ('ready') {
+          @if (stale(); as message) {
+            <div class="failed">
+              <div class="alert" role="alert">
+                <svg class="i" [lucideIcon]="alertIcon"></svg>
+                <div>
+                  <b>No pudimos actualizar el ticket</b>
+                  <span>{{ message }}</span>
+                </div>
+                <button class="btn" type="button" (click)="retryRefresh()">
+                  <svg class="i" [lucideIcon]="retryIcon"></svg>Reintentar
+                </button>
+              </div>
+            </div>
+          }
           <dl class="props">
             <div>
               <dt>Prioridad</dt>
@@ -131,6 +145,7 @@
             </div>
           </dl>
           <app-ticket-thread [ticket]="current.ticket" [comments]="current.comments" />
+          <app-ticket-reply [ticket]="current.ticket" (changed)="refresh()" />
         }
       }
     </article>

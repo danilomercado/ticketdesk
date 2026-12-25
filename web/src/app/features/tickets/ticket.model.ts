@@ -74,6 +74,12 @@ export interface UpdateTicketRequest extends TicketRequest {
   rowVersion: string;
 }
 
+/** Cuerpo de un comentario nuevo (CommentRequest). */
+export interface CommentRequest {
+  body: string;
+  isInternal: boolean;
+}
+
 /** Un mensaje de la conversación (CommentItem en CommentDtos.cs). */
 export interface CommentItem {
   id: number;

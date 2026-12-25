@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { dayTime, duration, fullDateTime } from '../../shared/dates';
 import { PriorityTagComponent, StatusBadgeComponent } from '../../shared/ticket-badges.component';
 import { TICKET_PRIORITY, TicketStatus } from '../../shared/ticket-meta';
@@ -36,6 +36,8 @@ export class TicketAsideComponent {
   // Los dos más recientes. Es un extra: si falla, la sección no aparece y la pantalla sigue.
   protected readonly related = toSignal(
     toObservable(this.ticket).pipe(
+      // Recargar el mismo ticket no vacía ni vuelve a pedir la sección.
+      distinctUntilChanged((a, b) => a.id === b.id && a.company === b.company),
       switchMap(({ id, company }) => {
         const none: TicketListItem[] = [];
         if (!company) return of(none);

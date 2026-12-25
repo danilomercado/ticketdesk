@@ -42,7 +42,7 @@ describe('TicketAsideComponent', () => {
       await fixture.whenStable();
     };
     fixture.detectChanges();
-    return { el, all, answer, fail };
+    return { fixture, el, all, answer, fail };
   }
 
   const data = (el: HTMLElement, all: (s: string) => (string | undefined)[]) =>
@@ -108,6 +108,15 @@ describe('TicketAsideComponent', () => {
     ]);
     expect(all('.related li')).toEqual(['#11Ticket 11', '#9Ticket 9']);
     expect(el.querySelector('.related a')?.getAttribute('href')).toBe('/tickets/11');
+  });
+
+  it('recargar el mismo ticket no vuelve a buscar ni vacía la sección', async () => {
+    const { fixture, all, answer } = await render();
+    await answer([other(11)]);
+    fixture.componentRef.setInput('ticket', detail({ title: 'Otro título' }));
+    await fixture.whenStable();
+    expect(calls).toHaveLength(1);
+    expect(all('.related li')).toEqual(['#11Ticket 11']);
   });
 
   it('sin otros tickets, la sección no aparece', async () => {

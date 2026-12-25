@@ -305,7 +305,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/ticket-reply.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
 - Detalle: el Cliente no ve "Nota interna". Un ticket Cerrado no admite respuestas. Después de responder se recarga el detalle (cambia el `RowVersion`) sin perder la pantalla.
 - Tests: comentar agrega a la actividad; un fallo no borra lo escrito; si se envía la respuesta pero falla el estado, no se reenvía.
-- Estado: pendiente
+- Estado: hecha
 
 ### T6.3b Estado, asignado y borrado
 - Objetivo: cambiar estado y asignado, "Marcar resuelto", borrar con confirmación y toast de éxito.
