@@ -3,7 +3,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, Subject } from 'rxjs';
+import { NEVER, of, ReplaySubject, Subject } from 'rxjs';
 import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { TicketListQuery } from '../../shared/ticket-views';
@@ -19,6 +19,7 @@ describe('TicketFiltersComponent', () => {
   const role = signal<Role>('Tecnico');
   let calls: { query: TicketListQuery; reply: Subject<TicketListResponse> }[];
   const tickets = {
+    changes: NEVER,
     list: (query: TicketListQuery) => {
       const reply = new Subject<TicketListResponse>();
       calls.push({ query, reply });
@@ -211,6 +212,73 @@ describe('TicketFiltersComponent', () => {
       await go(to);
       await wait(500);
       expect(router.url).toBe(to);
+    });
+  }
+
+  for (const [name, move] of [
+    ['paginar', '/tickets?q=a&page=3'],
+    ['volver a la página 1', '/tickets?q=a'],
+  ]) {
+    it(`${name} no pisa lo que se escribe y la búsqueda sale después, en la página 1`, async () => {
+      const { router, input, type, go, wait, last } = await render('/tickets?q=a&page=2');
+      type('a cuit ');
+      await wait(100);
+      await go(move);
+      expect(input.value).toBe('a cuit ');
+      await wait(300);
+      expect(router.url).toBe('/tickets?q=a%20cuit');
+      expect(last()).toEqual(expect.objectContaining({ q: 'a cuit' }));
+      expect(last().page).toBeUndefined();
+    });
+  }
+
+  it('la corrección de una página que no existe no pisa lo que se escribe', async () => {
+    const { router, input, type, wait, stable } = await render('/tickets?page=9');
+    type('cuit');
+    calls[0].reply.next({ items: [], page: 9, pageSize: 25, total: 30 });
+    await stable();
+    expect(router.url).toBe('/tickets?page=2');
+    expect(input.value).toBe('cuit');
+    await wait(300);
+    expect(router.url).toBe('/tickets?q=cuit');
+  });
+
+  it('no busca si hay una navegación a otra pantalla en curso', async () => {
+    const { router, type, stable } = await render();
+    const gate = new ReplaySubject<boolean>(1);
+    router.resetConfig([
+      ...router.config,
+      { path: 'lenta', component: Blank, canActivate: [() => gate] },
+    ]);
+    type('cuit');
+    const navigation = router.navigateByUrl('/lenta');
+    // Sin esperar estabilidad: incluiría la navegación retenida.
+    vi.advanceTimersByTime(500);
+    gate.next(true);
+    gate.complete();
+    expect(await navigation).toBe(true);
+    await stable();
+    expect(router.url).toBe('/lenta');
+  });
+
+  it('buscar, cambiar de vista y volver atrás repone la búsqueda en el campo', async () => {
+    const { input, type, wait, go, history } = await render();
+    type('cuit');
+    await wait(300);
+    await go('/tickets?view=mine');
+    expect(input.value).toBe('');
+    await history('back', '/tickets?q=cuit');
+    expect(input.value).toBe('cuit');
+  });
+
+  for (const delay of [100, 300]) {
+    it(`un chip a los ${delay} ms conserva el espacio final del campo`, async () => {
+      const { router, input, type, wait, choose } = await render();
+      type('error ');
+      await wait(delay);
+      await choose('Prioridad', 'Alta');
+      expect(input.value).toBe('error ');
+      expect(router.parseUrl(router.url).queryParamMap.get('q')).toBe('error');
     });
   }
 

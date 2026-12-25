@@ -56,7 +56,7 @@ describe('rutas', () => {
   }
 
   for (const [url, screen, title] of [
-    ['/tickets', 'app-ticket-list', 'Bandeja'],
+    ['/tickets', 'app-inbox', 'Bandeja'],
     ['/tickets/nuevo', 'app-ticket-form', 'Nuevo ticket'],
     ['/tickets/12', 'app-ticket-detail', 'Ticket'],
     ['/tickets/12/editar', 'app-ticket-form', 'Editar ticket'],
@@ -129,7 +129,7 @@ describe('rutas', () => {
       it(`${role} en ${url} vuelve a /tickets`, async () => {
         const view = await open(url, role);
         expect(view.url()).toBe('/tickets');
-        expect(view.screen()).toBe('app-ticket-list');
+        expect(view.screen()).toBe('app-inbox');
       });
     }
   }

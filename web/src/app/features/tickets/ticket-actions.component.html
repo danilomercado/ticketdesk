@@ -1,6 +1,7 @@
 @let t = ticket();
 @if (statuses().length) {
   <app-option-menu
+    #statusMenu
     class="status"
     name="Estado"
     [label]="statusLabel()"

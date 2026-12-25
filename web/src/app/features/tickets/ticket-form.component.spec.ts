@@ -430,7 +430,7 @@ describe('TicketFormComponent', () => {
       ]);
       updates[0].response.next(current);
       await stable();
-      expect(TestBed.inject(ToastService).message()?.text).toBe('Cambios guardados');
+      expect(TestBed.inject(ToastService).message()?.text).toBe('Cambios guardados en #12');
       expect(navigate).toHaveBeenCalledWith(['/tickets', 12], {
         queryParamsHandling: 'preserve',
         replaceUrl: true,

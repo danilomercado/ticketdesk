@@ -42,7 +42,15 @@
         @if (t) {
           <div class="actions">
             <app-ticket-actions [ticket]="t" (changed)="applied($event)" />
-            @if (canEdit()) {
+            @if (preview()) {
+              <a
+                class="btn btn-ghost open"
+                [routerLink]="['/tickets', t.id]"
+                [queryParams]="openParams()"
+              >
+                <svg class="i" [lucideIcon]="openIcon"></svg>Abrir
+              </a>
+            } @else if (canEdit()) {
               <a
                 class="btn"
                 [routerLink]="['/tickets', t.id, 'editar']"
@@ -133,7 +141,7 @@
             </div>
           </dl>
           <app-ticket-thread [ticket]="t!" [comments]="current.comments" />
-          <app-ticket-reply [ticket]="t!" (changed)="refresh()" />
+          <app-ticket-reply [ticket]="t!" (changed)="applied()" />
         }
       }
     </article>
@@ -141,7 +149,7 @@
       <app-ticket-aside
         [ticket]="t"
         [comments]="current.status === 'ready' ? current.comments.length : 0"
-        (gone)="refresh()"
+        (gone)="applied()"
       />
     }
   </div>

@@ -17,6 +17,8 @@
 h1 {
   font-size: var(--fs-xl);
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .rows {
   overflow: auto;

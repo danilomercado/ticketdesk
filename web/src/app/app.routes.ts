@@ -49,7 +49,7 @@ export const routes: Routes = [
         path: 'tickets',
         title: () => `${inboxTexts(inject(AuthService).role()).name} · TicketDesk`,
         loadComponent: () =>
-          import('./features/tickets/ticket-list.component').then((m) => m.TicketListComponent),
+          import('./features/tickets/inbox.component').then((m) => m.InboxComponent),
       },
       {
         path: 'tickets/nuevo',

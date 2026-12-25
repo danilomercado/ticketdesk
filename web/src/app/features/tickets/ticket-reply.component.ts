@@ -58,9 +58,17 @@ export class TicketReplyComponent {
     if (length > MAX_LENGTH) return `El mensaje puede tener hasta ${MAX_LENGTH} caracteres.`;
     return this.attempted() && !length ? 'Escribí un mensaje antes de enviar.' : null;
   });
+  protected readonly written = computed(() => !!this.text().trim());
+  /** Hay texto que se puede perder. En un ticket cerrado ya no se puede enviar. */
+  readonly hasDraft = computed(() => this.written() && this.ticket().status !== 'Cerrado');
   protected readonly canWait = computed(() =>
     nextStatuses(this.ticket().status, this.role).includes('EnEspera'),
   );
+
+  /** El atajo R. Un ticket cerrado no tiene caja. */
+  focus(): void {
+    this.field()?.nativeElement.focus();
+  }
 
   protected setInternal(internal: boolean): void {
     // Con un envío en curso el modo no cambia.
@@ -87,7 +95,7 @@ export class TicketReplyComponent {
         tap(() => {
           this.form.reset();
           this.attempted.set(false);
-          this.toasts.show(isInternal ? 'Nota guardada' : 'Respuesta enviada');
+          this.toasts.show(`${isInternal ? 'Nota guardada' : 'Respuesta enviada'} en #${id}`);
         }),
         switchMap(() =>
           wait
@@ -99,16 +107,21 @@ export class TicketReplyComponent {
         ),
       )
       .subscribe({
-        next: (failure) => this.done(failure, true),
+        next: (failure) => this.done(failure, `No se pudo cambiar el estado de #${id}.`, true),
         // Con estos códigos el ticket ya no es el que se ve.
-        error: ({ status, message }: ApiError) =>
-          this.done(message, [400, 404, 409].includes(status)),
+        error: ({ status, message }: ApiError) => {
+          const what = isInternal ? 'guardar la nota' : 'enviar la respuesta';
+          this.done(message, `No se pudo ${what} en #${id}.`, [400, 404, 409].includes(status));
+        },
       });
   }
 
-  private done(failure: string | null, reload: boolean): void {
-    // Ya se pasó a otro ticket: esta respuesta no toca nada.
-    if (this.destroyRef.destroyed) return;
+  private done(failure: string | null, lost: string, reload: boolean): void {
+    // Ya se pasó a otro ticket: acá no se toca nada; un fallo se avisa aparte.
+    if (this.destroyRef.destroyed) {
+      if (failure) this.toasts.showError(lost);
+      return;
+    }
     // El botón de "En espera" desaparece con el cambio: el foco pasa al texto.
     if (this.sending() === 'wait') this.field()?.nativeElement.focus();
     this.sending.set(null);

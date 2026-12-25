@@ -20,6 +20,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
+  LucideExternalLink,
   LucideRotateCw,
   LucideSearchX,
   LucideTriangleAlert,
@@ -41,7 +42,7 @@ import { dayTime } from '../../shared/dates';
 import { initials } from '../../shared/initials';
 import { PriorityTagComponent } from '../../shared/ticket-badges.component';
 import { TICKET_STATUS } from '../../shared/ticket-meta';
-import { inboxTexts, parseTicketFilter, TICKET_VIEWS } from '../../shared/ticket-views';
+import { inboxTexts, listTitle, parseTicketFilter } from '../../shared/ticket-views';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
 import { TicketActionsComponent } from './ticket-actions.component';
 import { TicketAsideComponent } from './ticket-aside.component';
@@ -83,7 +84,11 @@ export class TicketDetailComponent {
   /** Falló la recarga en segundo plano: se sigue viendo lo anterior. */
   protected readonly stale = signal<string | null>(null);
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
-  private retried = false;
+  /** Id del ticket cuya próxima carga puede llevarse el control que tenía el foco. */
+  private checkFocus: number | null = null;
+  // Para los atajos de la bandeja: solo existen con el ticket cargado.
+  private readonly actions = viewChild(TicketActionsComponent);
+  private readonly reply = viewChild(TicketReplyComponent);
 
   /** De la ruta llega como texto. */
   readonly id = input.required({ transform: numberAttribute });
@@ -125,30 +130,46 @@ export class TicketDetailComponent {
     const params: Record<string, string> = this.query();
     const isClient = this.auth.role() === 'Cliente';
     const filter = parseTicketFilter(convertToParamMap(params), isClient);
-    const view = TICKET_VIEWS[filter.view];
-    const label = (isClient && view.clientLabel) || view.label;
     const ticket = this.ticket();
-    // Sin vista, el listado se llama como el sistema; solo se puede nombrar si es el del ticket.
-    const bySystem = filter.view === 'active' && ticket && filter.systemId === ticket.systemId;
-    return { label: bySystem ? ticket.systemName : label, params };
+    // Del sistema solo se sabe el nombre si es el del ticket.
+    const system = ticket && filter.systemId === ticket.systemId ? ticket.systemName : null;
+    return { label: listTitle(filter, isClient, system), params };
   });
+
+  /** "Abrir": el detalle completo, con los filtros y sin el elegido de la bandeja. */
+  protected readonly openParams = computed(() => ({ ...this.query(), sel: null }));
 
   constructor() {
     const title = inject(Title);
-    // Si reintentar termina en "no encontrado", el encabezado enfocado desaparece: va al nuevo.
+    // Con la carga ya pintada (tras una acción o "Reintentar"): si el control enfocado
+    // desapareció, el foco pasa al encabezado, también al del "no encontrado".
     afterRenderEffect(() => {
       const { status } = this.state();
-      const heading = this.heading();
-      if (status === 'loading' || !this.retried) return;
-      this.retried = false;
-      if (status === 'missing' && document.activeElement === document.body) {
-        heading?.nativeElement.focus();
-      }
+      this.heading();
+      if (status === 'loading' || this.checkFocus === null) return;
+      if (this.checkFocus === this.id()) this.rescueFocus();
+      this.checkFocus = null;
     });
     effect(() => {
       const ticket = this.ticket();
       if (ticket && !this.preview()) title.setTitle(`#${ticket.id} · TicketDesk`);
     });
+  }
+
+  assignToMe(): void {
+    this.actions()?.assignToMe();
+  }
+
+  openStatus(): void {
+    this.actions()?.openStatus();
+  }
+
+  hasDraft(): boolean {
+    return this.reply()?.hasDraft() ?? false;
+  }
+
+  focusReply(): void {
+    this.reply()?.focus();
   }
 
   /** Tras una acción: vuelve a pedir todo sin esqueleto ni desmontar la pantalla. */
@@ -159,14 +180,15 @@ export class TicketDetailComponent {
   /** Un cambio de estado o de asignado: con `updated` se muestra ya; siempre se recarga. */
   protected applied(updated?: TicketDetail): void {
     if (updated) this.ticket.set(updated);
+    this.checkFocus = this.id();
     this.refresh();
-    // Si el control usado desapareció con el cambio, el foco no queda en el aire.
-    afterNextRender(
-      () => {
-        if (document.activeElement === document.body) this.heading()?.nativeElement.focus();
-      },
-      { injector: this.injector },
-    );
+    // Lo que ya confirmó la API puede sacar el control antes de que llegue la recarga.
+    afterNextRender(() => this.rescueFocus(), { injector: this.injector });
+  }
+
+  /** Solo si el foco quedó en el aire: no se lo quita a otro control. */
+  private rescueFocus(): void {
+    if (document.activeElement === document.body) this.heading()?.nativeElement.focus();
   }
 
   protected retryRefresh(): void {
@@ -198,7 +220,7 @@ export class TicketDetailComponent {
   protected retry(): void {
     // "Reintentar" desaparece: el foco pasa al encabezado, que sigue al cargar, fallar o mostrar.
     this.heading()?.nativeElement.focus();
-    this.retried = true;
+    this.checkFocus = this.id();
     this.retries.next();
   }
 
@@ -209,4 +231,5 @@ export class TicketDetailComponent {
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;
   protected readonly missingIcon = LucideSearchX;
+  protected readonly openIcon = LucideExternalLink;
 }

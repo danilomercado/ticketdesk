@@ -135,8 +135,8 @@ describe('TicketActionsComponent', () => {
   });
 
   for (const [name, text] of [
-    ['Sofía Benítez', 'Asignado a Sofía Benítez'],
-    [null, 'Ticket sin asignar'],
+    ['Sofía Benítez', 'Ticket #12 asignado a Sofía Benítez'],
+    [null, 'Ticket #12 sin asignar'],
   ] as const) {
     it(`al confirmar avisa "${text}"`, async () => {
       const view = await render();
@@ -176,11 +176,11 @@ describe('TicketActionsComponent', () => {
     expect(TestBed.inject(ToastService).message()).toBeNull();
     calls[0].reply.next(updated);
     await view.stable();
-    expect(TestBed.inject(ToastService).message()?.text).toBe('Estado cambiado a Resuelto');
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Ticket #12: Resuelto');
     expect(view.emitted).toEqual([updated]);
   });
 
-  for (const status of [400, 404, 409]) {
+  for (const status of [400, 403, 404, 409]) {
     it(`${status}: pide recargar y avisa sin el texto de la API`, async () => {
       const view = await render();
       await view.click(view.button('Marcar resuelto'));
@@ -232,11 +232,40 @@ describe('TicketActionsComponent', () => {
     expect(calls.map((c) => c.value)).toEqual(['Abierto']);
   });
 
-  it('destruido (cambio de ticket), la respuesta tardía no avisa nada', async () => {
+  // Cambio de ticket con el pedido en curso. El emit de un destruido solo se ve en la consola.
+  it('destruido: la confirmación tardía avisa el éxito y no toca nada más', async () => {
     const view = await render();
     await view.click(view.button('Marcar resuelto'));
     view.fixture.destroy();
-    calls[0].reply.next(detail());
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+    calls[0].reply.next(detail({ status: 'Resuelto' }));
+    expect(warn).not.toHaveBeenCalled();
     expect(view.emitted).toHaveLength(0);
+    expect(TestBed.inject(ToastService).message()?.text).toBe('Ticket #12: Resuelto');
+    expect(TestBed.inject(ToastService).errors()).toEqual([]);
+    warn.mockRestore();
   });
+
+  for (const [what, label, text] of [
+    ['el estado', 'Marcar resuelto', 'No se pudo cambiar el estado de #12.'],
+    ['el asignado', 'Sin asignar', 'No se pudo cambiar el asignado de #12.'],
+  ] as const) {
+    it(`destruido: si falla ${what}, lo avisa nombrando el ticket`, async () => {
+      const view = await render();
+      if (label === 'Sin asignar') {
+        await view.openAssignee();
+        await view.loadUsers();
+        await view.click(view.option(label));
+      } else {
+        await view.click(view.button(label));
+      }
+      view.fixture.destroy();
+      const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+      calls[0].reply.error(new ApiError(409, 'No.'));
+      expect(warn).not.toHaveBeenCalled();
+      expect(view.emitted).toHaveLength(0);
+      expect(TestBed.inject(ToastService).errors()).toEqual([{ text }]);
+      warn.mockRestore();
+    });
+  }
 });

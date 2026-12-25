@@ -35,6 +35,8 @@ let nextId = 0;
       </div>
     </dialog>
   `,
+  // Sin caja propia: cerrado no suma un hueco donde se lo declara.
+  styles: ':host { display: contents; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfirmDialogComponent {

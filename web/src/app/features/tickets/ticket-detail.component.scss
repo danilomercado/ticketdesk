@@ -10,8 +10,26 @@
   min-width: 0;
   min-height: 100vh;
 }
+// Vista previa: la cabecera y la respuesta quedan fijas y se desplaza la conversación.
+:host(.preview) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+:host(.preview) > div {
+  display: contents;
+}
 :host(.preview) .ticket {
+  flex: 1;
   min-height: 0;
+  overflow: auto;
+}
+:host(.preview) app-ticket-thread {
+  overflow: auto;
+  min-height: 120px;
+}
+.open {
+  margin-left: auto;
 }
 .detail {
   display: grid;
@@ -114,6 +132,19 @@ h2 {
 @media (min-width: 1700px) {
   .detail {
     grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+
+// La columna de la bandeja es angosta: las propiedades van de a dos.
+@media (max-width: 1440px) {
+  :host(.preview) .props {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  :host(.preview) .props > div:nth-child(2n) {
+    border-right: 0;
+  }
+  :host(.preview) .props > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
   }
 }
 
