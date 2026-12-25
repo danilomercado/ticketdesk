@@ -250,6 +250,18 @@ describe('TicketDetailComponent', () => {
     });
   }
 
+  for (const [url, label] of [
+    ['/tickets/12?status=todos', 'Tickets'],
+    ['/tickets/12?status=Resuelto&systemId=4', 'Tickets'],
+    ['/tickets/12?status=Resuelto&systemId=1', 'Facturación'],
+  ]) {
+    it(`migas en ${url}: el mismo título que el listado`, async () => {
+      const { text, answer } = await render(url);
+      await answer();
+      expect(text('.trail a')).toBe(label);
+    });
+  }
+
   for (const [url, ticket, label, href] of [
     ['/tickets/12', detail(), 'Activos del equipo', '/tickets'],
     ['/tickets/12?view=mine', detail(), 'Asignados a mí', '/tickets?view=mine'],

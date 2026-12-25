@@ -107,6 +107,8 @@ export interface TicketFilter {
   q?: string;
   sort?: 'newest';
   page?: number;
+  /** El ticket elegido en la bandeja. No es un filtro: no viaja a la API. */
+  sel?: number;
 }
 
 // TicketQuery.MaxPage en TicketDtos.cs: más que eso la API responde 400.
@@ -136,7 +138,24 @@ export function parseTicketFilter(params: Pick<ParamMap, 'get'>, isClient: boole
   if (params.get('sort') === 'newest') filter.sort = 'newest';
   const page = params.get('page');
   if (isId(page) && Number(page) > 1 && Number(page) <= MAX_PAGE) filter.page = Number(page);
+  const sel = params.get('sel');
+  if (isId(sel)) filter.sel = Number(sel);
   return filter;
+}
+
+/** El título del listado. `systemName` solo se usa si el filtro es por sistema. */
+export function listTitle(
+  filter: TicketFilter,
+  isClient: boolean,
+  systemName: string | null,
+): string {
+  const view = TICKET_VIEWS[filter.view];
+  const label = (isClient && view.clientLabel) || view.label;
+  if (filter.view !== 'active') return label;
+  // Sin vista manda el sistema; con otro estado elegido, la lista ya no es la de los activos.
+  if (filter.systemId !== undefined && systemName) return systemName;
+  const other = isClient ? 'Mis tickets' : 'Tickets';
+  return filter.status === undefined ? label : other;
 }
 
 /** La vuelta de parseTicketFilter: el router no escribe los campos ausentes. */

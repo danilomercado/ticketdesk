@@ -1,0 +1,14 @@
+<app-ticket-list #list (picked)="list.select($event)" />
+<!-- En pantallas angostas la vista previa no existe: ni se crea ni pide nada. -->
+@if (wide()) {
+  <div class="pane">
+    @if (list.filter().sel; as id) {
+      <app-ticket-detail preview [id]="id" />
+    } @else if (list.state().status === 'ready') {
+      <div class="empty">
+        <h2>Elegí un ticket</h2>
+        <p>Se abre acá, sin salir de la bandeja.</p>
+      </div>
+    }
+  </div>
+}

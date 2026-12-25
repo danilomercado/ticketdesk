@@ -1,0 +1,34 @@
+// .inbox de design/app.css.
+:host {
+  display: grid;
+  grid-template-columns: minmax(520px, 1fr) minmax(520px, 0.95fr);
+  height: 100vh;
+}
+.pane {
+  background: var(--surface);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+h2 {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+@media (max-width: 1440px) {
+  :host {
+    grid-template-columns: minmax(440px, 1fr) minmax(440px, 0.9fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  :host {
+    height: auto;
+  }
+}

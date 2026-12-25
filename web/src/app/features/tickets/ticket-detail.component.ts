@@ -20,6 +20,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
+  LucideExternalLink,
   LucideRotateCw,
   LucideSearchX,
   LucideTriangleAlert,
@@ -41,7 +42,7 @@ import { dayTime } from '../../shared/dates';
 import { initials } from '../../shared/initials';
 import { PriorityTagComponent } from '../../shared/ticket-badges.component';
 import { TICKET_STATUS } from '../../shared/ticket-meta';
-import { inboxTexts, parseTicketFilter, TICKET_VIEWS } from '../../shared/ticket-views';
+import { inboxTexts, listTitle, parseTicketFilter } from '../../shared/ticket-views';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
 import { TicketActionsComponent } from './ticket-actions.component';
 import { TicketAsideComponent } from './ticket-aside.component';
@@ -125,13 +126,14 @@ export class TicketDetailComponent {
     const params: Record<string, string> = this.query();
     const isClient = this.auth.role() === 'Cliente';
     const filter = parseTicketFilter(convertToParamMap(params), isClient);
-    const view = TICKET_VIEWS[filter.view];
-    const label = (isClient && view.clientLabel) || view.label;
     const ticket = this.ticket();
-    // Sin vista, el listado se llama como el sistema; solo se puede nombrar si es el del ticket.
-    const bySystem = filter.view === 'active' && ticket && filter.systemId === ticket.systemId;
-    return { label: bySystem ? ticket.systemName : label, params };
+    // Del sistema solo se sabe el nombre si es el del ticket.
+    const system = ticket && filter.systemId === ticket.systemId ? ticket.systemName : null;
+    return { label: listTitle(filter, isClient, system), params };
   });
+
+  /** "Abrir": el detalle completo, con los filtros y sin el elegido de la bandeja. */
+  protected readonly openParams = computed(() => ({ ...this.query(), sel: null }));
 
   constructor() {
     const title = inject(Title);
@@ -209,4 +211,5 @@ export class TicketDetailComponent {
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;
   protected readonly missingIcon = LucideSearchX;
+  protected readonly openIcon = LucideExternalLink;
 }

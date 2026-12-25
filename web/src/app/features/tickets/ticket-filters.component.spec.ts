@@ -3,7 +3,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, ReplaySubject, Subject } from 'rxjs';
+import { NEVER, of, ReplaySubject, Subject } from 'rxjs';
 import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { TicketListQuery } from '../../shared/ticket-views';
@@ -19,6 +19,7 @@ describe('TicketFiltersComponent', () => {
   const role = signal<Role>('Tecnico');
   let calls: { query: TicketListQuery; reply: Subject<TicketListResponse> }[];
   const tickets = {
+    changes: NEVER,
     list: (query: TicketListQuery) => {
       const reply = new Subject<TicketListResponse>();
       calls.push({ query, reply });

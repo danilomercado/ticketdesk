@@ -132,7 +132,7 @@ import { TicketListItem } from './ticket.model';
     '[attr.aria-selected]': 'active()',
     '[class.unread]': 'unread()',
     '(click)': 'select()',
-    '(keydown.enter)': 'select()',
+    '(keydown.enter)': 'open()',
     '(keydown.space)': 'selectWithSpace($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -141,7 +141,10 @@ export class TicketRowComponent {
   readonly ticket = input.required<TicketListItem>();
   readonly active = input(false);
   readonly unread = input(false);
+  /** Clic o espacio. */
   readonly selected = output<number>();
+  /** Enter: el detalle completo. */
+  readonly opened = output<number>();
 
   protected readonly assigneeInitials = computed(() =>
     initials(this.ticket().assignedToName ?? ''),
@@ -151,6 +154,10 @@ export class TicketRowComponent {
   protected selectWithSpace(event: Event): void {
     event.preventDefault();
     this.select();
+  }
+
+  protected open(): void {
+    this.opened.emit(this.ticket().id);
   }
 
   protected select(): void {

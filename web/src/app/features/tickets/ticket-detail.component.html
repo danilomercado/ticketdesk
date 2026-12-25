@@ -42,7 +42,15 @@
         @if (t) {
           <div class="actions">
             <app-ticket-actions [ticket]="t" (changed)="applied($event)" />
-            @if (canEdit()) {
+            @if (preview()) {
+              <a
+                class="btn btn-ghost open"
+                [routerLink]="['/tickets', t.id]"
+                [queryParams]="openParams()"
+              >
+                <svg class="i" [lucideIcon]="openIcon"></svg>Abrir
+              </a>
+            } @else if (canEdit()) {
               <a
                 class="btn"
                 [routerLink]="['/tickets', t.id, 'editar']"

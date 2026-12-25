@@ -1,5 +1,11 @@
 import { convertToParamMap, Params } from '@angular/router';
-import { parseTicketFilter, TicketFilter, toListQuery, toUrlParams } from './ticket-views';
+import {
+  listTitle,
+  parseTicketFilter,
+  TicketFilter,
+  toListQuery,
+  toUrlParams,
+} from './ticket-views';
 
 const parse = (params: Params, isClient = false) =>
   parseTicketFilter(convertToParamMap(params), isClient);
@@ -14,6 +20,7 @@ describe('filtro de la bandeja en la URL', () => {
       q: `a&b#c%"d'`,
       sort: 'newest',
       page: 4,
+      sel: 12,
     };
     expect(parse(toUrlParams(filter))).toEqual(filter);
   });
@@ -58,6 +65,29 @@ describe('filtro de la bandeja en la URL', () => {
       for (const status of rejected) expect(parse({ view, status }).status).toBeUndefined();
     });
   }
+
+  it('el elegido de la bandeja se lee si es un id, y no viaja a la API', () => {
+    expect(parse({ sel: '12' }).sel).toBe(12);
+    for (const sel of ['0', '-1', 'x', '2147483648']) {
+      expect(parse({ sel })).toEqual({ view: 'active' });
+    }
+    expect(toListQuery({ view: 'active', sel: 12 })).toEqual(toListQuery({ view: 'active' }));
+  });
+
+  it('el título es el mismo para el listado y las migas', () => {
+    expect(listTitle({ view: 'active' }, false, null)).toBe('Activos del equipo');
+    expect(listTitle({ view: 'active' }, true, null)).toBe('Abiertos');
+    expect(listTitle({ view: 'active', status: 'todos' }, false, null)).toBe('Tickets');
+    expect(listTitle({ view: 'active', status: 'Cerrado' }, true, null)).toBe('Mis tickets');
+    expect(listTitle({ view: 'active', systemId: 1, status: 'todos' }, false, 'Legajos')).toBe(
+      'Legajos',
+    );
+    // Sin filtro de sistema, el nombre no se usa.
+    expect(listTitle({ view: 'active' }, false, 'Legajos')).toBe('Activos del equipo');
+    expect(listTitle({ view: 'waiting', systemId: 1 }, true, 'Legajos')).toBe(
+      'Esperan mi respuesta',
+    );
+  });
 
   it('el Cliente no tiene las vistas del equipo, con los mismos filtros', () => {
     expect(parse({ view: 'mine', priority: 'Baja' }, true)).toEqual({

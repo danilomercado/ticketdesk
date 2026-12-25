@@ -329,15 +329,30 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: cancelar el diálogo no borra; el aviso no se va con el foco o el mouse encima.
 - Estado: hecha
 
-### T6.4 Bandeja: vista previa y atajos de teclado
-- Objetivo: lista + ticket abierto al costado desde 1100 px; J/K para moverse, A asignarse, E estado, R responder, / buscar.
+### T6.4a Bandeja: vista previa y selección
+- Objetivo: lista + ticket abierto al costado desde 1101 px; hasta 1100 px solo la lista y la fila navega a `/tickets/:id`.
 - Referencia visual: `design/screens/tickets-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
-- Archivos: `features/tickets/inbox.component.ts|html|scss`, `features/tickets/inbox-keys.directive.ts`
-- Detalle: el ticket seleccionado vive en la URL (`/tickets?sel=1287`) para que F5 lo conserve. Menos de 1100 px, la fila navega a `/tickets/:id`. Los atajos se ignoran mientras se escribe en un campo. Lista con `role="listbox"` y la fila activa con `aria-selected`.
+- Archivos: `features/tickets/inbox.component.*`, `features/tickets/ticket-list.component.*`, `features/tickets/ticket-detail.component.*`
+- Detalle: el elegido vive en la URL (`/tickets?sel=1287`); cambiar filtros, vista, orden o página lo quita. Cambiar `sel` no vuelve a pedir el listado. Tras un cambio en la vista previa la lista se actualiza sin esqueleto. Las migas usan el mismo título que el listado.
+- Tests: F5 y atrás con `sel`, `sel` inválido o inexistente, cruzar 1100 px, recarga en segundo plano.
+- Estado: hecha
+
+### T6.4b Bandeja: atajos de teclado y foco
+- Objetivo: J/K y flechas para moverse, A asignarse, E estado, R responder, / buscar.
+- Referencia visual: `design/screens/tickets-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
+- Archivos: `features/tickets/inbox-keys.directive.ts`, `features/tickets/inbox.component.*`, `features/tickets/ticket-list.component.*`
+- Detalle: los atajos se ignoran al escribir, con modificadores o con un menú o diálogo abierto. Una sola parada de Tab en la lista. El pie muestra solo los atajos que valen para el rol y el ancho.
 - Tests: J mueve la selección; escribir "j" en la búsqueda no la mueve; R pone el foco en la respuesta.
 - Estado: pendiente
 
+### T6.4c Bandeja: no perder el borrador
+- Objetivo: con texto en la caja de respuesta, J, K y el clic en otra fila piden confirmación.
+- Archivos: `features/tickets/inbox.component.*`, `features/tickets/ticket-reply.component.ts`
+- Tests: "Seguir escribiendo" conserva el texto y el elegido; "Descartar" cambia de ticket.
+- Estado: pendiente
+
 ---
+
 
 ## Fase 7: Signals y admin (etapa 6)
 

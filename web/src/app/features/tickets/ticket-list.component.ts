@@ -1,9 +1,11 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
+  output,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -15,17 +17,29 @@ import {
   LucideSearchX,
   LucideTriangleAlert,
 } from '@lucide/angular';
-import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  EMPTY,
+  map,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+} from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import {
+  listTitle,
   parseTicketFilter,
-  TICKET_VIEWS,
   TicketFilter,
+  TicketListQuery,
   toListQuery,
   toUrlParams,
 } from '../../shared/ticket-views';
+import { WIDE_SCREEN } from '../../shared/wide-screen';
 import { TicketFiltersComponent } from './ticket-filters.component';
 import { TicketRowComponent } from './ticket-row.component';
 import { TicketListResponse } from './ticket.model';
@@ -38,7 +52,7 @@ type ListState =
 
 const LOADING: ListState = { status: 'loading' };
 
-// Los atajos de teclado y la vista previa llegan en T6.4.
+// La columna de la lista. La vista previa la pone InboxComponent.
 @Component({
   selector: 'app-ticket-list',
   imports: [
@@ -56,24 +70,31 @@ export class TicketListComponent {
   private readonly tickets = inject(TicketsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly wide = inject(WIDE_SCREEN);
   private readonly retries = new Subject<void>();
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
   private readonly filter$ = inject(ActivatedRoute).queryParamMap.pipe(
     map((params) => parseTicketFilter(params, this.auth.role() === 'Cliente')),
   );
-  protected readonly filter = toSignal(this.filter$, { requireSync: true });
+  readonly filter = toSignal(this.filter$, { requireSync: true });
+  /** En pantallas anchas, el ticket que se quiere ver al costado. */
+  readonly picked = output<number>();
 
-  // switchMap descarta la respuesta vieja; catchError va adentro para no cortar el flujo.
-  protected readonly state = toSignal(
-    combineLatest([this.filter$, this.retries.pipe(startWith(undefined))]).pipe(
-      switchMap(([filter]) =>
-        this.tickets.list(toListQuery(filter)).pipe(
-          map((data) => this.loaded(data)),
-          catchError((error: unknown) =>
-            of<ListState>({ status: 'error', message: toApiError(error).message }),
-          ),
-          startWith(LOADING),
+  // Elegir un ticket cambia la URL pero no el pedido: la lista no se vuelve a pedir.
+  private readonly query$ = this.filter$.pipe(
+    map(toListQuery),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+  );
+
+  // switchMap descarta la respuesta vieja. Tras un cambio en un ticket se recarga sin esqueleto.
+  readonly state = toSignal(
+    combineLatest([this.query$, this.retries.pipe(startWith(undefined))]).pipe(
+      switchMap(([query]) =>
+        this.tickets.changes.pipe(
+          startWith(undefined),
+          switchMap((_, index) => this.load(query, index > 0)),
         ),
       ),
     ),
@@ -98,17 +119,9 @@ export class TicketListComponent {
     return [status, priority, systemId, q].some((value) => value !== undefined);
   });
 
-  protected readonly view = computed(() => TICKET_VIEWS[this.filter().view]);
-  protected readonly title = computed(() => {
-    const view = this.view();
-    const isClient = this.auth.role() === 'Cliente';
-    const label = (isClient && view.clientLabel) || view.label;
-    const { view: key, status } = this.filter();
-    if (key !== 'active') return label;
-    // Sin vista manda el sistema; con otro estado elegido, la lista ya no es la de los activos.
-    const other = isClient ? 'Mis tickets' : 'Tickets';
-    return this.systemName() ?? (status === undefined ? label : other);
-  });
+  protected readonly title = computed(() =>
+    listTitle(this.filter(), this.auth.role() === 'Cliente', this.systemName()),
+  );
 
   protected readonly countLabel = computed(() => {
     const total = this.data()?.total;
@@ -116,9 +129,27 @@ export class TicketListComponent {
     return total === 1 ? '1 ticket' : `${total} tickets`;
   });
 
-  /** El único lugar que escribe la URL. Cualquier cambio de filtro vuelve a la página 1. */
+  // La fila elegida, una vez que está en el DOM: con F5 puede quedar fuera de la vista.
+  private readonly shownSel = computed(() => {
+    const { sel } = this.filter();
+    return this.data()?.items.some((item) => item.id === sel) ? sel : undefined;
+  });
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.shownSel() === undefined) return;
+      const row = this.host.nativeElement.querySelector('[aria-selected="true"]');
+      row?.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
+
+  select(id: number, replaceUrl = false): void {
+    this.apply({ sel: id, page: this.filter().page }, replaceUrl);
+  }
+
+  /** El único lugar que escribe la URL. Un cambio de filtro vuelve a la página 1 y sin elegido. */
   protected apply(patch: Partial<TicketFilter>, replaceUrl = false): void {
-    const filter = { ...this.filter(), page: undefined, ...patch };
+    const filter = { ...this.filter(), page: undefined, sel: undefined, ...patch };
     void this.router.navigate(['/tickets'], { queryParams: toUrlParams(filter), replaceUrl });
   }
 
@@ -137,13 +168,31 @@ export class TicketListComponent {
     if (data.page <= last) return { status: data.items.length ? 'ready' : 'empty', data };
     // Si el usuario ya está yendo a otro lado, corregir la URL cancelaría su clic.
     if (this.router.currentNavigation()) return LOADING;
-    this.apply({ page: last > 1 ? last : undefined }, true);
+    this.apply({ page: last > 1 ? last : undefined, sel: this.filter().sel }, true);
     return LOADING;
   }
 
-  // Los query params viajan con el detalle: la barra lateral sigue marcando la vista de origen.
+  private load(query: TicketListQuery, background: boolean) {
+    const load = this.tickets.list(query).pipe(
+      map((data) => this.loaded(data)),
+      catchError((error: unknown) => {
+        // Una recarga en segundo plano que falla deja la lista anterior.
+        if (background && this.state().status !== 'loading') return EMPTY;
+        return of<ListState>({ status: 'error', message: toApiError(error).message });
+      }),
+    );
+    return background ? load : load.pipe(startWith(LOADING));
+  }
+
+  protected pick(id: number): void {
+    if (this.wide()) this.picked.emit(id);
+    else this.openTicket(id);
+  }
+
+  // Los filtros viajan con el detalle: la barra lateral sigue marcando la vista de origen.
   protected openTicket(id: number): void {
-    void this.router.navigate(['/tickets', id], { queryParamsHandling: 'preserve' });
+    const queryParams = toUrlParams({ ...this.filter(), sel: undefined });
+    void this.router.navigate(['/tickets', id], { queryParams });
   }
 
   protected retry(): void {

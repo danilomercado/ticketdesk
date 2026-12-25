@@ -67,7 +67,12 @@
     @case ('ready') {
       <div class="rows" role="listbox" aria-label="Tickets">
         @for (ticket of current.data.items; track ticket.id) {
-          <app-ticket-row [ticket]="ticket" (selected)="openTicket($event)" />
+          <app-ticket-row
+            [ticket]="ticket"
+            [active]="ticket.id === filter().sel"
+            (selected)="pick($event)"
+            (opened)="openTicket($event)"
+          />
         }
       </div>
     }
