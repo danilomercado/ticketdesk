@@ -14,6 +14,9 @@ const ticketId: CanMatchFn = (_route, segments) => isId(segments[1]?.path);
 
 const pending = () => import('./features/pending.component').then((m) => m.PendingComponent);
 
+const ticketForm = () =>
+  import('./features/tickets/ticket-form.component').then((m) => m.TicketFormComponent);
+
 const adminOnly = { canActivate: [roleGuard], data: { role: 'Admin' } };
 
 export const routes: Routes = [
@@ -50,7 +53,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/tickets/ticket-list.component').then((m) => m.TicketListComponent),
       },
-      { path: 'tickets/nuevo', title: 'Nuevo ticket · TicketDesk', loadComponent: pending },
+      { path: 'tickets/nuevo', title: 'Nuevo ticket · TicketDesk', loadComponent: ticketForm },
       {
         path: 'tickets/:id',
         title: 'Ticket · TicketDesk',

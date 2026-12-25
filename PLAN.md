@@ -284,12 +284,19 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: escribir rápido dispara una sola request; quitar un chip actualiza la URL.
 - Estado: hecha
 
-### T6.2 Formulario de alta y edición
-- Objetivo: `design/ticket-form.html` en Reactive Forms, uno solo para alta y edición.
+### T6.2a Formulario de alta
+- Objetivo: `design/ticket-form.html` en Reactive Forms, para `/tickets/nuevo`.
 - Referencia visual: `design/screens/ticket-form-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
 - Archivos: `features/tickets/ticket-form.component.ts|html|scss`
-- Detalle: mismos límites que el back (título 8–120, descripción 20–4000). "Asignado a" solo para Técnico/Admin. Edición con `patchValue`. Conflicto 409 muestra aviso y recarga.
-- Tests: no envía inválido; edición precarga; Cliente no ve "Asignado a".
+- Detalle: mismos límites que el back sobre el texto recortado (título 8–120, descripción 20–4000). "Dónde pasa" del diseño no va (no existe en el modelo): en su lugar, "Asignado a", solo para Técnico/Admin; para el Cliente el sistema ocupa la fila. Los errores de la API van a su campo o a una alerta. Al crear se reemplaza el formulario en el historial.
+- Tests: no envía inválido; límites con espacios; Cliente no ve "Asignado a"; cuerpo enviado; 400 por campo, 403, doble envío.
+- Estado: hecha
+
+### T6.2b Edición del ticket
+- Objetivo: el mismo formulario para `/tickets/:id/editar`, con acceso desde el detalle.
+- Archivos: `features/tickets/ticket-form.component.ts|html`, `features/tickets/ticket-detail.component.ts|html`
+- Detalle: precarga con `patchValue` y manda el `rowVersion` recibido. Un sistema o asignado inactivo que el ticket ya tenía sigue elegido. Conflicto 409: aviso y "Cargar la última versión" (nunca recarga sola). El Cliente solo edita un ticket Abierto. Link "Editar" en el detalle (no está en el diseño).
+- Tests: edición precarga; inactivos; 409 con y sin recarga; ticket que ya no se puede editar; permisos del link.
 - Estado: pendiente
 
 ### T6.3 Acciones en el detalle

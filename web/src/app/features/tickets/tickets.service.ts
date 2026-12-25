@@ -3,11 +3,13 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { TicketListQuery } from '../../shared/ticket-views';
 import {
+  AssignableUser,
   CommentItem,
   SystemItem,
   TicketCounts,
   TicketDetail,
   TicketListResponse,
+  TicketRequest,
 } from './ticket.model';
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +31,14 @@ export class TicketsService {
 
   counts(): Observable<TicketCounts> {
     return this.http.get<TicketCounts>('/api/tickets/counts');
+  }
+
+  create(ticket: TicketRequest): Observable<TicketDetail> {
+    return this.http.post<TicketDetail>('/api/tickets', ticket);
+  }
+
+  assignees(): Observable<AssignableUser[]> {
+    return this.http.get<AssignableUser[]>('/api/users/assignable');
   }
 
   systems(): Observable<SystemItem[]> {

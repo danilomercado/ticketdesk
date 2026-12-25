@@ -29,6 +29,7 @@ describe('rutas', () => {
     list: () => NEVER,
     counts: () => NEVER,
     systems: () => NEVER,
+    assignees: () => NEVER,
     get: () => NEVER,
     comments: () => NEVER,
   };
@@ -51,7 +52,7 @@ describe('rutas', () => {
 
   for (const [url, screen, title] of [
     ['/tickets', 'app-ticket-list', 'Bandeja'],
-    ['/tickets/nuevo', 'app-pending', 'Nuevo ticket'],
+    ['/tickets/nuevo', 'app-ticket-form', 'Nuevo ticket'],
     ['/tickets/12', 'app-ticket-detail', 'Ticket'],
     ['/tickets/12/editar', 'app-pending', 'Editar ticket'],
     ['/admin/tablero', 'app-pending', 'Tablero'],

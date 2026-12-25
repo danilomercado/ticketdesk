@@ -54,6 +54,21 @@ export interface TicketDetail extends TicketListItem {
   history: { from: TicketStatus; to: TicketStatus; changedByName: string; changedAt: string }[];
 }
 
+/** GET /api/users/assignable. */
+export interface AssignableUser {
+  id: number;
+  name: string;
+}
+
+/** Cuerpo del alta (TicketRequest). Un Cliente no manda `assignedToId`. */
+export interface TicketRequest {
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  systemId: number;
+  assignedToId?: number | null;
+}
+
 /** Un mensaje de la conversación (CommentItem en CommentDtos.cs). */
 export interface CommentItem {
   id: number;
