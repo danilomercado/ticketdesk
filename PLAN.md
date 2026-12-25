@@ -307,12 +307,26 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Tests: comentar agrega a la actividad; un fallo no borra lo escrito; si se envía la respuesta pero falla el estado, no se reenvía.
 - Estado: hecha
 
-### T6.3b Estado, asignado y borrado
-- Objetivo: cambiar estado y asignado, "Marcar resuelto", borrar con confirmación y toast de éxito.
-- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png`, `design/screens/estados-1920.png` y el HTML del prototipo.
-- Archivos: `shared/option-menu.component.ts`, `shared/confirm-dialog.component.ts`, `shared/toast.service.ts`, `features/tickets/ticket-detail.component.*`
-- Detalle: el menú de estado solo ofrece transiciones válidas para el rol. Cerrar pide confirmación porque es final. Borrar solo Admin, con `<dialog>`.
-- Tests: transición inválida no aparece; cancelar el diálogo no borra; un error vuelve a mostrar el valor real.
+### T6.3b Menú de opciones y confirmación
+- Objetivo: las dos piezas compartidas de las acciones del detalle.
+- Archivos: `shared/option-menu.component.ts|scss`, `shared/confirm-dialog.component.ts`
+- Detalle: lista con `aria-haspopup="listbox"` (no un `<select>`: en Windows las flechas cambiarían el valor), manejable con teclado y con `show()` público para T6.4. Diálogo con `showModal()` y el foco en la opción que no cambia nada.
+- Tests: teclado, Escape, clic afuera, deshabilitado; cancelar no confirma.
+- Estado: hecha
+
+### T6.3c Estado y asignado
+- Objetivo: cambiar estado y asignado desde la cabecera, y "Marcar resuelto".
+- Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo.
+- Archivos: `features/tickets/ticket-actions.component.*`, `features/tickets/ticket-detail.component.*`, `features/tickets/tickets.service.ts`
+- Detalle: solo transiciones válidas para el rol; cerrar pide confirmación porque es final. El valor cambia cuando la API confirma; ante 400, 404 o 409 se recarga y se avisa.
+- Tests: transición inválida no aparece; un error vuelve a mostrar el valor real.
+- Estado: pendiente
+
+### T6.3d Avisos de éxito y borrado
+- Objetivo: toast de éxito y "Eliminar ticket" (solo Admin) con confirmación.
+- Referencia visual: `design/screens/estados-1920.png` · `design/screens/ticket-detail-1920.png` y el HTML del prototipo.
+- Archivos: `shared/toast.service.ts`, `shared/toast.component.ts`, `features/tickets/ticket-aside.component.*`
+- Tests: cancelar el diálogo no borra; el aviso no se va con el foco o el mouse encima.
 - Estado: pendiente
 
 ### T6.4 Bandeja: vista previa y atajos de teclado
