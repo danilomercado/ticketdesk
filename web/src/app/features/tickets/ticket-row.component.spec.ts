@@ -98,4 +98,19 @@ describe('TicketRowComponent', () => {
     const on = await render({}, true);
     expect(on.el.getAttribute('aria-selected')).toBe('true');
   });
+
+  it('como enlace no tiene selección y la barra no lo abre', async () => {
+    const { fixture, el, emitted } = await render();
+    expect(el.getAttribute('role')).toBe('option');
+
+    fixture.componentRef.setInput('link', true);
+    await fixture.whenStable();
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    el.dispatchEvent(space);
+
+    expect(el.getAttribute('role')).toBe('link');
+    expect(el.hasAttribute('aria-selected')).toBe(false);
+    expect(space.defaultPrevented).toBe(false);
+    expect(emitted).toEqual([]);
+  });
 });

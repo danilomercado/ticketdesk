@@ -510,7 +510,7 @@ svg.i {
   height: 24px;
   color: var(--ink-3);
 }
-.empty h3 {
+.empty h2 {
   font-size: var(--fs-lg);
   font-weight: 600;
 }
@@ -605,6 +605,11 @@ svg.i {
 }
 
 @media (max-width: 760px) {
+  // La barra superior (52 px) y las pestañas (57 px) son fijas: al traer el foco a la vista, el
+  // navegador tiene que dejarlo entre las dos. Los 4 px son el contorno de foco.
+  html {
+    scroll-padding-block: 56px calc(61px + env(safe-area-inset-bottom));
+  }
   .page {
     padding: 16px 16px 32px;
   }
@@ -652,6 +657,13 @@ svg.i {
   }
   .chip {
     min-height: 36px;
+  }
+  .pager .btn {
+    min-width: 44px;
+  }
+  // Con botones de 44 px, los números de página no entran en una línea del celular.
+  .table-foot .pager {
+    flex-wrap: wrap;
   }
 }
 

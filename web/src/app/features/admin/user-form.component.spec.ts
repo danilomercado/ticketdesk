@@ -377,4 +377,15 @@ describe('UserFormComponent', () => {
       expect(el.querySelector('.panel-foot .btn-danger')).toBeNull();
     });
   }
+
+  it('anuncia los obligatorios; la empresa, solo para un cliente', async () => {
+    const { el, get, write } = await render();
+    const required = () => Array.from(el.querySelectorAll('[aria-required="true"]'), (n) => n.id);
+    expect(el.querySelector('[required]')).toBeNull();
+    expect(required()).toEqual(['u-name', 'u-email', 'u-password', 'u-role', 'u-company']);
+
+    await write('role', 'Tecnico');
+
+    expect(get('#u-company').hasAttribute('aria-required')).toBe(false);
+  });
 });

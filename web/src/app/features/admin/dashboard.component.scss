@@ -103,6 +103,11 @@
   font-weight: 600;
   border-bottom: 0;
 }
+.overdue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 a.end:hover {
   color: var(--ink);
   text-decoration: underline;
@@ -141,8 +146,30 @@ a.end:hover {
 }
 // En el prototipo manda ".panel-head .end" sobre ".legend": 8 px y letra chica, no extra chica.
 .panel-head .legend {
+  flex-wrap: wrap;
   gap: 8px;
   font-size: var(--fs-sm);
+}
+
+// Con el dedo, la celda se toca en 44 px sin agrandar el recuadro de color.
+@media (pointer: coarse) {
+  // Filas de 45 px como mínimo, para que las áreas de dos filas no se superpongan.
+  .matrix tbody td {
+    padding-block: 12px;
+  }
+  .matrix td.c a {
+    position: relative;
+  }
+  .matrix td.c a::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    min-width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
 
 @media (max-width: 1280px) {

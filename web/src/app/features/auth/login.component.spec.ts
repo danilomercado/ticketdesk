@@ -252,4 +252,11 @@ describe('LoginComponent', () => {
     expect(root.querySelector('app-login')).not.toBeNull();
     expect(root.querySelector('.side')).toBeNull();
   });
+
+  it('anuncia los campos obligatorios sin validación nativa', async () => {
+    await render();
+
+    expect(document.querySelectorAll('input[aria-required="true"]').length).toBe(2);
+    expect(document.querySelector('input[required]')).toBeNull();
+  });
 });

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+} from '@angular/core';
 import { initials } from '../../shared/initials';
 import { PriorityTagComponent, StatusBadgeComponent } from '../../shared/ticket-badges.component';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
@@ -51,7 +58,6 @@ import { TicketListItem } from './ticket.model';
       border-bottom: 1px solid var(--line);
       border-left: 3px solid transparent;
       cursor: pointer;
-      /* En el celular la barra superior y las pestañas tapan los bordes. */
       scroll-margin: 52px 0 64px;
     }
     :host(:hover) {
@@ -114,6 +120,8 @@ import { TicketListItem } from './ticket.model';
 
     @media (max-width: 760px) {
       :host {
+        /* Acá el espacio de las barras fijas lo reserva la página (scroll-padding). */
+        scroll-margin: 0;
         padding: 12px 16px 12px 13px;
         grid-template-columns: 26px minmax(0, 1fr);
       }
@@ -133,9 +141,9 @@ import { TicketListItem } from './ticket.model';
     }
   `,
   host: {
-    role: 'option',
+    '[attr.role]': "link() ? 'link' : 'option'",
     '[attr.tabindex]': 'tabbable() ? 0 : -1',
-    '[attr.aria-selected]': 'active()',
+    '[attr.aria-selected]': 'link() ? null : active()',
     '[class.unread]': 'unread()',
     '(click)': 'select()',
     '(keydown.enter)': 'open()',
@@ -147,6 +155,8 @@ export class TicketRowComponent {
   readonly ticket = input.required<TicketListItem>();
   readonly active = input(false);
   readonly unread = input(false);
+  /** Fuera de una lista de selección (tablero): se anuncia como enlace que abre el ticket. */
+  readonly link = input(false, { transform: booleanAttribute });
   /** La lista tiene una sola parada de Tab. */
   readonly tabbable = input(true);
   /** Clic o espacio. */
@@ -160,6 +170,8 @@ export class TicketRowComponent {
 
   // La barra espaciadora, además de elegir, desplazaría la página.
   protected selectWithSpace(event: Event): void {
+    // En un enlace la barra desplaza la página, como siempre.
+    if (this.link()) return;
     event.preventDefault();
     this.select();
   }

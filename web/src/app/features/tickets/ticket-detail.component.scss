@@ -28,6 +28,10 @@
   overflow: auto;
   min-height: 120px;
 }
+// Hacia adentro: el contenedor con scroll recortaría el contorno.
+:host(.preview) app-ticket-thread:focus-visible {
+  outline-offset: -2px;
+}
 .open {
   margin-left: auto;
 }

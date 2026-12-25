@@ -208,7 +208,7 @@ describe('UsersComponent', () => {
   it('sin resultados ofrece limpiar los filtros', async () => {
     const { get, text, answer, stable, url } = await render('/admin/usuarios?role=Admin&q=zz');
     await answer(response([]));
-    expect(text('.empty h3')).toBe('Ningún usuario coincide');
+    expect(text('.empty h2')).toBe('Ningún usuario coincide');
 
     get<HTMLButtonElement>('.empty .btn').click();
     await stable();

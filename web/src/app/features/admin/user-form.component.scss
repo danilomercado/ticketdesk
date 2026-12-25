@@ -1,5 +1,11 @@
 :host {
   display: block;
-  // La barra superior del celular es fija: al traer el panel a la vista no lo tapa.
   scroll-margin-top: 64px;
+}
+
+// En el celular la barra superior ya la descuenta la página (scroll-padding).
+@media (max-width: 760px) {
+  :host {
+    scroll-margin-top: 8px;
+  }
 }

@@ -46,6 +46,11 @@
 .group a:hover {
   background: var(--sunken);
 }
+// Sobre --sunken, --ink-3 no llega a 4,5:1.
+.group a:hover .n:not(.hot),
+.group a:hover .code {
+  color: var(--ink-2);
+}
 .group a[aria-current] {
   background: var(--surface);
   color: var(--ink);

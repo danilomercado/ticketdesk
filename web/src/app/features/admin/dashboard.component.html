@@ -134,15 +134,18 @@
             >
           </div>
           @if (data.overdue.items.length) {
-            <div role="listbox" aria-labelledby="h-overdue">
+            <ul class="overdue" role="list" aria-labelledby="h-overdue">
               @for (ticket of data.overdue.items; track ticket.id) {
-                <app-ticket-row
-                  [ticket]="ticket"
-                  (selected)="openTicket($event)"
-                  (opened)="openTicket($event)"
-                />
+                <li>
+                  <app-ticket-row
+                    link
+                    [ticket]="ticket"
+                    (selected)="openTicket($event)"
+                    (opened)="openTicket($event)"
+                  />
+                </li>
               }
-            </div>
+            </ul>
           } @else {
             <div class="empty"><p>No hay tickets vencidos</p></div>
           }

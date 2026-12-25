@@ -506,4 +506,24 @@ describe('TicketDetailComponent', () => {
     expect(el.classList.contains('preview')).toBe(true);
     expect(TestBed.inject(Title).getTitle()).toBe('Bandeja · TicketDesk');
   });
+
+  for (const preview of [false, true]) {
+    it(`la conversación ${preview ? 'se enfoca en la vista previa' : 'no suma un Tab en la página'}`, async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), ...providers] });
+      const fixture = TestBed.createComponent(TicketDetailComponent);
+      fixture.componentRef.setInput('id', 12);
+      fixture.componentRef.setInput('preview', preview);
+      TestBed.tick();
+      calls[0].ticket.next(detail());
+      calls[0].ticket.complete();
+      calls[0].comments.next([]);
+      calls[0].comments.complete();
+      await fixture.whenStable();
+      const thread = (fixture.nativeElement as HTMLElement).querySelector('app-ticket-thread')!;
+
+      expect(thread.getAttribute('tabindex')).toBe(preview ? '0' : null);
+      expect(thread.getAttribute('role')).toBe(preview ? 'region' : null);
+      expect(thread.getAttribute('aria-label')).toBe(preview ? 'Conversación' : null);
+    });
+  }
 });

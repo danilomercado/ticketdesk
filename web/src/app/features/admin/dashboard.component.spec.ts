@@ -328,4 +328,16 @@ describe('DashboardComponent', () => {
     );
     expect(first).toEqual(['100%', '15%']);
   });
+
+  it('los vencidos son una lista de enlaces, no un listbox', async () => {
+    const { el, answer } = await render();
+    await answer();
+
+    expect(el.querySelector('[role="listbox"], [role="option"]')).toBeNull();
+    expect(el.querySelectorAll('ul.overdue > li').length).toBe(2);
+    const row = el.querySelector('app-ticket-row')!;
+    expect(row.getAttribute('role')).toBe('link');
+    expect(row.getAttribute('tabindex')).toBe('0');
+    expect(row.hasAttribute('aria-selected')).toBe(false);
+  });
 });

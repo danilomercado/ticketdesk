@@ -62,11 +62,11 @@
         @case ('empty') {
           <div class="empty" role="status">
             @if (filter().role || filter().q) {
-              <h3>Ningún usuario coincide</h3>
+              <h2>Ningún usuario coincide</h2>
               <p>Probá cambiar el rol o la búsqueda.</p>
               <button class="btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
             } @else {
-              <h3>No hay usuarios</h3>
+              <h2>No hay usuarios</h2>
             }
           </div>
         }
