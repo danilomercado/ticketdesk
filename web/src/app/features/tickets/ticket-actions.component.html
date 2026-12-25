@@ -61,7 +61,7 @@
 <app-confirm-dialog
   [title]="'¿Cerrar el ticket #' + t.id + '?'"
   text="Un ticket cerrado no se puede reabrir ni responder."
-  [keepLabel]="t.status === 'Resuelto' ? 'Dejarlo resuelto' : 'Dejarlo abierto'"
+  keepLabel="Dejarlo resuelto"
   confirmLabel="Cerrar ticket"
   (confirmed)="changeStatus('Cerrado')"
 />
