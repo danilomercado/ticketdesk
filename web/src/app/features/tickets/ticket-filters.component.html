@@ -15,7 +15,9 @@
   <svg class="i" [lucideIcon]="searchIcon"></svg>
   <span class="sr-only">Buscar tickets</span>
   <input [formControl]="search" maxlength="100" placeholder="Buscar por número, título o cliente" />
-  <span class="kbd" aria-hidden="true">/</span>
+  @if (shortcuts.enabled()) {
+    <span class="kbd" aria-hidden="true">/</span>
+  }
 </label>
 <div class="chips">
   @for (chip of chips(); track chip.key) {

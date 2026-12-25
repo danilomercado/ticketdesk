@@ -47,6 +47,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { PaginatorComponent } from '../../shared/paginator.component';
+import { ShortcutsService } from '../../shared/shortcuts.service';
 import {
   listTitle,
   parseTicketFilter,
@@ -88,6 +89,7 @@ export class TicketListComponent {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly wide = inject(WIDE_SCREEN);
+  protected readonly shortcuts = inject(ShortcutsService);
   private readonly retries = new Subject<void>();
   /** La fila que tenía el foco cuando llegó una respuesta del listado. */
   private focusedRow: HTMLElement | null = null;

@@ -71,7 +71,9 @@ describe('InboxComponent', () => {
     },
   };
 
+  afterAll(() => localStorage.clear());
   beforeEach(() => {
+    localStorage.clear();
     lists = [];
     opened = [];
     missing = [];
@@ -520,6 +522,49 @@ describe('InboxComponent', () => {
     document.body.addEventListener('keydown', (e) => e.preventDefault(), { once: true });
     await keys(stable)('j');
     expect(selected()).toEqual([]);
+  });
+
+  it('"Desactivar atajos" apaga las letras y "/", no las flechas, y se puede deshacer', async () => {
+    const { el, rows, selected, click, stable } = await render('/tickets?sel=2');
+    const press = keys(stable);
+    const toggle = () => el.querySelector<HTMLButtonElement>('.toggle')!;
+    const hints = () => el.querySelectorAll('.keys, .search .kbd').length;
+    expect(toggle().textContent!.trim()).toBe('Desactivar atajos');
+    expect(hints()).toBe(5);
+
+    await click(1);
+    toggle().focus();
+    toggle().click();
+    await stable();
+    expect(toggle().textContent!.trim()).toBe('Activar atajos');
+    expect(document.activeElement).toBe(toggle());
+    expect(hints()).toBe(0);
+    for (const key of ['j', 'k', 'a', 'e', 'r', '/']) {
+      expect((await press(key)).defaultPrevented).toBe(false);
+    }
+    expect(selected()).toEqual(['#2']);
+    expect(assigned).toEqual([]);
+    expect(el.querySelector('[aria-expanded="true"]')).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+
+    rows()[1].focus();
+    await press('ArrowDown');
+    expect(selected()).toEqual(['#3']);
+
+    toggle().click();
+    await stable();
+    expect(hints()).toBeGreaterThan(0);
+    await press('k');
+    expect(selected()).toEqual(['#2']);
+  });
+
+  it('apagados en una visita anterior, arrancan apagados', async () => {
+    localStorage.setItem('ticketdesk.atajos', 'off');
+    const { el, selected, stable } = await render();
+    await keys(stable)('j');
+    expect(selected()).toEqual([]);
+    expect(el.querySelector('.toggle')!.textContent!.trim()).toBe('Activar atajos');
+    expect(el.querySelector('.search .kbd')).toBeNull();
   });
 
   it('angosta: J mueve la fila activa sin abrir nada', async () => {

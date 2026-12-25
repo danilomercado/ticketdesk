@@ -52,7 +52,10 @@ h1 {
 .list-foot {
   display: flex;
   align-items: center;
-  gap: 14px;
+  // Con el botón de atajos, en la columna más angosta el paginador baja de línea.
+  flex-wrap: wrap;
+  white-space: nowrap;
+  gap: 4px 14px;
   padding: 8px 20px;
   border-top: 1px solid var(--line);
   color: var(--ink-3);
@@ -61,6 +64,19 @@ h1 {
 }
 app-paginator {
   margin-left: auto;
+}
+// No está en el diseño: texto como el del pie, subrayado para que se note que es un botón.
+.toggle {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.toggle:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 760px) {
@@ -79,7 +95,8 @@ app-paginator {
     grid-row: 3;
     justify-self: start;
   }
-  .keys {
+  .keys,
+  .toggle {
     display: none;
   }
 }

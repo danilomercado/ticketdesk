@@ -86,17 +86,22 @@
     }
   }
   <div class="list-foot">
-    <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
-    <!-- Solo los atajos que valen acá: sin vista previa no hay nada que asignar ni responder. -->
-    @if (wideScreen()) {
-      @if (staff) {
-        <span class="keys"><span class="kbd">A</span> asignarme</span>
+    @if (shortcuts.enabled()) {
+      <span class="keys"><span class="kbd">J</span>&ngsp;<span class="kbd">K</span> moverse</span>
+      <!-- Solo los atajos que valen acá: sin vista previa no hay nada que asignar ni responder. -->
+      @if (wideScreen()) {
+        @if (staff) {
+          <span class="keys"><span class="kbd">A</span> asignarme</span>
+        }
+        @if (canChangeStatus()) {
+          <span class="keys"><span class="kbd">E</span> estado</span>
+        }
+        <span class="keys"><span class="kbd">R</span> responder</span>
       }
-      @if (canChangeStatus()) {
-        <span class="keys"><span class="kbd">E</span> estado</span>
-      }
-      <span class="keys"><span class="kbd">R</span> responder</span>
     }
+    <button class="toggle" type="button" (click)="shortcuts.toggle()">
+      {{ shortcuts.enabled() ? 'Desactivar atajos' : 'Activar atajos' }}
+    </button>
     <app-paginator
       [page]="data()?.page ?? 1"
       [pageSize]="data()?.pageSize ?? 25"

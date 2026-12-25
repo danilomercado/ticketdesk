@@ -342,6 +342,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Referencia visual: `design/screens/tickets-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
 - Archivos: `features/tickets/inbox-keys.directive.ts`, `features/tickets/inbox.component.*`, `features/tickets/ticket-list.component.*`
 - Detalle: los atajos se ignoran al escribir, con modificadores o con un menú o diálogo abierto. Una sola parada de Tab en la lista. El pie muestra solo los atajos que valen para el rol y el ancho.
+- Los atajos de una letra y "/" se pueden apagar desde el pie de la lista (WCAG 2.1.4). La preferencia queda en `localStorage`; flechas y Enter siguen.
 - Tests: J mueve la selección; escribir "j" en la búsqueda no la mueve; R pone el foco en la respuesta.
 - Estado: hecha
 

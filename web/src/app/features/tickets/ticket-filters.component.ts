@@ -21,6 +21,7 @@ import {
   Subject,
   switchMap,
 } from 'rxjs';
+import { ShortcutsService } from '../../shared/shortcuts.service';
 import { TICKET_PRIORITY, TicketPriority } from '../../shared/ticket-meta';
 import { StatusChoice, TICKET_VIEWS, TicketFilter, withStatus } from '../../shared/ticket-views';
 import { SystemItem } from './ticket.model';
@@ -70,6 +71,7 @@ export class TicketFiltersComponent implements OnChanges {
   readonly searched = output<string>();
 
   private readonly router = inject(Router);
+  protected readonly shortcuts = inject(ShortcutsService);
   protected readonly search = new FormControl('', { nonNullable: true });
   /** La búsqueda que se acaba de pedir: cuando vuelve en la URL no se toca el campo. */
   private typed?: string;

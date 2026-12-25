@@ -1,4 +1,5 @@
-import { Directive, output } from '@angular/core';
+import { Directive, inject, output } from '@angular/core';
+import { ShortcutsService } from '../../shared/shortcuts.service';
 
 export type InboxKey = 'next' | 'previous' | 'assign' | 'status' | 'reply' | 'search';
 
@@ -18,8 +19,10 @@ const KEYS: Record<string, InboxKey> = {
 })
 export class InboxKeysDirective {
   readonly inboxKey = output<InboxKey>();
+  private readonly shortcuts = inject(ShortcutsService);
 
   protected onKey(event: KeyboardEvent): void {
+    if (!this.shortcuts.enabled()) return;
     const name = event.key.toLowerCase();
     if (!Object.hasOwn(KEYS, name) || event.defaultPrevented) return;
     const key = KEYS[name];
