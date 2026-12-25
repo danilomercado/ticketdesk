@@ -215,14 +215,14 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: activos, asignados a mí, sin asignar, vencidos, esperando al cliente, resueltos y activos por sistema. Cada número coincide con el total de su vista en la bandeja.
 - Seguridad: mismo filtro de propiedad que el listado: un Cliente cuenta solo lo suyo.
 - Tests: cada cantidad coincide con el total del listado; Cliente no cuenta ajenos; sin token → 401.
-- Estado: pendiente
+- Estado: hecha
 
 ### T4.3c Tickets de demo en el seed
 - Objetivo: que la bandeja, el detalle y el tablero tengan datos en desarrollo.
 - Archivos: `Data/DemoTickets.cs`, `Data/Seed.cs`
 - Detalle: los tickets del prototipo con comentarios e historial, fechas relativas al momento del seed. Solo en Development y solo si no hay tickets.
 - Tests: correrlo dos veces no duplica; con tickets cargados no agrega nada; fuera de Development no corre.
-- Estado: pendiente
+- Estado: hecha
 
 ### T4.4 Listado con datos reales
 - Objetivo: `TicketsService` y el listado contra la API, con carga, vacío y error.
@@ -230,8 +230,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/tickets/tickets.service.ts`, `features/tickets/ticket-list.component.*`
 - Detalle: estados de `design/estados.html` (esqueleto, vacío, error con reintentar).
 - Tests: muestra esqueleto mientras carga; vacío; error con botón que reintenta.
-- Pendiente anotado: los sistemas y las cantidades de la barra lateral son de prueba (`shell.component.ts`); los sistemas salen de `GET /api/systems` y falta definir de dónde salen las cantidades.
-- Estado: pendiente
+- Estado: hecha
 
 ---
 
