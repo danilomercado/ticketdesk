@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Subject } from 'rxjs';
+import { NEVER, Subject } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TicketDetailComponent } from './ticket-detail.component';
@@ -23,6 +23,7 @@ describe('TicketDetailComponent', () => {
       return call.ticket;
     },
     comments: () => calls[calls.length - 1].comments,
+    list: () => NEVER,
   };
   const providers = [
     { provide: TicketsService, useValue: tickets },
@@ -206,7 +207,7 @@ describe('TicketDetailComponent', () => {
     calls[0].comments.complete();
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h1, .trail')).toBeNull();
+    expect(el.querySelector('h1, .trail, app-ticket-aside, .detail')).toBeNull();
     expect(el.querySelector('h2')?.textContent).toContain('CUIT');
     expect(el.classList.contains('preview')).toBe(true);
     expect(TestBed.inject(Title).getTitle()).toBe('Bandeja · TicketDesk');

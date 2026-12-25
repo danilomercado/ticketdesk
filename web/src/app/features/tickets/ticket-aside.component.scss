@@ -1,0 +1,59 @@
+// .aside y .timeline de design/app.css.
+:host {
+  display: grid;
+  min-width: 0;
+}
+.aside {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+  background: var(--ground);
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px 12px;
+  font-size: var(--fs-sm);
+}
+dt {
+  color: var(--ink-3);
+}
+dd {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: var(--fs-sm);
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+}
+.timeline time,
+.ref {
+  font: 500 12px var(--mono);
+  color: var(--ink-3);
+}
+
+@media (max-width: 1100px) {
+  .aside {
+    border-top: 1px solid var(--line);
+  }
+}

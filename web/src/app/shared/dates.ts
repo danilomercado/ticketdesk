@@ -23,6 +23,12 @@ export function dayTime(iso: string): string {
   return `${two(date.getDate())}/${two(date.getMonth() + 1)}${year} ${clockTime(iso)}`;
 }
 
+/** "18/12/2026 09:41" */
+export function fullDateTime(iso: string): string {
+  const date = new Date(iso);
+  return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${clockTime(iso)}`;
+}
+
 export const isSameDay = (a: string, b: string) =>
   new Date(a).toDateString() === new Date(b).toDateString();
 

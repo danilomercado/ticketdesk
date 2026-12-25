@@ -262,7 +262,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Referencia visual: `design/screens/ticket-detail-{1920,1280,768,390}.png` y el HTML del prototipo. Tiene que quedar igual en los cuatro anchos.
 - Archivos: `features/tickets/ticket-aside.component.*`
 - Tests: datos y fechas; recorrido desde el alta; "Del mismo cliente" (empresa idéntica, sin el actual, hasta 2, oculto si falla).
-- Estado: pendiente
+- Estado: hecha
 
 ---
 

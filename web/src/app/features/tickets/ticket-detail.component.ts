@@ -28,6 +28,7 @@ import { PriorityTagComponent, StatusBadgeComponent } from '../../shared/ticket-
 import { TICKET_STATUS } from '../../shared/ticket-meta';
 import { parseTicketFilter, TICKET_VIEWS } from '../../shared/ticket-views';
 import { WaitTimeComponent } from '../../shared/wait-time.component';
+import { TicketAsideComponent } from './ticket-aside.component';
 import { TicketThreadComponent } from './ticket-thread.component';
 import { CommentItem, TicketDetail } from './ticket.model';
 import { TicketsService } from './tickets.service';
@@ -47,6 +48,7 @@ const LOADING: DetailState = { status: 'loading' };
     PriorityTagComponent,
     RouterLink,
     StatusBadgeComponent,
+    TicketAsideComponent,
     TicketThreadComponent,
     WaitTimeComponent,
   ],

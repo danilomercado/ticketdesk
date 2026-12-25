@@ -9,6 +9,8 @@ export interface TicketListQuery {
   view?: 'mine' | 'unassigned' | 'overdue' | 'waiting' | 'resolved';
   status?: TicketStatus[];
   systemId?: number;
+  q?: string;
+  sort?: 'urgency' | 'newest';
   page?: number;
   pageSize?: number;
 }
