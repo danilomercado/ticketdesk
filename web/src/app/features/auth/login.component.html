@@ -1,0 +1,90 @@
+<main class="login" id="main">
+  <section class="login-form" aria-labelledby="h-login">
+    <form class="box" novalidate [formGroup]="form" (ngSubmit)="submit()">
+      <div class="brand"><b>TD</b>TicketDesk</div>
+      <div>
+        <h1 id="h-login">Ingresar</h1>
+        <p class="muted">Usá el email con el que te dio de alta un admin.</p>
+      </div>
+      @if (error(); as failure) {
+        <div class="alert" role="alert">
+          @if (failure.status === 401) {
+            <svg class="i" [lucideIcon]="lockIcon"></svg>
+            <div>
+              <b>Email o contraseña incorrectos</b>
+              <span
+                >Revisá los datos. Si no recordás la contraseña, pedile a un admin que la
+                restablezca.</span
+              >
+            </div>
+          } @else {
+            <svg class="i" [lucideIcon]="alertIcon"></svg>
+            <b>{{ failure.message }}</b>
+          }
+        </div>
+      }
+      <div class="field">
+        <label for="l-e">Email</label>
+        <input
+          #emailInput
+          class="input"
+          id="l-e"
+          type="email"
+          autocomplete="username"
+          formControlName="email"
+          [attr.aria-invalid]="invalid('email')"
+          [attr.aria-describedby]="invalid('email') ? 'l-e-error' : null"
+        />
+        @if (invalid('email')) {
+          <p class="error-text" id="l-e-error">Ingresá un email válido.</p>
+        }
+      </div>
+      <div class="field">
+        <label for="l-p">Contraseña</label>
+        <input
+          #passwordInput
+          class="input"
+          id="l-p"
+          type="password"
+          autocomplete="current-password"
+          formControlName="password"
+          [attr.aria-invalid]="invalid('password')"
+          [attr.aria-describedby]="invalid('password') ? 'l-p-error' : null"
+        />
+        @if (invalid('password')) {
+          <p class="error-text" id="l-p-error">Ingresá tu contraseña.</p>
+        }
+      </div>
+      <button class="btn btn-primary submit" [disabled]="sending()">
+        @if (sending()) {
+          <span class="spin" aria-hidden="true"></span>
+        }
+        Ingresar
+      </button>
+      @if (demo.accounts.length) {
+        <div class="demo">
+          <span class="hint">{{ demo.title }}</span>
+          <div>
+            @for (account of demo.accounts; track account.email) {
+              <button class="btn" type="button" (click)="useDemo(account.email)">
+                {{ account.label }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </form>
+  </section>
+  <!-- Ilustración: inert para que las filas no reciban foco. -->
+  <section class="login-art" aria-hidden="true" inert>
+    <h2>La cola de soporte de tus sistemas, en una sola bandeja.</h2>
+    <p>
+      Los clientes cargan, los técnicos responden y nadie pierde de vista lo que está por vencer.
+    </p>
+    <div class="sample">
+      @for (ticket of sample; track ticket.id; let index = $index) {
+        <app-ticket-row [ticket]="ticket" [active]="ticket.id === 1287" [unread]="index < 2" />
+      }
+    </div>
+  </section>
+</main>

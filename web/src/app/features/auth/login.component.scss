@@ -1,0 +1,90 @@
+// Login de design/app.css.
+:host {
+  display: block;
+}
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  min-height: 100vh;
+}
+.login-form {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+.box {
+  width: min(380px, 100%);
+  display: grid;
+  gap: 20px;
+}
+.brand {
+  padding: 0;
+}
+h1 {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.muted {
+  margin-top: 4px;
+}
+.submit {
+  height: 40px;
+}
+.demo {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.demo div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.login-art {
+  background: var(--ground);
+  border-left: 1px solid var(--line);
+  padding: 56px;
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  overflow: hidden;
+}
+h2 {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  max-width: 20ch;
+}
+.login-art p {
+  color: var(--ink-2);
+  max-width: 52ch;
+  font-size: var(--fs-lg);
+}
+.sample {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 40px rgba(23, 25, 30, 0.08);
+  max-width: 720px;
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .login-art {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .login-form {
+    place-items: start center;
+    padding-top: 48px;
+  }
+}

@@ -15,7 +15,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   // El access token vive solo acá, en memoria: nunca en localStorage ni sessionStorage.
   private readonly session = signal<LoginResponse | null>(null);
-  /** Cambia con cada login y logout: lo pedido antes ya no puede tocar la sesión. */
+  /** Cambia con cada login y con cada logout confirmado: lo pedido antes ya no toca la sesión. */
   private generation = 0;
   private pendingRefresh: Promise<void> | null = null;
 
@@ -40,13 +40,19 @@ export class AuthService {
     return defer(() => (this.pendingRefresh ??= this.startRefresh()));
   }
 
-  /** La sesión local se vacía ya; si la API falla, el error llega porque la cookie puede seguir viva. */
+  /**
+   * La sesión local se vacía recién cuando la API confirma: si falla, la cookie sigue viva y decir
+   * que salió sería falso.
+   */
   logout(): Observable<void> {
     return defer(() => {
-      this.newGeneration();
-      this.session.set(null);
+      // No cambia al empezar: si falla, un refresh en curso tiene que conservar su token nuevo.
+      const generation = this.generation;
       return this.withLock(async () => {
         await this.post<void>('/api/auth/logout');
+        this.session.set(null);
+        // Al confirmar: tampoco lo pedido mientras se salía. Un login posterior manda él.
+        if (generation === this.generation) this.newGeneration();
       });
     });
   }
