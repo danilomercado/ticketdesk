@@ -361,7 +361,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Archivos: `features/admin/dashboard.component.ts|html|scss`
 - Detalle: la fila de vencidos es la del listado. Barras a 10 % por ticket; si alguien pasa de 10, todas a escala de ese máximo.
 - Tests: abre el ticket; sin vencidos; anchos de las barras y números en texto.
-- Estado: pendiente
+- Estado: hecha
 
 ### T7.3a Listado de usuarios
 - Objetivo: la tabla de `design/usuarios.html` con búsqueda, filtro por rol y paginador numerado.

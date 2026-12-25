@@ -264,4 +264,56 @@ describe('DashboardComponent', () => {
     expect(el.querySelector('.matrix')).toBeNull();
     expect(el.textContent).toContain('No hay tickets activos ni resueltos en el período.');
   });
+
+  it('lista los vencidos, abre el ticket y lleva a la bandeja', async () => {
+    const { el, answer, stable, router } = await render();
+    await answer();
+
+    const rows = el.querySelectorAll<HTMLElement>('app-ticket-row');
+    expect(rows.length).toBe(2);
+    expect(el.querySelector('a.end')!.getAttribute('href')).toBe('/tickets?view=overdue');
+
+    rows[1].click();
+    await stable();
+    expect(router.url).toBe('/tickets/8');
+  });
+
+  it('sin vencidos lo dice', async () => {
+    const { el, answer } = await render();
+
+    await answer(summary({ overdue: { count: 0, byPriority: [], items: [] } }));
+
+    expect(el.querySelector('app-ticket-row')).toBeNull();
+    expect(el.textContent).toContain('No hay tickets vencidos');
+  });
+
+  it('dibuja la carga a 10 % por ticket, con los números en texto y "Sin asignar"', async () => {
+    const { el, answer, texts } = await render();
+
+    await answer();
+
+    expect(texts('.load .r')).toEqual([
+      'Lucía FerreyraAbierto 1, En progreso 3, En espera 1. Total:5',
+      'Sin asignarAbierto 3, En progreso 0, En espera 0. Total:3',
+    ]);
+    const widths = Array.from(
+      el.querySelectorAll<HTMLElement>('.load .r:first-child i'),
+      (bar) => bar.style.width,
+    );
+    expect(widths).toEqual(['10%', '30%', '10%']);
+  });
+
+  it('si alguien pasa de 10 tickets, todas las barras usan ese máximo', async () => {
+    const { el, answer } = await render();
+
+    await answer(
+      summary({ load: [{ id: 4, name: 'Lucía', abierto: 20, enProgreso: 0, enEspera: 0 }] }),
+    );
+
+    const first = Array.from(
+      el.querySelectorAll<HTMLElement>('.load .r i.ab'),
+      (bar) => bar.style.width,
+    );
+    expect(first).toEqual(['100%', '15%']);
+  });
 });

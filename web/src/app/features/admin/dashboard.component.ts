@@ -14,7 +14,14 @@ import { toApiError } from '../../core/http/api-error';
 import { clockTime, duration } from '../../shared/dates';
 import { StatusBadgeComponent } from '../../shared/ticket-badges.component';
 import { TICKET_STATUS, TicketPriority, TicketStatus } from '../../shared/ticket-meta';
-import { DashboardService, DashboardSummary, Period, SystemRow } from './dashboard.service';
+import { TicketRowComponent } from '../tickets/ticket-row.component';
+import {
+  ActiveCounts,
+  DashboardService,
+  DashboardSummary,
+  Period,
+  SystemRow,
+} from './dashboard.service';
 
 type DashboardState =
   | { status: 'loading' }
@@ -38,6 +45,9 @@ const PRIORITY_WORDS: Record<TicketPriority, [one: string, many: string]> = {
   Baja: ['baja', 'bajas'],
 };
 
+// La barra entera son 10 tickets, como en el diseño; si alguien pasa de ahí, todas se achican juntas.
+const FULL_BAR = 10;
+
 // La bandeja no filtra por período: "Resuelto" puede mostrar ahí más tickets que la celda.
 const cellParams = (status: TicketStatus, systemId: number) =>
   status === 'Resuelto' ? { view: 'resolved', systemId } : { status, systemId };
@@ -60,7 +70,7 @@ const toMatrix = (systems: SystemRow[]) => {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [LucideDynamicIcon, RouterLink, StatusBadgeComponent],
+  imports: [LucideDynamicIcon, RouterLink, StatusBadgeComponent, TicketRowComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,8 +135,31 @@ export class DashboardComponent {
     return minutes === null ? 'Sin datos' : duration(minutes);
   });
   protected readonly matrix = computed(() => toMatrix(this.data()?.systems ?? []));
+  protected readonly load = computed(() => {
+    const data = this.data();
+    if (!data) return [];
+    const people: (ActiveCounts & { id: number | null; name: string })[] = [
+      ...data.load,
+      { ...data.unassigned, id: null, name: 'Sin asignar' },
+    ];
+    const rows = people.map((person) => ({
+      ...person,
+      total: person.abierto + person.enProgreso + person.enEspera,
+    }));
+    const scale = Math.max(FULL_BAR, ...rows.map((row) => row.total));
+    const width = (value: number) => (value * 100) / scale;
+    return rows.map((row) => ({
+      ...row,
+      widths: [width(row.abierto), width(row.enProgreso), width(row.enEspera)],
+    }));
+  });
+
   protected choosePeriod(value: string): void {
     void this.router.navigate([], { queryParams: { days: value === '7' ? 7 : null } });
+  }
+
+  protected openTicket(id: number): void {
+    void this.router.navigate(['/tickets', id]);
   }
 
   protected retry(): void {
@@ -137,6 +170,7 @@ export class DashboardComponent {
 
   protected readonly columns = COLUMNS;
   protected readonly labels = COLUMNS.map(({ status }) => TICKET_STATUS[status].label);
+  protected readonly legend = COLUMNS.slice(0, 3);
   protected readonly alertIcon = LucideTriangleAlert;
   protected readonly retryIcon = LucideRotateCw;
 }
