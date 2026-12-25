@@ -434,6 +434,16 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T8.1 Revisión de seguridad y accesibilidad
 - Objetivo: pasar la skill `seguridad-fullstack` y un chequeo AA (teclado, foco, contraste) de todas las pantallas.
 - Detalle: corregir lo que salga en tareas nuevas, no acá.
+- Estado: hecha
+
+### T8.1a Correcciones de accesibilidad
+- Objetivo: cumplir AA en lo que marcó la revisión.
+- Detalle: controles enfocados tapados por las pestañas del celular, atajos que se puedan apagar en todo ancho, conversación con scroll enfocable, desborde del tablero a 320 px, lista de vencidos, campos obligatorios, encabezados, objetivos táctiles y un contraste.
+- Estado: pendiente
+
+### T8.1b Correcciones de seguridad
+- Objetivo: CSP en el front y límites más ajustados en la API.
+- Detalle: `_headers` con CSP y build compatible, errores 400 sin nombres internos, tamaño máximo del cuerpo, `Cache-Control: no-store`, HSTS de un año y auditoría de dependencias en CI.
 - Estado: pendiente
 
 ### Deuda anotada
