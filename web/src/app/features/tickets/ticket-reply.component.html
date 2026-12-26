@@ -31,6 +31,7 @@
         class="textarea"
         id="reply-body"
         formControlName="body"
+        [attr.aria-required]="closed ? null : true"
         [readOnly]="closed || sending()"
         [placeholder]="
           note

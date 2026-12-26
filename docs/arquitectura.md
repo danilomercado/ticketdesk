@@ -34,8 +34,8 @@ ticketdesk/
     TicketDesk.Api.Tests/
   web/
     src/app/
-      core/          auth (service, guards, interceptors), layout (shell), http (error handling)
-      shared/        status-ruler, priority, system-code, paginator, confirm-dialog, empty-state, toast
+      core/          auth, guards, interceptors, layout (shell), http (error handling)
+      shared/        ticket-meta, ticket-views, ticket-badges, wait-time, paginator, option-menu, confirm-dialog, toast
       features/      auth/login, tickets/(list, detail, form, tickets.service), admin/(dashboard, users)
       app.routes.ts, app.config.ts
     src/styles/      _tokens.scss, _base.scss, componentes globales
@@ -66,7 +66,7 @@ Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último da
 | `POST /api/auth/login` | Anónimo | Rate limit 5/min por IP. Devuelve access token y setea cookie de refresh. |
 | `POST /api/auth/refresh` · `POST /api/auth/logout` | Con cookie | Rota el refresh; logout lo revoca. Rate limit del refresh: 30/min por IP. |
 | `GET /api/auth/me` | Autenticado | |
-| `GET /api/tickets` | Autenticado | Filtros `status, priority, systemId, q, view=mine|unassigned|all`, `page, pageSize (máx 50), sort`. Un Cliente solo recibe los suyos, lo fuerza el back. |
+| `GET /api/tickets` | Autenticado | Filtros `status, priority, systemId, q`, `view=all|mine|unassigned|overdue|waiting|resolved`, `page, pageSize (máx 50)`, `sort=urgency|newest`. Un Cliente solo recibe los suyos, lo fuerza el back. |
 | `GET /api/tickets/counts` | Autenticado | Números de la barra lateral: activos, míos, sin asignar, vencidos, en espera, resueltos y activos por sistema (los sistemas activos, también con 0). Mismo filtro de propiedad que el listado; para un Cliente "míos" son sus activos. |
 | `GET /api/tickets/{id}` | Dueño, Técnico, Admin | Cliente ajeno: 404 (no se revela que existe). |
 | `POST /api/tickets` | Autenticado | Estado inicial siempre Abierto. Cliente no puede asignar. |

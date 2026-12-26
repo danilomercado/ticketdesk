@@ -45,11 +45,11 @@
         <div class="empty">
           <svg class="i" [lucideIcon]="filtered() ? noMatchIcon : inboxIcon"></svg>
           @if (filtered()) {
-            <h3>Ningún ticket coincide</h3>
+            <h2>Ningún ticket coincide</h2>
             <p>Probá sacar un filtro o cambiar la búsqueda.</p>
             <button class="btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
           } @else if (filter().view === 'mine') {
-            <h3>No tenés tickets asignados</h3>
+            <h2>No tenés tickets asignados</h2>
             <p>Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.</p>
             <a
               class="btn"
@@ -59,7 +59,7 @@
               >Ver sin asignar</a
             >
           } @else {
-            <h3>No hay tickets en esta vista</h3>
+            <h2>No hay tickets en esta vista</h2>
           }
         </div>
       </div>

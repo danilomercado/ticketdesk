@@ -87,3 +87,18 @@
     display: block;
   }
 }
+
+// Con el dedo: filtros de rol y "Editar" de 44 px.
+@media (pointer: coarse) {
+  .filters .seg button,
+  .end .btn-icon,
+  .name-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  // Sin el margen negativo: agrandado, se montaría sobre el email.
+  .name-button {
+    padding: 0;
+    margin: 0;
+  }
+}

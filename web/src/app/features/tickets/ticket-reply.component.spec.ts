@@ -228,6 +228,13 @@ describe('TicketReplyComponent', () => {
     });
   }
 
+  it('la respuesta se anuncia como obligatoria', async () => {
+    const { get } = await render();
+
+    expect(get('textarea').getAttribute('aria-required')).toBe('true');
+    expect(get('textarea').hasAttribute('required')).toBe(false);
+  });
+
   it('Cerrado: en lugar de la caja, el aviso', async () => {
     const { el, text } = await render('Admin', 'Cerrado');
     expect(el.querySelector('form, textarea, button')).toBeNull();

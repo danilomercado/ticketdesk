@@ -82,6 +82,7 @@
               class="input"
               id="f-title"
               formControlName="title"
+              aria-required="true"
               placeholder="Ej.: No se puede confirmar la factura A"
               [attr.aria-invalid]="!!titleError"
               [attr.aria-describedby]="titleError ? 'f-title-err' : null"
@@ -100,6 +101,7 @@
                 class="select"
                 id="f-systemId"
                 formControlName="systemId"
+                aria-required="true"
                 [attr.aria-invalid]="!!systemError"
                 [attr.aria-describedby]="systemError ? 'f-systemId-err' : null"
               >
@@ -138,8 +140,13 @@
               </div>
             }
           </div>
-          <fieldset class="field">
-            <legend class="label">¿Cuánto te frena?</legend>
+          <fieldset
+            class="field"
+            role="radiogroup"
+            aria-labelledby="f-priority"
+            aria-required="true"
+          >
+            <legend class="label" id="f-priority">¿Cuánto te frena?</legend>
             <div class="radio-cards">
               @for (option of priorities; track option.value) {
                 <label>
@@ -162,6 +169,7 @@
               id="f-description"
               rows="7"
               formControlName="description"
+              aria-required="true"
               [attr.aria-invalid]="!!descriptionError"
               [attr.aria-describedby]="
                 descriptionError ? 'f-description-err f-description-hint' : 'f-description-hint'

@@ -98,6 +98,12 @@ let nextId = 0;
     .btn {
       flex: none;
     }
+    /* La barra superior es fija: sin esto, el scroll-padding de la página la desplaza al enfocarlo. */
+    @media (max-width: 760px) {
+      :host(.from-top) .trigger {
+        scroll-margin-top: -56px;
+      }
+    }
     @media (pointer: coarse) {
       .trigger::after {
         content: '';

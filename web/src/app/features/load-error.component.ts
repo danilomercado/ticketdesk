@@ -17,7 +17,7 @@ export const ASSIGN_LOCATION = new InjectionToken<(url: string) => void>('assign
       <div class="alert" role="alert">
         <svg class="i" [lucideIcon]="alertIcon"></svg>
         <div>
-          <b>No pudimos cargar la pantalla</b>
+          <h1>No pudimos cargar la pantalla</h1>
           <span>Revisá tu conexión y volvé a intentar.</span>
         </div>
         <button class="btn" type="button" (click)="retry()">
@@ -32,6 +32,11 @@ export const ASSIGN_LOCATION = new InjectionToken<(url: string) => void>('assign
       max-width: 560px;
       margin: 0 auto;
       padding: 48px 16px;
+    }
+    /* El h1 de la pantalla, con el aspecto del título de una alerta. */
+    h1 {
+      font: inherit;
+      font-weight: bolder;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -434,6 +434,16 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T8.1 Revisión de seguridad y accesibilidad
 - Objetivo: pasar la skill `seguridad-fullstack` y un chequeo AA (teclado, foco, contraste) de todas las pantallas.
 - Detalle: corregir lo que salga en tareas nuevas, no acá.
+- Estado: hecha
+
+### T8.1a Correcciones de accesibilidad
+- Objetivo: cumplir AA en lo que marcó la revisión.
+- Detalle: controles enfocados tapados por las pestañas del celular, atajos que se puedan apagar en todo ancho, conversación con scroll enfocable, desborde del tablero a 320 px, lista de vencidos, campos obligatorios, encabezados, objetivos táctiles y un contraste.
+- Estado: hecha
+
+### T8.1b Correcciones de seguridad
+- Objetivo: CSP en el front y límites más ajustados en la API.
+- Detalle: `_headers` con CSP y build compatible, errores 400 sin nombres internos, tamaño máximo del cuerpo, `Cache-Control: no-store`, HSTS de un año y auditoría de dependencias en CI.
 - Estado: pendiente
 
 ### Deuda anotada
@@ -449,7 +459,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.
 - Archivos: `README.md`, `docs/guion-entrevista.md`
-- Estado: pendiente
+- Estado: hecha
 
 ### T8.3 Deploy (opcional)
 - Objetivo: front en Cloudflare Pages, API y base en Azure, con el checklist de `docs/arquitectura.md §6`.

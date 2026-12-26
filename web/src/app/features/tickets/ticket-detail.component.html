@@ -143,7 +143,14 @@
               </dd>
             </div>
           </dl>
-          <app-ticket-thread [ticket]="t!" [comments]="current.comments" />
+          <!-- En la vista previa tiene scroll propio: se alcanza con Tab para moverla con teclado. -->
+          <app-ticket-thread
+            [ticket]="t!"
+            [comments]="current.comments"
+            [attr.tabindex]="preview() ? 0 : null"
+            [attr.role]="preview() ? 'region' : null"
+            [attr.aria-label]="preview() ? 'Conversación' : null"
+          />
           @for (item of [t!]; track item.id) {
             <app-ticket-reply [ticket]="item" (changed)="applied()" />
           }

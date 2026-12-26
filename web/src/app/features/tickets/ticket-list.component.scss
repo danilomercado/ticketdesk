@@ -95,8 +95,8 @@ app-paginator {
     grid-row: 3;
     justify-self: start;
   }
-  .keys,
-  .toggle {
+  // Sin teclado no hacen falta las teclas; apagar los atajos tiene que poderse en todo ancho.
+  .keys {
     display: none;
   }
 }

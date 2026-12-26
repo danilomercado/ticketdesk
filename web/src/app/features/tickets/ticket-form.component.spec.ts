@@ -619,4 +619,16 @@ describe('TicketFormComponent', () => {
       expect(value('#f-title')).toBe('El otro ticket');
     });
   });
+
+  it('anuncia los campos obligatorios sin validación nativa', async () => {
+    const { el, load } = await render('Tecnico');
+    await load();
+
+    const required = Array.from(
+      el.querySelectorAll('[aria-required="true"]'),
+      (n) => n.getAttribute('formcontrolname') ?? n.getAttribute('role'),
+    );
+    expect(required).toEqual(['title', 'systemId', 'radiogroup', 'description']);
+    expect(el.querySelector('[required]')).toBeNull();
+  });
 });

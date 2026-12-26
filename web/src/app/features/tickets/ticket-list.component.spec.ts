@@ -237,7 +237,7 @@ describe('TicketListComponent', () => {
       const { el, get, text, answer, stable } = await render(`/tickets?view=mine&${query}`);
       document.body.appendChild(el);
       await answer(response([]));
-      expect(text('.empty h3')).toBe('Ningún ticket coincide');
+      expect(text('.empty h2')).toBe('Ningún ticket coincide');
       expect(text('.empty p')).toBe('Probá sacar un filtro o cambiar la búsqueda.');
       expect(get('.empty a')).toBeNull();
 
@@ -396,7 +396,7 @@ describe('TicketListComponent', () => {
     await answer(response([]));
     // El anuncio lo hace la cantidad: la caja no suma un segundo mensaje.
     expect(get('.empty')?.getAttribute('role')).toBeNull();
-    expect(text('.empty h3')).toBe('No tenés tickets asignados');
+    expect(text('.empty h2')).toBe('No tenés tickets asignados');
     expect(text('.empty p')).toBe(
       'Cuando alguien te asigne uno o tomes uno sin asignar, aparece acá.',
     );
@@ -409,7 +409,7 @@ describe('TicketListComponent', () => {
   it('vacío en otra vista no ofrece el link', async () => {
     const { get, text, answer } = await render();
     await answer(response([]));
-    expect(text('.empty h3')).toBe('No hay tickets en esta vista');
+    expect(text('.empty h2')).toBe('No hay tickets en esta vista');
     expect(get('.empty a, .empty p')).toBeNull();
   });
 

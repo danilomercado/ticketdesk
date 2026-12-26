@@ -35,7 +35,7 @@ IBM Plex Sans para la interfaz, escala fija 12 / 13 / 14 / 16 / 20 / 28 px. IBM 
 Barra lateral de vistas, barra superior y pestañas (mobile), botón (primario negro, secundario, ghost, peligro, ícono), input, select, textarea, búsqueda con atajo `/`, chips de filtro, segmentado, fila de ticket, estado, prioridad, tiempo de espera, avatar con iniciales (punteado = sin asignar), rol, panel, tabla con paginador, matriz con intensidad, barras de carga, alerta, esqueleto, vacío, sin resultados, diálogo (`<dialog>` con `showModal`), toast. Íconos: Lucide, trazo 1.75.
 
 ## Teclado
-J / K moverse en la lista, A asignarme, E cambiar estado, R responder, / buscar. Los atajos no actúan mientras se escribe en un campo. Las acciones de teclado no se animan.
+J / K o las flechas moverse en la lista, A asignarme, E cambiar estado, R responder, / buscar. Las letras y / se pueden apagar desde el pie de la lista. Los atajos no actúan mientras se escribe en un campo. Las acciones de teclado no se animan.
 
 ## Movimiento
 - Presión de botón: `scale(0.97)`, 140 ms, `cubic-bezier(0.23, 1, 0.32, 1)`.
