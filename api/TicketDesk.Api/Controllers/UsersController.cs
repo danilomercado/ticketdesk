@@ -57,6 +57,19 @@ public class UsersController(UserService users) : ControllerBase
         return result.Outcome == UserOutcome.Ok ? result.User! : Error(result);
     }
 
+    [HttpPut("{id:int}/password")]
+    [Authorize(Roles = nameof(Role.Admin))]
+    public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } actor)
+        {
+            return Unauthorized();
+        }
+
+        var result = await users.ResetPasswordAsync(id, request.Password, actor.Id, ct);
+        return result.Outcome == UserOutcome.Ok ? NoContent() : Error(result);
+    }
+
     [HttpDelete("{id:int}")]
     [Authorize(Roles = nameof(Role.Admin))]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)

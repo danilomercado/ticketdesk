@@ -42,8 +42,20 @@ describe('UserFormComponent', () => {
     },
   });
 
+  const resets: { id: number; password: string }[] = [];
+  let resetReply: Subject<void>;
+  Object.assign(users, {
+    resetPassword: (id: number, password: string) => {
+      resets.push({ id, password });
+      return (resetReply = new Subject<void>());
+    },
+  });
+
   beforeAll(stubDialog);
-  beforeEach(() => deactivated.splice(0));
+  beforeEach(() => {
+    deactivated.splice(0);
+    resets.splice(0);
+  });
 
   async function render(edited: UserItem | null = null, self = false) {
     calls = [];
@@ -387,5 +399,175 @@ describe('UserFormComponent', () => {
     await write('role', 'Tecnico');
 
     expect(get('#u-company').hasAttribute('aria-required')).toBe(false);
+  });
+  describe('restablecer contraseña', () => {
+    async function open(edited = user()) {
+      const form = await render(edited);
+      const input = () => form.get('#u-new-password');
+      const reset = () => button(form.el, 'Restablecer contraseña');
+      const type = async (value: string) => {
+        input().value = value;
+        input().dispatchEvent(new Event('input'));
+        await form.stable();
+      };
+      const press = async () => {
+        reset().click();
+        await form.stable();
+      };
+      return { ...form, input, reset, type, press };
+    }
+
+    it('no está en el alta ni en la propia cuenta', async () => {
+      const { el } = await render();
+      expect(el.querySelector('#u-new-password')).toBeNull();
+      TestBed.resetTestingModule();
+
+      const own = await render(user({ role: 'Admin' }), true);
+      expect(own.el.querySelector('#u-new-password')).toBeNull();
+      expect(own.el.textContent).not.toContain('Restablecer contraseña');
+    });
+
+    it('tiene label, hint y autocomplete de contraseña nueva', async () => {
+      const { el, input } = await open();
+
+      expect(el.querySelector('label[for="u-new-password"]')!.textContent).toBe('Contraseña nueva');
+      expect(input().type).toBe('password');
+      expect(input().getAttribute('autocomplete')).toBe('new-password');
+      expect(input().getAttribute('aria-describedby')).toBe('u-new-password-hint');
+      expect(el.querySelector('form form')).toBeNull();
+    });
+
+    it('vacía, corta o larga: no envía y marca el campo', async () => {
+      const { input, type, press, errors } = await open();
+      for (const value of ['', 'corta', 'x'.repeat(129)]) {
+        await type(value);
+        await press();
+
+        expect(errors()).toEqual(['La contraseña tiene que tener entre 10 y 128 caracteres.']);
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        expect(input().getAttribute('aria-describedby')).toBe('u-new-password-err');
+        expect(document.activeElement).toBe(input());
+      }
+      expect(resets).toEqual([]);
+    });
+
+    it('manda solo la contraseña, avisa, la borra y no cierra ni pierde cambios', async () => {
+      const { get, write, type, press, input, stable, done, component } = await open();
+      await write('name', 'Otro Nombre');
+      await type(PASSWORD);
+
+      await press();
+      resetReply.next();
+      await stable();
+
+      expect(resets).toEqual([{ id: 4, password: PASSWORD }]);
+      expect(calls).toEqual([]);
+      expect(input().value).toBe('');
+      expect(get('#u-name').value).toBe('Otro Nombre');
+      expect(done()).toBe(0);
+      expect(component.dirty()).toBe(true);
+      expect(TestBed.inject(ToastService).message()?.text).toBe('Contraseña restablecida');
+    });
+
+    it('lo escrito cuenta como sin guardar hasta restablecer', async () => {
+      const { type, press, stable, component } = await open();
+      await type(PASSWORD);
+      expect(component.dirty()).toBe(true);
+
+      await press();
+      resetReply.next();
+      await stable();
+
+      expect(component.dirty()).toBe(false);
+    });
+
+    it('vacía no bloquea guardar, y guardar no la manda', async () => {
+      const { submit, type } = await open();
+      await type('corta');
+
+      await submit();
+
+      expect(calls).toHaveLength(1);
+      expect('password' in calls[0].body).toBe(false);
+      expect(resets).toEqual([]);
+    });
+
+    it('Enter restablece y no guarda el formulario', async () => {
+      const { input, type, stable } = await open();
+      await type(PASSWORD);
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+
+      input().dispatchEvent(enter);
+      await stable();
+
+      expect(enter.defaultPrevented).toBe(true);
+      expect(resets).toEqual([{ id: 4, password: PASSWORD }]);
+      expect(calls).toEqual([]);
+    });
+
+    it('doble clic: un solo pedido y los dos botones deshabilitados', async () => {
+      const { get, type, press, reset, submit } = await open();
+      await type(PASSWORD);
+
+      await press();
+      const pending = get<HTMLButtonElement>('.reset .btn');
+      pending.click();
+      await submit();
+
+      expect(resets).toHaveLength(1);
+      expect(calls).toEqual([]);
+      expect(pending.disabled).toBe(true);
+      expect(pending.textContent!.trim()).toBe('Restableciendo…');
+      expect(get<HTMLButtonElement>('.btn-primary').disabled).toBe(true);
+      expect(get('.btn-primary').textContent!.trim()).toBe('Guardar cambios');
+      expect(reset()).toBeUndefined();
+    });
+
+    it('mientras se guarda no se puede restablecer', async () => {
+      const { type, submit, reset } = await open();
+      await type(PASSWORD);
+
+      await submit();
+
+      expect(reset().disabled).toBe(true);
+    });
+
+    it('un error de validación va al campo, con foco', async () => {
+      const { type, press, input, errors, stable, el } = await open();
+      await type(PASSWORD);
+      await press();
+
+      resetReply.error(new ApiError(400, 'Revisá los datos ingresados.', { password: ['x'] }));
+      await stable();
+
+      expect(errors()).toEqual(['La contraseña tiene que tener entre 10 y 128 caracteres.']);
+      expect(document.activeElement).toBe(input());
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+      expect(input().value).toBe(PASSWORD);
+    });
+
+    it('cualquier otro error va a la alerta con su título', async () => {
+      const { type, press, reset, stable, get } = await open();
+      await type(PASSWORD);
+      await press();
+
+      resetReply.error(new ApiError(403, 'Tu usuario ya no es un admin activo.'));
+      await stable();
+
+      expect(get('[role="alert"] b').textContent).toBe('No pudimos restablecer la contraseña');
+      expect(get('[role="alert"] span').textContent).toBe('Tu usuario ya no es un admin activo.');
+      expect(document.activeElement).toBe(get('[role="alert"]'));
+      expect(reset().disabled).toBe(false);
+    });
+
+    it('cerrar el panel borra la contraseña', async () => {
+      const { type, component, fixture } = await open();
+      await type(PASSWORD);
+      const control = component['newPassword'];
+
+      fixture.destroy();
+
+      expect(control.value).toBe('');
+    });
   });
 });

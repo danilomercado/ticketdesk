@@ -70,6 +70,11 @@ export class UsersService {
     return this.notify(this.http.delete<void>(`/api/users/${id}`));
   }
 
+  /** Contraseña nueva para otro usuario; le cierra las sesiones. El listado no cambia, así que no avisa. */
+  resetPassword(id: number, password: string): Observable<void> {
+    return this.http.put<void>(`/api/users/${id}/password`, { password });
+  }
+
   private notify<T>(request: Observable<T>): Observable<T> {
     return request.pipe(tap(() => this.changed.next()));
   }

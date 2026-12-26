@@ -22,6 +22,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
     internal const string NotActiveAdmin = "Tu usuario ya no es un admin activo.";
 
     private static readonly UserResult Forbidden = new(UserOutcome.Forbidden, Message: NotActiveAdmin);
+    private static readonly UserResult NotFound = new(UserOutcome.NotFound, Message: "El usuario no existe.");
     private static readonly UserResult DuplicateEmail =
         new(UserOutcome.Conflict, Message: "Ya existe un usuario con ese email.", Code: UserErrorCodes.DuplicateEmail);
 
@@ -138,6 +139,34 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         return await SaveAsync(user, transaction, ct);
     }
 
+    /// <summary>Cambia la contraseña de otro usuario y le cierra las sesiones. Un inactivo sigue inactivo.</summary>
+    public async Task<UserResult> ResetPasswordAsync(int id, string password, int actorId, CancellationToken ct)
+    {
+        // Se hashea antes de tomar el lock, porque es lento a propósito. El hasher no mira al usuario.
+        var hash = hasher.HashPassword(new User(), password);
+
+        await using var transaction = await BeginLockedAsync(ct);
+        if (!await IsActiveAdminAsync(db, actorId, ct))
+        {
+            return Forbidden;
+        }
+
+        if (id == actorId)
+        {
+            return new(UserOutcome.Invalid, Message: "No podés restablecer tu propia contraseña.");
+        }
+
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null)
+        {
+            return NotFound;
+        }
+
+        await RevokeTokensAsync(id, ct);
+        user.PasswordHash = hash;
+        return await SaveAsync(user, transaction, ct);
+    }
+
     private static void Apply(User user, UserRequest request)
     {
         user.Name = request.Name;
@@ -164,7 +193,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
 
         if (target is null)
         {
-            return new(UserOutcome.NotFound, Message: "El usuario no existe.");
+            return NotFound;
         }
 
         return target.Id == actorId && !staysActiveAdmin

@@ -456,7 +456,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: cumplir lo que promete el login ("un admin puede restablecerla").
 - Detalle: `PUT /api/users/{id}/password`, solo admin activo verificado en la base, con las mismas reglas de contraseña que el alta. Guarda el hash y revoca los refresh tokens del usuario en la misma transacción. No sirve para la propia cuenta (400). En la edición de otro usuario, un campo "Contraseña nueva" con su botón, separado de "Guardar cambios" y hecho con las piezas del alta (no está en el diseño; lo aprobó Danilo el 26/12/2026).
 - Tests: la nueva entra y la vieja no; las sesiones abiertas no se renuevan; corta o larga 400; propia 400; inexistente 404; técnico y cliente 403; admin dado de baja 403; en el front, validación, éxito, error y que la contraseña no quede en el formulario.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### Deuda anotada
 - Los refresh tokens vencidos no se borran nunca: la tabla `RefreshTokens` crece con cada refresh. No molesta en la demo; en producción haría falta una limpieza periódica.

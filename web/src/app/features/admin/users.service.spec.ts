@@ -55,4 +55,18 @@ describe('UsersService', () => {
     expect(changes).toBe(1);
     http.verify();
   });
+
+  it('restablecer la contraseña es un PUT aparte que no recarga el listado', () => {
+    const { users, http } = setup();
+    let changes = 0;
+    users.changes.subscribe(() => changes++);
+
+    users.resetPassword(4, 'clave-de-prueba').subscribe();
+    const request = http.expectOne({ method: 'PUT', url: '/api/users/4/password' });
+    request.flush(null);
+
+    expect(request.request.body).toEqual({ password: 'clave-de-prueba' });
+    expect(changes).toBe(0);
+    http.verify();
+  });
 });

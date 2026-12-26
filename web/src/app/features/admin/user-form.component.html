@@ -11,12 +11,12 @@
     </button>
   </div>
   <div class="panel-body form-grid">
-    @if (failure(); as message) {
+    @if (failure(); as failed) {
       <div #alert class="alert" role="alert" tabindex="-1">
         <svg class="i" [lucideIcon]="alertIcon"></svg>
         <div>
-          <b>No pudimos guardar el usuario</b>
-          <span>{{ message }}</span>
+          <b>{{ failed.title }}</b>
+          <span>{{ failed.message }}</span>
         </div>
       </div>
     }
@@ -118,6 +118,37 @@
     @if (self()) {
       <span class="hint" id="u-self">No podés desactivarte ni quitarte el rol de admin.</span>
     }
+    @if (user() && !self()) {
+      @let newPasswordMessage = newPasswordError();
+      <div class="field reset">
+        <label for="u-new-password">Contraseña nueva</label>
+        <input
+          #newPasswordInput
+          class="input"
+          id="u-new-password"
+          type="password"
+          [formControl]="newPassword"
+          autocomplete="new-password"
+          [attr.aria-invalid]="!!newPasswordMessage"
+          [attr.aria-describedby]="
+            newPasswordMessage ? 'u-new-password-err' : 'u-new-password-hint'
+          "
+          (keydown.enter)="onPasswordEnter($event)"
+        />
+        @if (newPasswordMessage) {
+          <span class="error-text" id="u-new-password-err">{{ newPasswordMessage }}</span>
+        } @else {
+          <span class="hint" id="u-new-password-hint">Al menos 10 caracteres.</span>
+        }
+        <button class="btn" type="button" [disabled]="saving()" (click)="resetPassword()">
+          @if (resetting()) {
+            <span class="spin" aria-hidden="true"></span>Restableciendo…
+          } @else {
+            Restablecer contraseña
+          }
+        </button>
+      </div>
+    }
   </div>
   <div class="panel-foot">
     @if (user()?.isActive && !self()) {
@@ -131,7 +162,7 @@
       </button>
     }
     <button class="btn btn-primary" [disabled]="saving()">
-      @if (saving()) {
+      @if (saving() && !resetting()) {
         <span class="spin" aria-hidden="true"></span>{{ user() ? 'Guardando…' : 'Creando…' }}
       } @else {
         {{ user() ? 'Guardar cambios' : 'Crear usuario' }}

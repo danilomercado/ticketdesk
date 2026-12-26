@@ -474,6 +474,161 @@ public sealed class UserTests : TicketTestBase
         Assert.Equal(0, await LiveTokensAsync(user));
     }
 
+    private Task<HttpResponseMessage> ResetAsync(User? actor, int id, string? password)
+        => SendAsync(HttpMethod.Put, $"/api/users/{id}/password", actor, JsonSerializer.Serialize(new { password }));
+
+    private Task<HttpResponseMessage> LoginAsync(string email, string password)
+        => SendAsync(HttpMethod.Post, "/api/auth/login", null, JsonSerializer.Serialize(new { email, password }));
+
+    [Fact]
+    public async Task ResetPasswordChangesTheLoginAndClosesSessions()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var body = Body(Role.Tecnico);
+        var id = (await ReadAsync(await PostAsync(admin, body), HttpStatusCode.Created)).GetProperty("id").GetInt32();
+        var email = (string)body["email"]!;
+        var token = await NewRefreshTokenAsync(await UserAsync(id));
+        var adminToken = await NewRefreshTokenAsync(admin);
+        // Con espacios en las puntas: son parte de la contraseña.
+        var next = $"  {_password}-nueva  ";
+
+        using var response = await ResetAsync(admin, id, next);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.Unauthorized);
+        await StatusAsync(RefreshAsync(adminToken), HttpStatusCode.OK);
+        await StatusAsync(LoginAsync(email, _password), HttpStatusCode.Unauthorized);
+        await StatusAsync(LoginAsync(email, next.Trim()), HttpStatusCode.Unauthorized);
+        await StatusAsync(LoginAsync(email, next), HttpStatusCode.OK);
+        Assert.DoesNotContain(Logs.Entries, e => e.Contains(next.Trim(), StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(128, true)]
+    [InlineData(9, false)]
+    [InlineData(129, false)]
+    [InlineData(0, false)]
+    [InlineData(null, false)]
+    public async Task ResetPasswordLengthRules(int? length, bool valid)
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var target = await CreateUserAsync();
+        var token = await NewRefreshTokenAsync(target);
+
+        var response = await ResetAsync(admin, target.Id, length is { } n ? new string('x', n) : null);
+
+        if (valid)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.NotEqual("hash", (await UserAsync(target.Id)).PasswordHash);
+            return;
+        }
+
+        await FieldErrorAsync(response, "Password");
+        Assert.Equal("hash", (await UserAsync(target.Id)).PasswordHash);
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task ResetPasswordOfAnInactiveUserKeepsHimInactive()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var target = await CreateUserAsync(Role.Tecnico);
+        await StatusAsync(DeleteAsync(admin, target.Id), HttpStatusCode.NoContent);
+
+        await StatusAsync(ResetAsync(admin, target.Id, _password), HttpStatusCode.NoContent);
+
+        var user = await UserAsync(target.Id);
+        Assert.False(user.IsActive);
+        Assert.NotEqual("hash", user.PasswordHash);
+        await StatusAsync(LoginAsync(user.Email, _password), HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task ResetOwnPasswordReturns400AndUnknownIdReturns404()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var token = await NewRefreshTokenAsync(admin);
+
+        await StatusAsync(ResetAsync(admin, admin.Id, _password), HttpStatusCode.BadRequest);
+        await StatusAsync(ResetAsync(admin, int.MaxValue, _password), HttpStatusCode.NotFound);
+
+        Assert.Equal("hash", (await UserAsync(admin.Id)).PasswordHash);
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.OK);
+    }
+
+    // Con Admin en false, el token ya dice otro rol; si no, el token miente y manda la base.
+    [Theory]
+    [InlineData(Role.Cliente, Role.Cliente, true)]
+    [InlineData(Role.Tecnico, Role.Tecnico, true)]
+    [InlineData(Role.Admin, Role.Tecnico, true)]
+    [InlineData(Role.Admin, Role.Admin, false)]
+    public async Task ResetPasswordWithoutAnActiveAdminReturns403(Role tokenRole, Role role, bool isActive)
+    {
+        var actor = await CreateUserAsync(tokenRole);
+        var target = await CreateUserAsync();
+        var token = await NewRefreshTokenAsync(target);
+        await using (var db = Fixture.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == actor.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.Role, role)
+                .SetProperty(u => u.IsActive, isActive));
+        }
+
+        await StatusAsync(ResetAsync(actor, target.Id, _password), HttpStatusCode.Forbidden);
+        await StatusAsync(ResetAsync(actor, int.MaxValue, _password), HttpStatusCode.Forbidden);
+        await StatusAsync(ResetAsync(null, target.Id, _password), HttpStatusCode.Unauthorized);
+
+        Assert.Equal("hash", (await UserAsync(target.Id)).PasswordHash);
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.OK);
+    }
+
+    // Si no se puede guardar el hash, las sesiones tampoco se cierran.
+    [Fact]
+    public async Task ResetPasswordIsAllOrNothing()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var target = await CreateUserAsync();
+        await NewRefreshTokenAsync(target);
+        _hook.BeforeSave = () => throw new InvalidOperationException("falla al guardar");
+
+        await StatusAsync(ResetAsync(admin, target.Id, _password), HttpStatusCode.InternalServerError);
+
+        _hook.BeforeSave = null;
+        Assert.Equal("hash", (await UserAsync(target.Id)).PasswordHash);
+        Assert.Equal(1, await LiveTokensAsync(target));
+    }
+
+    // Igual que la baja: revoca antes de tocar al usuario, en el mismo orden que un refresh en curso.
+    [Fact]
+    public async Task ResetPasswordDuringTokenRotationDoesNotDeadlock()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var user = await CreateUserAsync(Role.Tecnico);
+        await NewRefreshTokenAsync(user);
+        await using var db = Fixture.CreateContext();
+        await using var rotation = await db.Database.BeginTransactionAsync();
+        await db.RefreshTokens.Where(t => t.UserId == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTimeOffset.UtcNow));
+
+        var reset = ResetAsync(admin, user.Id, _password);
+        await Task.Delay(1000);
+        Assert.False(reset.IsCompleted);
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            UserId = user.Id,
+            TokenHash = TokenService.HashRefreshToken(TokenService.CreateRefreshToken()),
+            ExpiresAt = DateTimeOffset.UtcNow.AddDays(1),
+        });
+        await db.SaveChangesAsync();
+        await rotation.CommitAsync();
+
+        await StatusAsync(reset, HttpStatusCode.NoContent);
+        Assert.Equal(0, await LiveTokensAsync(user));
+    }
+
     [Theory]
     [InlineData(Role.Tecnico)]
     [InlineData(Role.Admin)]

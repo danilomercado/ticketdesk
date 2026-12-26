@@ -3,6 +3,15 @@
   scroll-margin-top: 64px;
 }
 
+// La contraseña se restablece aparte de "Guardar cambios".
+.reset {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.reset .btn {
+  justify-self: start;
+}
+
 // En el celular la barra superior ya la descuenta la página (scroll-padding).
 @media (max-width: 760px) {
   :host {

@@ -64,6 +64,15 @@ public sealed record UpdateUserRequest : UserRequest
     public bool? IsActive { get; init; }
 }
 
+public sealed record ResetPasswordRequest
+{
+    // Las mismas reglas que en CreateUserRequest.
+    [Required, StringLength(128, MinimumLength = 10)]
+    public string Password { get; init; } = "";
+
+    public override string ToString() => nameof(ResetPasswordRequest);
+}
+
 public sealed record UserItem(
     int Id,
     string Name,
