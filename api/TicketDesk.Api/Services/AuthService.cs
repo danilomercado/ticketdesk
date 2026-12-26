@@ -22,17 +22,31 @@ public class AuthService(AppDbContext db, PasswordHasher<User> hasher, TokenServ
     /// <summary>Devuelve null si el email no existe, la clave no coincide o el usuario está inactivo.</summary>
     public async Task<Session?> LoginAsync(string email, string password, CancellationToken ct)
     {
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email, ct);
+        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Email == email, ct);
         var result = hasher.VerifyHashedPassword(user ?? new User(), user?.PasswordHash ?? DummyHash, password);
         if (user is null || result == PasswordVerificationResult.Failed || !user.IsActive)
         {
             return null;
         }
 
+        // Un reset o una baja pudieron entrar mientras se verificaba. El lock hace falta además del UPDATE
+        // condicional: revocan las sesiones antes de tocar al usuario, y en el medio se colaría una nueva.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await UserService.LockUsersAsync(db, "Shared", ct);
         var now = DateTimeOffset.UtcNow;
-        user.LastLoginAt = now;
+        var unchanged = await db.Users
+            .Where(u => u.Id == user.Id && u.PasswordHash == user.PasswordHash && u.IsActive)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastLoginAt, now), ct);
+        if (unchanged == 0)
+        {
+            return null;
+        }
+
+        // Releído con el lock tomado: el token lleva el rol vigente.
+        user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, ct);
         var (refreshToken, entity) = NewRefreshToken(user.Id, now);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return NewSession(user, refreshToken, entity.ExpiresAt);
     }

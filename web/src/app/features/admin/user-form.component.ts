@@ -44,6 +44,7 @@ const trimmedLength =
 
 const PASSWORD_RULES = [Validators.required, Validators.minLength(10), Validators.maxLength(128)];
 const PASSWORD_ERROR = 'La contraseña tiene que tener entre 10 y 128 caracteres.';
+const UNSAVED_PASSWORD = 'Restablecé la contraseña o borrala antes de guardar.';
 const SAVE_FAILED = 'No pudimos guardar el usuario';
 
 // La misma expresión que UserRequest en UserDtos.cs.
@@ -86,7 +87,7 @@ export class UserFormComponent implements OnInit {
     company: ['', trimmedLength(1, 100)],
     isActive: [true],
   });
-  /** Contraseña de otro usuario: va fuera del grupo, así no viaja ni bloquea al guardar. */
+  /** Contraseña de otro usuario: va fuera del grupo, así nunca viaja al guardar. */
   protected readonly newPassword = new FormControl('', {
     nonNullable: true,
     validators: PASSWORD_RULES,
@@ -116,6 +117,10 @@ export class UserFormComponent implements OnInit {
     this.form.controls.role.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((role) => this.syncCompany(role));
+    // Es opcional: al borrarla no queda marcada.
+    this.newPassword.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      if (!value) this.newPassword.markAsUntouched();
+    });
   }
 
   ngOnInit(): void {
@@ -187,14 +192,28 @@ export class UserFormComponent implements OnInit {
 
   protected newPasswordError(): string | null {
     const { touched, invalid } = this.newPassword;
-    return touched && invalid ? PASSWORD_ERROR : null;
+    if (!touched || !invalid) return null;
+    return this.newPassword.hasError('unsaved') ? UNSAVED_PASSWORD : PASSWORD_ERROR;
   }
 
   protected submit(): void {
     if (this.saving()) return;
+    // Guardar no manda la contraseña nueva: si hay algo escrito, no se descarta sin avisar.
+    const unsaved = this.newPassword.value !== '';
+    if (unsaved) {
+      this.newPassword.setErrors({ unsaved: true });
+      this.newPassword.markAsTouched();
+    } else {
+      // El clic en guardar le saca el foco y la marcaría como tocada.
+      this.newPassword.markAsUntouched();
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.focusFirstInvalid();
+      return;
+    }
+    if (unsaved) {
+      this.newPasswordInput()?.nativeElement.focus();
       return;
     }
     const user = this.user();
@@ -247,6 +266,8 @@ export class UserFormComponent implements OnInit {
   protected resetPassword(): void {
     const user = this.user();
     if (!user || this.saving()) return;
+    // Saca el aviso de guardar, para que se vea el error propio del campo.
+    this.newPassword.updateValueAndValidity();
     if (this.newPassword.invalid) {
       this.newPassword.markAsTouched();
       this.newPasswordInput()?.nativeElement.focus();

@@ -400,6 +400,7 @@ describe('UserFormComponent', () => {
 
     expect(get('#u-company').hasAttribute('aria-required')).toBe(false);
   });
+
   describe('restablecer contraseña', () => {
     async function open(edited = user()) {
       const form = await render(edited);
@@ -481,14 +482,89 @@ describe('UserFormComponent', () => {
       expect(component.dirty()).toBe(false);
     });
 
+    const UNSAVED = 'Restablecé la contraseña o borrala antes de guardar.';
+
     it('vacía no bloquea guardar, y guardar no la manda', async () => {
-      const { submit, type } = await open();
-      await type('corta');
+      const { submit, input, errors } = await open();
+      // El clic en guardar le saca el foco: vacía no se marca.
+      input().dispatchEvent(new Event('blur'));
 
       await submit();
 
+      expect(errors()).toEqual([]);
       expect(calls).toHaveLength(1);
       expect('password' in calls[0].body).toBe(false);
+      expect(resets).toEqual([]);
+    });
+
+    it('con algo escrito no guarda: marca el campo y le da el foco', async () => {
+      for (const value of [PASSWORD, 'corta']) {
+        const { submit, type, input, errors, done } = await open();
+        await type(value);
+
+        await submit();
+
+        expect(calls).toEqual([]);
+        expect(resets).toEqual([]);
+        expect(errors()).toEqual([UNSAVED]);
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        expect(input().getAttribute('aria-describedby')).toBe('u-new-password-err');
+        expect(document.activeElement).toBe(input());
+        expect(input().value).toBe(value);
+        expect(done()).toBe(0);
+        TestBed.resetTestingModule();
+        document.body.replaceChildren();
+      }
+    });
+
+    it('con otro campo inválido marca los dos y el foco va al primero', async () => {
+      const { submit, type, write, get, errors } = await open();
+      await write('name', '');
+      await type(PASSWORD);
+
+      await submit();
+
+      expect(calls).toEqual([]);
+      expect(errors()).toEqual(['Escribí un nombre de al menos 2 caracteres.', UNSAVED]);
+      expect(document.activeElement).toBe(get('#u-name'));
+    });
+
+    it('al borrarla el aviso se va y guardar funciona', async () => {
+      const { submit, type, input, errors } = await open();
+      await type(PASSWORD);
+      await submit();
+
+      await type('');
+
+      expect(errors()).toEqual([]);
+      expect(input().getAttribute('aria-invalid')).toBe('false');
+      await submit();
+      expect(calls).toHaveLength(1);
+    });
+
+    it('al restablecerla el aviso se va y guardar funciona', async () => {
+      const { submit, type, press, stable, errors } = await open();
+      await type(PASSWORD);
+      await submit();
+
+      await press();
+      resetReply.next();
+      await stable();
+
+      expect(resets).toEqual([{ id: 4, password: PASSWORD }]);
+      expect(errors()).toEqual([]);
+      await submit();
+      expect(calls).toHaveLength(1);
+    });
+
+    it('el aviso no tapa el error propio al restablecer', async () => {
+      const { submit, type, press, errors } = await open();
+      await type('corta');
+      await submit();
+
+      await press();
+
+      expect(errors()).toEqual(['La contraseña tiene que tener entre 10 y 128 caracteres.']);
       expect(resets).toEqual([]);
     });
 
@@ -525,9 +601,8 @@ describe('UserFormComponent', () => {
 
     it('mientras se guarda no se puede restablecer', async () => {
       const { type, submit, reset } = await open();
-      await type(PASSWORD);
-
       await submit();
+      await type(PASSWORD);
 
       expect(reset().disabled).toBe(true);
     });
