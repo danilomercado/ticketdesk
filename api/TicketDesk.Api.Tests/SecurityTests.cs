@@ -333,7 +333,7 @@ public sealed class SecurityTests(SqlServerFixture fixture) : IDisposable
         var factory = Factory("Testing", connectionString: fixture.ConnectionString);
         factory.UseKestrel(0);
         using var client = factory.CreateClient();
-        const string start = """{"email":"nadie@example.com","password":"una-clave-larga","relleno":"""";
+        const string start = """{"email":"nadie@example.com","password":"una-clave-larga","relleno":""" + "\"";
         using var content = new StringContent(
             start + new string('a', bytes - start.Length - 2) + "\"}", Encoding.UTF8, "application/json");
         Assert.Equal(bytes, content.Headers.ContentLength);
