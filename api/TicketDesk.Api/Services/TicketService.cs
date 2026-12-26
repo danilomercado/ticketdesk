@@ -311,9 +311,19 @@ public class TicketService(AppDbContext db, TimeProvider clock)
         return await TrySaveAsync(ct) ? await SavedAsync(id, user, ct) : new(TicketOutcome.Conflict);
     }
 
-    /// <summary>False si no existe. Comentarios e historial se van por la cascada de la base.</summary>
-    public async Task<bool> DeleteAsync(int id, CurrentUser user, CancellationToken ct)
-        => await Visible(user).Where(t => t.Id == id).ExecuteDeleteAsync(ct) > 0;
+    /// <summary>
+    /// Exige un admin activo en la base, antes de mirar el ticket. Comentarios e historial se van por la cascada.
+    /// </summary>
+    public async Task<TicketResult> DeleteAsync(int id, CurrentUser user, CancellationToken ct)
+    {
+        if (!await UserService.IsActiveAdminAsync(db, user.Id, ct))
+        {
+            return new(TicketOutcome.Forbidden, Message: UserService.NotActiveAdmin);
+        }
+
+        var deleted = await Visible(user).Where(t => t.Id == id).ExecuteDeleteAsync(ct);
+        return new(deleted > 0 ? TicketOutcome.Ok : TicketOutcome.NotFound);
+    }
 
     /// <summary>Null si no existe o si es de otro Cliente. Las notas internas no salen de la base para un Cliente.</summary>
     public async Task<IReadOnlyList<CommentItem>?> ListCommentsAsync(int ticketId, CurrentUser user, CancellationToken ct)

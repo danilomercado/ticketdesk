@@ -450,7 +450,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Objetivo: que un admin dado de baja o sin el rol no pueda borrar tickets con el access token que todavía le dura hasta 15 minutos.
 - Detalle: `TicketService.DeleteAsync` verifica en la base que quien llama siga siendo admin activo; si no, 403 con el mismo mensaje del ABM de usuarios y el ticket queda.
 - Tests: admin activo borra; admin dado de baja y admin degradado con token vigente reciben 403 y el ticket sigue; ticket inexistente sigue dando 404.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### T8.1d Restablecer la contraseña de un usuario
 - Objetivo: cumplir lo que promete el login ("un admin puede restablecerla").

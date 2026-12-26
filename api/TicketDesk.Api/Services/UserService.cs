@@ -19,14 +19,16 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         IF @result < 0 THROW 50000, 'No se pudo tomar el lock de usuarios.', 1;
         """;
 
-    private static readonly UserResult Forbidden = new(UserOutcome.Forbidden, Message: "Tu usuario ya no es un admin activo.");
+    internal const string NotActiveAdmin = "Tu usuario ya no es un admin activo.";
+
+    private static readonly UserResult Forbidden = new(UserOutcome.Forbidden, Message: NotActiveAdmin);
     private static readonly UserResult DuplicateEmail =
         new(UserOutcome.Conflict, Message: "Ya existe un usuario con ese email.", Code: UserErrorCodes.DuplicateEmail);
 
     /// <summary>Null si quien pregunta ya no es un admin activo, aunque su token todavía lo diga.</summary>
     public async Task<UserListResponse?> ListAsync(UserQuery filter, int actorId, CancellationToken ct)
     {
-        if (!await IsActiveAdminAsync(actorId, ct))
+        if (!await IsActiveAdminAsync(db, actorId, ct))
         {
             return null;
         }
@@ -75,7 +77,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         user.PasswordHash = hasher.HashPassword(user, request.Password);
 
         await using var transaction = await BeginLockedAsync(ct);
-        if (!await IsActiveAdminAsync(actorId, ct))
+        if (!await IsActiveAdminAsync(db, actorId, ct))
         {
             return Forbidden;
         }
@@ -155,7 +157,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
             return new(UserOutcome.Conflict, Message: "Tiene que quedar al menos un admin activo.", Code: UserErrorCodes.LastAdmin);
         }
 
-        if (!await IsActiveAdminAsync(actorId, ct))
+        if (!await IsActiveAdminAsync(db, actorId, ct))
         {
             return Forbidden;
         }
@@ -170,7 +172,8 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
             : null;
     }
 
-    private Task<bool> IsActiveAdminAsync(int id, CancellationToken ct)
+    /// <summary>Se pregunta a la base: el rol del token puede tener hasta 15 minutos de atraso.</summary>
+    internal static Task<bool> IsActiveAdminAsync(AppDbContext db, int id, CancellationToken ct)
         => db.Users.AnyAsync(u => u.Id == id && u.Role == Role.Admin && u.IsActive, ct);
 
     private async Task<IDbContextTransaction> BeginLockedAsync(CancellationToken ct)

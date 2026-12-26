@@ -28,7 +28,7 @@ public class UsersController(UserService users) : ControllerBase
 
         return await users.ListAsync(filter, actor.Id, ct) is { } list
             ? list
-            : Problem(statusCode: StatusCodes.Status403Forbidden, title: "Tu usuario ya no es un admin activo.");
+            : Problem(statusCode: StatusCodes.Status403Forbidden, title: UserService.NotActiveAdmin);
     }
 
     [HttpPost]

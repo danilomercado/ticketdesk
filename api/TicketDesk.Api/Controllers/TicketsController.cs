@@ -105,7 +105,8 @@ public class TicketsController(TicketService tickets) : ControllerBase
             return Unauthorized();
         }
 
-        return await tickets.DeleteAsync(id, user, ct) ? NoContent() : this.TicketError(new(TicketOutcome.NotFound));
+        var result = await tickets.DeleteAsync(id, user, ct);
+        return result.Outcome == TicketOutcome.Ok ? NoContent() : this.TicketError(result);
     }
 }
 
