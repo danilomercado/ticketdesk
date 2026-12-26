@@ -57,6 +57,16 @@
 .dash > * {
   min-width: 0;
 }
+// En dos columnas, los vencidos ocupan toda la derecha: si la lista es larga, la carga por técnico
+// queda igual debajo de la matriz.
+@media (min-width: 1281px) {
+  .dash {
+    grid-template-rows: auto 1fr;
+  }
+  .dash > :nth-child(2) {
+    grid-area: 1 / 2 / span 2;
+  }
+}
 .matrix th,
 .matrix td {
   text-align: right;
