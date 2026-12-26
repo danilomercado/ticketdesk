@@ -10,23 +10,17 @@ namespace TicketDesk.Api.Services;
 
 public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvider clock)
 {
-    // Lock de aplicación: un solo cambio de usuarios a la vez. Se suelta solo al terminar la transacción y,
-    // al no depender de bloqueos de lectura, vale con y sin READ_COMMITTED_SNAPSHOT.
-    private const string UsersLock = """
-        DECLARE @result int;
-        EXEC @result = sp_getapplock @Resource = N'TicketDesk.Users', @LockMode = N'Exclusive',
-            @LockOwner = N'Transaction', @LockTimeout = 10000;
-        IF @result < 0 THROW 50000, 'No se pudo tomar el lock de usuarios.', 1;
-        """;
+    internal const string NotActiveAdmin = "Tu usuario ya no es un admin activo.";
 
-    private static readonly UserResult Forbidden = new(UserOutcome.Forbidden, Message: "Tu usuario ya no es un admin activo.");
+    private static readonly UserResult Forbidden = new(UserOutcome.Forbidden, Message: NotActiveAdmin);
+    private static readonly UserResult NotFound = new(UserOutcome.NotFound, Message: "El usuario no existe.");
     private static readonly UserResult DuplicateEmail =
         new(UserOutcome.Conflict, Message: "Ya existe un usuario con ese email.", Code: UserErrorCodes.DuplicateEmail);
 
     /// <summary>Null si quien pregunta ya no es un admin activo, aunque su token todavía lo diga.</summary>
     public async Task<UserListResponse?> ListAsync(UserQuery filter, int actorId, CancellationToken ct)
     {
-        if (!await IsActiveAdminAsync(actorId, ct))
+        if (!await IsActiveAdminAsync(db, actorId, ct))
         {
             return null;
         }
@@ -75,7 +69,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         user.PasswordHash = hasher.HashPassword(user, request.Password);
 
         await using var transaction = await BeginLockedAsync(ct);
-        if (!await IsActiveAdminAsync(actorId, ct))
+        if (!await IsActiveAdminAsync(db, actorId, ct))
         {
             return Forbidden;
         }
@@ -105,7 +99,7 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
             return DuplicateEmail;
         }
 
-        // También al reactivar: un login o refresh simultáneo con la baja pudo dejar un token vivo.
+        // También al reactivar: un refresh simultáneo con la baja pudo dejar un token vivo.
         if (user!.IsActive != isActive)
         {
             await RevokeTokensAsync(id, ct);
@@ -136,6 +130,34 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
         return await SaveAsync(user, transaction, ct);
     }
 
+    /// <summary>Cambia la contraseña de otro usuario y le cierra las sesiones. Un inactivo sigue inactivo.</summary>
+    public async Task<UserResult> ResetPasswordAsync(int id, string password, int actorId, CancellationToken ct)
+    {
+        // Se hashea antes de tomar el lock, porque es lento a propósito. El hasher no mira al usuario.
+        var hash = hasher.HashPassword(new User(), password);
+
+        await using var transaction = await BeginLockedAsync(ct);
+        if (!await IsActiveAdminAsync(db, actorId, ct))
+        {
+            return Forbidden;
+        }
+
+        if (id == actorId)
+        {
+            return new(UserOutcome.Invalid, Message: "No podés restablecer tu propia contraseña.");
+        }
+
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null)
+        {
+            return NotFound;
+        }
+
+        await RevokeTokensAsync(id, ct);
+        user.PasswordHash = hash;
+        return await SaveAsync(user, transaction, ct);
+    }
+
     private static void Apply(User user, UserRequest request)
     {
         user.Name = request.Name;
@@ -155,14 +177,14 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
             return new(UserOutcome.Conflict, Message: "Tiene que quedar al menos un admin activo.", Code: UserErrorCodes.LastAdmin);
         }
 
-        if (!await IsActiveAdminAsync(actorId, ct))
+        if (!await IsActiveAdminAsync(db, actorId, ct))
         {
             return Forbidden;
         }
 
         if (target is null)
         {
-            return new(UserOutcome.NotFound, Message: "El usuario no existe.");
+            return NotFound;
         }
 
         return target.Id == actorId && !staysActiveAdmin
@@ -170,13 +192,29 @@ public class UserService(AppDbContext db, PasswordHasher<User> hasher, TimeProvi
             : null;
     }
 
-    private Task<bool> IsActiveAdminAsync(int id, CancellationToken ct)
+    /// <summary>Se pregunta a la base: el rol del token puede tener hasta 15 minutos de atraso.</summary>
+    internal static Task<bool> IsActiveAdminAsync(AppDbContext db, int id, CancellationToken ct)
         => db.Users.AnyAsync(u => u.Id == id && u.Role == Role.Admin && u.IsActive, ct);
+
+    /// <summary>
+    /// Lock de aplicación de usuarios: "Exclusive" para cambiarlos (uno a la vez) y "Shared" para abrir una sesión
+    /// (los logins no se frenan entre sí). Se suelta solo al terminar la transacción y, al no depender de bloqueos
+    /// de lectura, vale con y sin READ_COMMITTED_SNAPSHOT.
+    /// </summary>
+    internal static Task LockUsersAsync(AppDbContext db, string mode, CancellationToken ct)
+        => db.Database.ExecuteSqlAsync(
+            $"""
+            DECLARE @result int;
+            EXEC @result = sp_getapplock @Resource = N'TicketDesk.Users', @LockMode = {mode},
+                @LockOwner = N'Transaction', @LockTimeout = 10000;
+            IF @result < 0 THROW 50000, 'No se pudo tomar el lock de usuarios.', 1;
+            """,
+            ct);
 
     private async Task<IDbContextTransaction> BeginLockedAsync(CancellationToken ct)
     {
         var transaction = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlRawAsync(UsersLock, ct);
+        await LockUsersAsync(db, "Exclusive", ct);
         return transaction;
     }
 

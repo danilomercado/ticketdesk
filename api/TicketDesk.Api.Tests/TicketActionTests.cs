@@ -288,6 +288,30 @@ public sealed class TicketActionTests : TicketTestBase
         await AssertUntouchedAsync(ticket);
     }
 
+    // El token sigue diciendo Admin, pero la base ya no.
+    [Theory]
+    [InlineData(Role.Admin, false)]
+    [InlineData(Role.Tecnico, true)]
+    [InlineData(Role.Cliente, true)]
+    public async Task AdminDadoDeBajaODegradadoNoPuedeBorrar(Role role, bool isActive)
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var ticket = await CreateTicketAsync(await CreateUserAsync());
+        await using (var db = Fixture.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == admin.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.Role, role)
+                .SetProperty(u => u.IsActive, isActive));
+        }
+
+        var existing = await ProblemAsync(await DeleteAsync(admin, ticket.Id), HttpStatusCode.Forbidden);
+        var missing = await ProblemAsync(await DeleteAsync(admin, int.MaxValue), HttpStatusCode.Forbidden);
+
+        Assert.Contains("title=Tu usuario ya no es un admin activo.", existing);
+        Assert.Equal(existing, missing);
+        await AssertUntouchedAsync(ticket);
+    }
+
     [Fact]
     public async Task SinTokenDa401()
     {

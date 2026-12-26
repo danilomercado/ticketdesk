@@ -28,7 +28,7 @@ public class UsersController(UserService users) : ControllerBase
 
         return await users.ListAsync(filter, actor.Id, ct) is { } list
             ? list
-            : Problem(statusCode: StatusCodes.Status403Forbidden, title: "Tu usuario ya no es un admin activo.");
+            : Problem(statusCode: StatusCodes.Status403Forbidden, title: UserService.NotActiveAdmin);
     }
 
     [HttpPost]
@@ -55,6 +55,19 @@ public class UsersController(UserService users) : ControllerBase
 
         var result = await users.UpdateAsync(id, request, actor.Id, ct);
         return result.Outcome == UserOutcome.Ok ? result.User! : Error(result);
+    }
+
+    [HttpPut("{id:int}/password")]
+    [Authorize(Roles = nameof(Role.Admin))]
+    public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request, CancellationToken ct)
+    {
+        if (CurrentUser.From(User) is not { } actor)
+        {
+            return Unauthorized();
+        }
+
+        var result = await users.ResetPasswordAsync(id, request.Password, actor.Id, ct);
+        return result.Outcome == UserOutcome.Ok ? NoContent() : Error(result);
     }
 
     [HttpDelete("{id:int}")]

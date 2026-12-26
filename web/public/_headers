@@ -1,0 +1,8 @@
+# Headers del front en Cloudflare Pages.
+# Si la API va en otro dominio, sumarlo a connect-src. Además, el front pide rutas relativas y auth.interceptor.ts
+# solo pone el token en URLs que empiezan con /api/: hoy habría que proxyar /api o cambiar el código.
+# 'unsafe-inline' en style-src: Angular inserta los estilos de cada componente en tiempo de ejecución.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

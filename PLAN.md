@@ -444,17 +444,30 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T8.1b Correcciones de seguridad
 - Objetivo: CSP en el front y límites más ajustados en la API.
 - Detalle: `_headers` con CSP y build compatible, errores 400 sin nombres internos, tamaño máximo del cuerpo, `Cache-Control: no-store`, HSTS de un año y auditoría de dependencias en CI.
-- Estado: pendiente
+- Estado: hecha
+
+### T8.1c Borrar un ticket exige un admin activo
+- Objetivo: que un admin dado de baja o sin el rol no pueda borrar tickets con el access token que todavía le dura hasta 15 minutos.
+- Detalle: `TicketService.DeleteAsync` verifica en la base que quien llama siga siendo admin activo; si no, 403 con el mismo mensaje del ABM de usuarios y el ticket queda.
+- Tests: admin activo borra; admin dado de baja y admin degradado con token vigente reciben 403 y el ticket sigue; ticket inexistente sigue dando 404.
+- Estado: hecha
+
+### T8.1d Restablecer la contraseña de un usuario
+- Objetivo: cumplir lo que promete el login ("un admin puede restablecerla").
+- Detalle: `PUT /api/users/{id}/password`, solo admin activo verificado en la base, con las mismas reglas de contraseña que el alta. Guarda el hash y revoca los refresh tokens del usuario en la misma transacción. No sirve para la propia cuenta (400). En la edición de otro usuario, un campo "Contraseña nueva" con su botón, separado de "Guardar cambios" y hecho con las piezas del alta (no está en el diseño; lo aprobó Danilo el 26/12/2026).
+- Tests: la nueva entra y la vieja no; las sesiones abiertas no se renuevan; corta o larga 400; propia 400; inexistente 404; técnico y cliente 403; admin dado de baja 403; en el front, validación, éxito, error y que la contraseña no quede en el formulario.
+- Estado: hecha
 
 ### Deuda anotada
 - Los refresh tokens vencidos no se borran nunca: la tabla `RefreshTokens` crece con cada refresh. No molesta en la demo; en producción haría falta una limpieza periódica.
-- El login dice que un admin puede restablecer la contraseña (texto del diseño), pero la API todavía no lo permite: hace falta un endpoint y su lugar en la pantalla de usuarios.
 - Si la sesión vence al guardar un ticket o una respuesta, lo escrito se pierde al volver a entrar. Una opción es un borrador en memoria atado al usuario; nunca en `localStorage`.
 - Salir del formulario con el guardado en curso no lo deshace: el ticket puede quedar creado sin aviso.
 - Salir de una pantalla con cambios sin guardar (usuarios, ticket) no pregunta: haría falta un `canDeactivate` común.
 - Buscar un usuario por email deja el email en la URL y en el historial; al publicar, revisar que el proxy no guarde la URL completa en sus logs.
 - La celda "Resuelto" del tablero lleva a la vista de resueltos del sistema, que no filtra por período: puede mostrar más tickets que el número.
 - Filtrar, volver atrás, la barra lateral o achicar la ventana a menos de 1101 px descartan una respuesta sin enviar sin preguntar.
+- Edición de usuario, "Contraseña nueva": lo que se escribe mientras hay un guardado en curso se pierde sin aviso (alcanza con `[readonly]="saving()"`), "Desactivar usuario" también la descarta, y pasar con Tab por el campo vacío muestra el error de largo aunque sea opcional.
+- axe marca `label-content-name-mismatch` (WCAG 2.5.3) en el botón de cuenta, los enlaces de sistemas de la barra lateral y "Asignado a" del detalle: revisar si el nombre accesible tiene que incluir el texto visible tal cual.
 
 ### T8.2 README final y guion de 5 minutos
 - Objetivo: README con capturas reales de la app, cómo levantarla y un guion para recorrer el código en una entrevista.
@@ -463,5 +476,5 @@ Estados: `pendiente` · `en curso` · `hecha`.
 
 ### T8.3 Deploy (opcional)
 - Objetivo: front en Cloudflare Pages, API y base en Azure, con el checklist de `docs/arquitectura.md §6`.
-- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta. Detrás de Cloudflare, configurar `ForwardedHeaders` solo con proxies conocidos (si no, los límites de login y refresh cuentan la IP del proxy, y HSTS no sale porque la API ve HTTP). Front y API tienen que compartir dominio registrable (dominio propio con subdominios, o proxy de `/api`): con `SameSite=Strict` la cookie de refresh no viaja entre los dominios gratuitos de Pages y Azure.
+- Seguridad: verificar SSL Full (strict), WAF, rate limiting en login y que la base no esté expuesta. Detrás de Cloudflare, configurar `ForwardedHeaders` solo con proxies conocidos (si no, los límites de login y refresh cuentan la IP del proxy, y HSTS no sale porque la API ve HTTP). Front y API tienen que compartir dominio registrable (dominio propio con subdominios, o proxy de `/api`): con `SameSite=Strict` la cookie de refresh no viaja entre los dominios gratuitos de Pages y Azure. Con dominio propio, sumar `Strict-Transport-Security` a `web/public/_headers`: hoy HSTS solo lo manda la API. El tope de 64 KB es de Kestrel: si la API corre dentro de IIS (App Service Windows), comprobarlo y, si no aplica, fijarlo con `IISServerOptions.MaxRequestBodySize`.
 - Estado: pendiente

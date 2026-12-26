@@ -14,8 +14,15 @@ using TicketDesk.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Sin el header Server: no hace falta anunciar qué servidor es.
-builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+// Sin el header Server: no hace falta anunciar qué servidor es. El cuerpo más largo legítimo (una
+// descripción de 4000 caracteres) entra holgado en 64 KB; lo que pase de ahí recibe 413.
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    options.Limits.MaxRequestBodySize = 64 * 1024;
+});
+// Lo usa SecurityHeadersMiddleware.
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException(
@@ -98,7 +105,11 @@ IResult ProblemFor(int status, string? detail = null) => Results.Problem(
 // Los enums viajan como texto ("EnProgreso"), en el JSON y en la URL; no se aceptan números ni listas.
 builder.Services.AddControllers(options => options.ModelBinderProviders.Insert(0, new EnumNameBinder()))
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new EnumNameJsonConverter()))
+    {
+        options.JsonSerializerOptions.Converters.Add(new EnumNameJsonConverter());
+        // El error de lectura del JSON nombra tipos internos (TicketDesk.Api.Entities...): queda el campo, sin ese texto.
+        options.AllowInputFormatterExceptionMessages = false;
+    })
     // También para los "return Unauthorized()" y similares, que MVC convierte solo en ProblemDetails.
     .ConfigureApiBehaviorOptions(options =>
     {

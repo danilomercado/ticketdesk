@@ -1,6 +1,11 @@
+using System.Buffers.Text;
+using System.Data.Common;
 using System.Net;
+using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using TicketDesk.Api.Entities;
 using TicketDesk.Api.Services;
 
@@ -13,14 +18,19 @@ public sealed class UserTests : TicketTestBase
     private readonly string _password = "Test-" + Guid.NewGuid().ToString("N");
 
     private readonly SaveHook _hook;
+    private readonly TransactionHook _transactionHook;
 
     public UserTests(SqlServerFixture fixture)
-        : this(fixture, new SaveHook())
+        : this(fixture, new SaveHook(), new TransactionHook())
     {
     }
 
-    private UserTests(SqlServerFixture fixture, SaveHook hook)
-        : base(fixture, hook) => _hook = hook;
+    private UserTests(SqlServerFixture fixture, SaveHook hook, TransactionHook transactionHook)
+        : base(fixture, hook, transactionHook)
+    {
+        _hook = hook;
+        _transactionHook = transactionHook;
+    }
 
     private static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
 
@@ -472,6 +482,307 @@ public sealed class UserTests : TicketTestBase
         await StatusAsync(delete, HttpStatusCode.NoContent);
         Assert.False((await UserAsync(user.Id)).IsActive);
         Assert.Equal(0, await LiveTokensAsync(user));
+    }
+
+    private Task<HttpResponseMessage> ResetAsync(User? actor, int id, string? password)
+        => SendAsync(HttpMethod.Put, $"/api/users/{id}/password", actor, JsonSerializer.Serialize(new { password }));
+
+    private Task<HttpResponseMessage> LoginAsync(string email, string password)
+        => SendAsync(HttpMethod.Post, "/api/auth/login", null, JsonSerializer.Serialize(new { email, password }));
+
+    [Fact]
+    public async Task ResetPasswordChangesTheLoginAndClosesSessions()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var body = Body(Role.Tecnico);
+        var id = (await ReadAsync(await PostAsync(admin, body), HttpStatusCode.Created)).GetProperty("id").GetInt32();
+        var email = (string)body["email"]!;
+        var token = await NewRefreshTokenAsync(await UserAsync(id));
+        var adminToken = await NewRefreshTokenAsync(admin);
+        // Con espacios en las puntas: son parte de la contraseña.
+        var next = $"  {_password}-nueva  ";
+
+        using var response = await ResetAsync(admin, id, next);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.Unauthorized);
+        await StatusAsync(RefreshAsync(adminToken), HttpStatusCode.OK);
+        await StatusAsync(LoginAsync(email, _password), HttpStatusCode.Unauthorized);
+        await StatusAsync(LoginAsync(email, next.Trim()), HttpStatusCode.Unauthorized);
+        await StatusAsync(LoginAsync(email, next), HttpStatusCode.OK);
+        Assert.DoesNotContain(Logs.Entries, e => e.Contains(next.Trim(), StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(128, true)]
+    [InlineData(9, false)]
+    [InlineData(129, false)]
+    [InlineData(0, false)]
+    [InlineData(null, false)]
+    public async Task ResetPasswordLengthRules(int? length, bool valid)
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var target = await CreateUserAsync();
+        var token = await NewRefreshTokenAsync(target);
+
+        var response = await ResetAsync(admin, target.Id, length is { } n ? new string('x', n) : null);
+
+        if (valid)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.NotEqual("hash", (await UserAsync(target.Id)).PasswordHash);
+            return;
+        }
+
+        await FieldErrorAsync(response, "Password");
+        Assert.Equal("hash", (await UserAsync(target.Id)).PasswordHash);
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task ResetPasswordOfAnInactiveUserKeepsHimInactive()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var target = await CreateUserAsync(Role.Tecnico);
+        await StatusAsync(DeleteAsync(admin, target.Id), HttpStatusCode.NoContent);
+
+        await StatusAsync(ResetAsync(admin, target.Id, _password), HttpStatusCode.NoContent);
+
+        var user = await UserAsync(target.Id);
+        Assert.False(user.IsActive);
+        Assert.NotEqual("hash", user.PasswordHash);
+        await StatusAsync(LoginAsync(user.Email, _password), HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task ResetOwnPasswordReturns400AndUnknownIdReturns404()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var token = await NewRefreshTokenAsync(admin);
+
+        await StatusAsync(ResetAsync(admin, admin.Id, _password), HttpStatusCode.BadRequest);
+        await StatusAsync(ResetAsync(admin, int.MaxValue, _password), HttpStatusCode.NotFound);
+
+        Assert.Equal("hash", (await UserAsync(admin.Id)).PasswordHash);
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.OK);
+    }
+
+    // Con Admin en false, el token ya dice otro rol; si no, el token miente y manda la base.
+    [Theory]
+    [InlineData(Role.Cliente, Role.Cliente, true)]
+    [InlineData(Role.Tecnico, Role.Tecnico, true)]
+    [InlineData(Role.Admin, Role.Tecnico, true)]
+    [InlineData(Role.Admin, Role.Admin, false)]
+    public async Task ResetPasswordWithoutAnActiveAdminReturns403(Role tokenRole, Role role, bool isActive)
+    {
+        var actor = await CreateUserAsync(tokenRole);
+        var target = await CreateUserAsync();
+        var token = await NewRefreshTokenAsync(target);
+        await using (var db = Fixture.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == actor.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.Role, role)
+                .SetProperty(u => u.IsActive, isActive));
+        }
+
+        await StatusAsync(ResetAsync(actor, target.Id, _password), HttpStatusCode.Forbidden);
+        await StatusAsync(ResetAsync(actor, int.MaxValue, _password), HttpStatusCode.Forbidden);
+        await StatusAsync(ResetAsync(null, target.Id, _password), HttpStatusCode.Unauthorized);
+
+        Assert.Equal("hash", (await UserAsync(target.Id)).PasswordHash);
+        await StatusAsync(RefreshAsync(token), HttpStatusCode.OK);
+    }
+
+    // Si no se puede guardar el hash, las sesiones tampoco se cierran.
+    [Fact]
+    public async Task ResetPasswordIsAllOrNothing()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var target = await CreateUserAsync();
+        await NewRefreshTokenAsync(target);
+        _hook.BeforeSave = () => throw new InvalidOperationException("falla al guardar");
+
+        await StatusAsync(ResetAsync(admin, target.Id, _password), HttpStatusCode.InternalServerError);
+
+        _hook.BeforeSave = null;
+        Assert.Equal("hash", (await UserAsync(target.Id)).PasswordHash);
+        Assert.Equal(1, await LiveTokensAsync(target));
+    }
+
+    // Igual que la baja: revoca antes de tocar al usuario, en el mismo orden que un refresh en curso.
+    [Fact]
+    public async Task ResetPasswordDuringTokenRotationDoesNotDeadlock()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var user = await CreateUserAsync(Role.Tecnico);
+        await NewRefreshTokenAsync(user);
+        await using var db = Fixture.CreateContext();
+        await using var rotation = await db.Database.BeginTransactionAsync();
+        await db.RefreshTokens.Where(t => t.UserId == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTimeOffset.UtcNow));
+
+        var reset = ResetAsync(admin, user.Id, _password);
+        await Task.Delay(1000);
+        Assert.False(reset.IsCompleted);
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            UserId = user.Id,
+            TokenHash = TokenService.HashRefreshToken(TokenService.CreateRefreshToken()),
+            ExpiresAt = DateTimeOffset.UtcNow.AddDays(1),
+        });
+        await db.SaveChangesAsync();
+        await rotation.CommitAsync();
+
+        await StatusAsync(reset, HttpStatusCode.NoContent);
+        Assert.Equal(0, await LiveTokensAsync(user));
+    }
+
+    private async Task<User> CreateUserWithPasswordAsync(Role role)
+    {
+        var user = await CreateUserAsync(role);
+        var hash = new PasswordHasher<User>().HashPassword(user, _password);
+        await using var db = Fixture.CreateContext();
+        await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, hash));
+        return user;
+    }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // El login se detiene después de verificar la contraseña y antes de guardar la sesión.
+    private async Task<(Task<HttpResponseMessage> Login, TaskCompletionSource Release)> PausedLoginAsync(string email)
+    {
+        var reached = NewSignal();
+        var release = NewSignal();
+        _transactionHook.BeforeStart = () =>
+        {
+            _transactionHook.BeforeStart = null;
+            reached.SetResult();
+            return release.Task;
+        };
+        var login = LoginAsync(email, _password);
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        return (login, release);
+    }
+
+    [Theory]
+    [InlineData("reset")]
+    [InlineData("delete")]
+    public async Task LoginOvertakenByAResetOrADeactivationGetsNoSession(string change)
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var user = await CreateUserWithPasswordAsync(Role.Tecnico);
+        var (login, release) = await PausedLoginAsync(user.Email);
+
+        await StatusAsync(
+            change == "reset" ? ResetAsync(admin, user.Id, _password + "-nueva") : DeleteAsync(admin, user.Id),
+            HttpStatusCode.NoContent);
+        release.SetResult();
+
+        await StatusAsync(login, HttpStatusCode.Unauthorized);
+        Assert.Equal(0, await LiveTokensAsync(user));
+        Assert.Null((await UserAsync(user.Id)).LastLoginAt);
+    }
+
+    // El reset ya revocó las sesiones y todavía no guardó el hash: el login espera a que termine.
+    [Fact]
+    public async Task LoginDuringAResetWaitsForItAndGetsNoSession()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var user = await CreateUserWithPasswordAsync(Role.Tecnico);
+        var reached = NewSignal();
+        var release = NewSignal();
+        _hook.BeforeSave = () =>
+        {
+            _hook.BeforeSave = null;
+            reached.SetResult();
+            return release.Task;
+        };
+        var reset = ResetAsync(admin, user.Id, _password + "-nueva");
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var login = LoginAsync(user.Email, _password);
+        await WaitForBlockedOrDoneAsync(login);
+        release.SetResult();
+
+        await StatusAsync(reset, HttpStatusCode.NoContent);
+        await StatusAsync(login, HttpStatusCode.Unauthorized);
+        Assert.Equal(0, await LiveTokensAsync(user));
+        Assert.Null((await UserAsync(user.Id)).LastLoginAt);
+    }
+
+    private async Task WaitForBlockedOrDoneAsync(Task request)
+    {
+        await using var db = Fixture.CreateContext();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!request.IsCompleted && await db.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS Value FROM sys.dm_exec_requests WHERE blocking_session_id <> 0 AND database_id = DB_ID()")
+            .SingleAsync(timeout.Token) == 0)
+        {
+            await Task.Delay(50, timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task LoginTakesTheRoleInForceWhenTheSessionIsSaved()
+    {
+        var admin = await CreateUserAsync(Role.Admin);
+        var user = await CreateUserWithPasswordAsync(Role.Tecnico);
+        var (login, release) = await PausedLoginAsync(user.Email);
+
+        await StatusAsync(PutAsync(admin, user.Id, Body(Role.Admin, user.Email)), HttpStatusCode.OK);
+        release.SetResult();
+
+        using var response = await login;
+        var session = await ReadAsync(response, HttpStatusCode.OK);
+        Assert.Equal("Admin", session.GetProperty("user").GetProperty("role").GetString());
+        var claims = session.GetProperty("accessToken").GetString()!.Split('.')[1];
+        Assert.Contains("\"Admin\"", Encoding.UTF8.GetString(Base64Url.DecodeFromChars(claims)));
+    }
+
+    [Fact]
+    public async Task SimultaneousLoginsOfTheSameUserBothGetASession()
+    {
+        var user = await CreateUserWithPasswordAsync(Role.Tecnico);
+        var both = NewSignal();
+        var waiting = 0;
+        _transactionHook.BeforeStart = () =>
+        {
+            if (Interlocked.Increment(ref waiting) == 2)
+            {
+                both.SetResult();
+            }
+
+            return both.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        };
+
+        var first = LoginAsync(user.Email, _password);
+        var second = LoginAsync(user.Email, _password);
+
+        await StatusAsync(first, HttpStatusCode.OK);
+        await StatusAsync(second, HttpStatusCode.OK);
+        Assert.Equal(2, await LiveTokensAsync(user));
+        Assert.NotNull((await UserAsync(user.Id)).LastLoginAt);
+    }
+
+    private sealed class TransactionHook : DbTransactionInterceptor
+    {
+        public Func<Task>? BeforeStart { get; set; }
+
+        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection,
+            TransactionStartingEventData eventData,
+            InterceptionResult<DbTransaction> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (BeforeStart is { } hook)
+            {
+                await hook();
+            }
+
+            return result;
+        }
     }
 
     [Theory]

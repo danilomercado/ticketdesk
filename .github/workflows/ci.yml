@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: api/global.json
+      # Incluye la auditoría de paquetes: falla con NU1903/NU1904 (ver Directory.Build.props).
       - run: dotnet restore
       - run: dotnet format --verify-no-changes
       - run: dotnet build --no-restore
@@ -36,6 +37,17 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - name: Auditoría de dependencias
+        # npm sale con error tanto por una vulnerabilidad como si el servicio no responde. Solo la
+        # respuesta con "metadata" es un resultado: sin ella se avisa y no se corta el pipeline.
+        run: |
+          if npm audit --audit-level=high --json > "$RUNNER_TEMP/audit.json"; then exit 0; fi
+          if node -e 'process.exit(require(process.argv[1]).metadata ? 0 : 1)' "$RUNNER_TEMP/audit.json"; then
+            npm audit --audit-level=high || true
+            echo "::error title=Vulnerabilidad::npm audit encontró vulnerabilidades altas o críticas."
+            exit 1
+          fi
+          echo "::warning title=Auditoría no disponible::npm audit no respondió: no se revisaron las dependencias."
       - run: npm run lint
       - run: npm test
       - run: npm run build

@@ -18,6 +18,11 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
             headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "no-referrer";
+            // Tickets, usuarios y tokens: ni el navegador ni un proxy los guardan.
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                headers.CacheControl = "no-store";
+            }
 
             // Mismas condiciones que UseHsts (que no sirve acá por lo de arriba): solo HTTPS y nunca localhost.
             // De HstsOptions se usan solo MaxAge y ExcludedHosts; IncludeSubDomains y Preload no tienen efecto.

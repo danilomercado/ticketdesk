@@ -178,17 +178,20 @@ El modelo, los endpoints y los permisos están en [`docs/arquitectura.md`](docs/
 - Access token de 15 minutos solo en memoria. Refresh de 7 días en cookie `HttpOnly; Secure; SameSite=Strict`, guardado hasheado y rotado en cada uso; reusar uno viejo revoca la cadena.
 - Todos los endpoints exigen sesión salvo los que dicen lo contrario. Un cliente que pide un ticket ajeno recibe el mismo 404 que uno inexistente. Las notas internas se filtran en la consulta.
 - Límite de 5 intentos de login y 30 refresh por minuto y por IP.
-- Contraseñas con `PasswordHasher` de ASP.NET Core. Headers de seguridad y errores como ProblemDetails, sin stack trace fuera de Development.
+- Contraseñas con `PasswordHasher` de ASP.NET Core. Un admin puede restablecer la de otro usuario: sus sesiones no se renuevan más (el access token ya emitido dura hasta 15 minutos).
+- Headers de seguridad, `no-store` y cuerpos de hasta 64 KB en la API; errores como ProblemDetails, sin stack trace fuera de Development.
+- CSP estricta para los scripts del front en `web/public/_headers` (formato de Cloudflare Pages; `ng serve` no la aplica).
+- El CI corta si npm o NuGet informan una vulnerabilidad alta o crítica.
 - Los secretos no están en el repo.
 
 ## Tests
 
 | Parte | Cantidad | Qué son |
 |---|---|---|
-| API | 365 | xUnit, en su mayoría de integración: `WebApplicationFactory` contra un SQL Server real en Testcontainers |
-| Web | 689, en 35 archivos | Vitest con jsdom: componentes, servicios, interceptors y rutas, con el HTTP simulado |
+| API | 395 | xUnit, en su mayoría de integración: `WebApplicationFactory` contra un SQL Server real en Testcontainers |
+| Web | 716, en 36 archivos | Vitest con jsdom: componentes, servicios, interceptors y rutas, con el HTTP simulado |
 
-Los números salen de las corridas de GitHub Actions del 25/12/2026. No hay tests de punta a punta en navegador.
+Los números salen de las corridas de GitHub Actions del 26/12/2026. No hay tests de punta a punta en navegador.
 
 ```bash
 cd api && dotnet test          # necesita Docker
@@ -198,9 +201,9 @@ cd web && npm test
 ## Límites conocidos
 
 - No está publicada: corre en local.
-- No hay forma de restablecer una contraseña, aunque el mensaje de error del login sugiera pedírselo a un admin. Tampoco de cambiar la propia.
+- Nadie puede cambiar su propia contraseña: la restablece un admin desde Usuarios. Un admin necesita a otro admin.
 - Los sistemas afectados se cargan por seed; no tienen pantalla de administración.
-- Un cambio de rol o una baja tarda hasta 15 minutos en notarse en los tickets (el rol viaja en el token). El ABM de usuarios lo verifica en la base en el momento.
+- Un cambio de rol o una baja tarda hasta 15 minutos en notarse en los tickets (el rol viaja en el token). El ABM de usuarios y el borrado de tickets lo verifican en la base en el momento.
 - Los refresh tokens vencidos no se borran nunca.
 - Si la sesión vence al guardar un ticket o una respuesta, lo escrito se pierde al volver a entrar.
 - Salir de un formulario con cambios sin guardar no pregunta. Salir con el guardado en curso no lo cancela.
