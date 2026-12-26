@@ -57,13 +57,13 @@ Un solo recorrido: un cliente carga un ticket, el técnico lo responde y el admi
 
 ### 4:00 a 5:00 · Seguridad y cierre
 
-**Abrir:** `api/TicketDesk.Api/Services/TicketService.cs:412`
+**Abrir:** `api/TicketDesk.Api/Services/TicketService.cs:422`
 
 > "Todo lo que lee o cambia un ticket pasa por este filtro. Un cliente que pide un ticket ajeno recibe 404, igual que si no existiera."
 
 **Hacer (opcional):** en la ventana del cliente, escribir en la URL el id de un ticket de otra empresa (con la base recién creada, `/tickets/11` es de Cooperativa Agrovial). Sale "No encontramos este ticket".
 
-> "El token de acceso vive en memoria y el refresh en una cookie que JavaScript no puede leer. Hay 365 tests en la API contra un SQL Server real y 689 en el front, y corren en GitHub Actions en cada push."
+> "El token de acceso vive en memoria y el refresh en una cookie que JavaScript no puede leer. Hay 395 tests en la API contra un SQL Server real y 716 en el front, y corren en GitHub Actions en cada push."
 
 > "Puedo abrir cualquiera de estas partes: la sesión, los filtros o los permisos."
 
@@ -76,12 +76,12 @@ Un solo recorrido: un cliente carga un ticket, el técnico lo responde y el admi
 | 1 | `web/src/app/features/auth/login.component.ts:58` | `submit()`: valida el formulario y llama a `AuthService.login`. |
 | 2 | `web/src/app/core/auth/auth.service.ts:27` | Pide el login y guarda la sesión en un signal privado (línea 17). Nada en `localStorage`. |
 | 3 | `api/TicketDesk.Api/Controllers/AuthController.cs:18` | Endpoint anónimo, con límite de 5 por minuto. |
-| 4 | `api/TicketDesk.Api/Services/AuthService.cs:23` | Verifica la clave. Si el email no existe, compara contra un hash falso para que tarde parecido. |
+| 4 | `api/TicketDesk.Api/Services/AuthService.cs:23` | Verifica la clave. Si el email no existe, compara contra un hash falso para que tarde parecido. Al guardar (línea 35) confirma, con el lock de usuarios, que la clave no cambió y que sigue activo. |
 | 5 | `api/TicketDesk.Api/Controllers/AuthController.cs:78` | El refresh sale en cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`. |
 | 6 | `web/src/app/core/interceptors/auth.interceptor.ts:15` | Cada pedido a la API lleva `Authorization: Bearer`. |
 | 7 | `web/src/app/core/interceptors/auth.interceptor.ts:21` | Ante un 401, refresca (línea 24) y reintenta una sola vez. |
 | 8 | `web/src/app/core/auth/auth.service.ts:40` | Los pedidos simultáneos comparten un refresh; `navigator.locks` (línea 107) coordina las pestañas. |
-| 9 | `api/TicketDesk.Api/Services/AuthService.cs:68` | Rotación con un UPDATE condicional: gana un solo pedido. Un token ya usado revoca la cadena (línea 51). |
+| 9 | `api/TicketDesk.Api/Services/AuthService.cs:82` | Rotación con un UPDATE condicional: gana un solo pedido. Un token ya usado revoca la cadena (línea 65). |
 | 10 | `web/src/app/app.config.ts:40` | Al arrancar la app intenta un refresh: así la sesión sobrevive al F5. |
 
 > "Si alguien roba un refresh token y lo usa después de que se rotó, se cae toda la sesión."
@@ -103,12 +103,12 @@ Un solo recorrido: un cliente carga un ticket, el técnico lo responde y el admi
 
 | Paso | Dónde | Qué pasa |
 |---|---|---|
-| 1 | `api/TicketDesk.Api/Program.cs:48` | Por defecto, todo endpoint exige usuario autenticado. |
+| 1 | `api/TicketDesk.Api/Program.cs:55` | Por defecto, todo endpoint exige usuario autenticado. |
 | 2 | `api/TicketDesk.Api/Auth/CurrentUser.cs:12` | El id y el rol salen del token validado, nunca del cuerpo del pedido. |
 | 3 | `api/TicketDesk.Api/Controllers/TicketsController.cs:37` | `GET /api/tickets/{id}`. |
-| 4 | `api/TicketDesk.Api/Services/TicketService.cs:412` | `Visible(user)`: el personal ve todo; un cliente, solo lo que creó. |
+| 4 | `api/TicketDesk.Api/Services/TicketService.cs:422` | `Visible(user)`: el personal ve todo; un cliente, solo lo que creó. |
 | 5 | `api/TicketDesk.Api/Services/TicketService.cs:127` | El detalle parte de `Visible`; si no hay fila, devuelve null. |
-| 6 | `api/TicketDesk.Api/Controllers/TicketsController.cs:120` | Null se traduce a 404 "El ticket no existe." |
+| 6 | `api/TicketDesk.Api/Controllers/TicketsController.cs:121` | Null se traduce a 404 "El ticket no existe." |
 | 7 | `web/src/app/features/tickets/ticket-detail.component.ts:216` | La pantalla muestra "No encontramos este ticket". |
 | 8 | `api/TicketDesk.Api.Tests/TicketDetailTests.cs:82` | El test: ajeno e inexistente dan la misma respuesta, al leer y al editar. |
 
@@ -162,7 +162,7 @@ En el servidor, con `Skip`/`Take` y el total aparte. `pageSize` máximo 50: pedi
 `Ticket` tiene `RowVersion`. El formulario la recibe y la devuelve; si cambió, 409 y el usuario decide si carga la última versión. No se pisa nada en silencio.
 
 **¿Dónde usás transacciones?**
-Cambio de estado más su historial, rotación del refresh, comentarios (con `UPDLOCK` sobre el ticket) y el ABM de usuarios, serializado con `sp_getapplock` para que siempre quede un admin activo.
+Cambio de estado más su historial, login, rotación del refresh, comentarios (con `UPDLOCK` sobre el ticket) y el ABM de usuarios, serializado con `sp_getapplock` para que siempre quede un admin activo.
 
 ### Seguridad
 
@@ -170,10 +170,13 @@ Cambio de estado más su historial, rotación del refresh, comentarios (con `UPD
 Porque un script inyectado lo lee. En memoria se pierde al recargar, y para eso está el refresh en cookie `HttpOnly`. Lo único que va a `localStorage` es la preferencia de apagar los atajos.
 
 **¿XSS y CSRF?**
-XSS: los textos del usuario van con interpolación, sin `innerHTML`. CSRF: la cookie es `SameSite=Strict` y solo viaja a `/api/auth`; el resto se autentica con el header `Authorization`.
+XSS: los textos del usuario van con interpolación, sin `innerHTML`, y al publicar una CSP (`web/public/_headers`) solo deja correr scripts propios. CSRF: la cookie es `SameSite=Strict` y solo viaja a `/api/auth`; el resto se autentica con el header `Authorization`.
 
 **¿Inyección SQL?**
 EF Core parametriza, incluida la única consulta escrita a mano sobre tickets (`FromSql` con interpolación, que genera parámetros).
+
+**¿Qué pasa si dan de baja a un admin con la sesión abierta?**
+El rol viaja en el token, que dura hasta 15 minutos. Por eso lo más delicado (borrar tickets y todo el ABM de usuarios) vuelve a preguntar en la base si sigue siendo admin activo. Restablecer una contraseña además revoca los refresh de ese usuario.
 
 **¿Fuerza bruta?**
 Límite de 5 logins por minuto por IP y el mismo mensaje para email o clave incorrectos. Es en memoria y por instancia; detrás de un proxy habría que configurar `ForwardedHeaders`.
@@ -188,8 +191,8 @@ Vitest: componentes, servicios e interceptors con el HTTP simulado. No tengo tes
 
 ## Qué haría distinto o después
 
-- Restablecer contraseña: el login ya sugiere pedírselo a un admin y la API no lo permite. Es lo primero.
-- Tests de punta a punta del recorrido de este guion.
+- Tests de punta a punta del recorrido de este guion. Es lo primero.
+- Que cada uno pueda cambiar su propia contraseña: hoy solo la restablece un admin.
 - Un `canDeactivate` común y un borrador en memoria para no perder lo escrito.
 - Limpieza periódica de refresh tokens vencidos.
 - Publicarlo, con front y API en el mismo dominio (la cookie es `SameSite=Strict`) y los logs sin la URL completa.

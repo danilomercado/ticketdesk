@@ -57,7 +57,7 @@ API en un solo proyecto con carpetas por capa (la de la consigna): es un CRUD ch
 
 Índices: Ticket(Status, Priority), Ticket(CreatedById), Ticket(AssignedToId), Ticket(SystemId). Baja de usuario = `IsActive = false` (no se borra, para no perder autoría).
 
-Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último dato confirmado y no espera a las escrituras, lo que evita deadlocks entre ambas). EF Core lo activa al crear la base con las migraciones; si se crea de otra forma, hay que verificarlo. Por eso, lo que se lee para decidir una escritura se protege aparte: `RowVersion`, UPDATE condicional, `UPDLOCK` o `sp_getapplock`.
+Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último dato confirmado y no espera a las escrituras, lo que evita deadlocks entre ambas). EF Core lo activa al crear la base con las migraciones; si se crea de otra forma, hay que verificarlo. Por eso, lo que se lee para decidir una escritura se protege aparte: `RowVersion`, UPDATE condicional, `UPDLOCK` o `sp_getapplock`. Los cambios de usuarios toman el lock `TicketDesk.Users` en exclusivo y el login en compartido: así un ingreso no se cruza con un restablecimiento, una baja o un cambio de rol, y los ingresos no se frenan entre sí.
 
 ## 4. Endpoints y permisos
 
@@ -73,21 +73,22 @@ Aislamiento: la base usa `READ_COMMITTED_SNAPSHOT` (una lectura ve el último da
 | `PUT /api/tickets/{id}` | Dueño (solo si está Abierto), Técnico, Admin | |
 | `PATCH /api/tickets/{id}/status` | Técnico, Admin; Cliente solo Resuelto→Cerrado o Resuelto→Abierto | Transiciones válidas definidas en el servicio. |
 | `PATCH /api/tickets/{id}/assignee` | Técnico, Admin | El asignado tiene que ser Técnico o Admin activo. |
-| `DELETE /api/tickets/{id}` | Admin | |
+| `DELETE /api/tickets/{id}` | Admin | Verifica en la base que siga siendo admin activo (403). |
 | `GET/POST /api/tickets/{id}/comments` | Dueño, Técnico, Admin | |
 | `GET /api/systems` | Autenticado | Solo activos. |
 | `GET /api/users/assignable` | Técnico, Admin | Para el select de "Asignado a". |
 | `GET/POST/PUT /api/users`, `DELETE /api/users/{id}` | Admin | DELETE desactiva. Un admin no puede desactivarse ni quitarse el rol a sí mismo. Siempre queda al menos un admin activo (409). Los 409 llevan `code` en el ProblemDetails: `duplicate_email` o `last_admin`. |
+| `PUT /api/users/{id}/password` | Admin | Restablece la contraseña de otro usuario y revoca sus refresh tokens en la misma transacción. La propia: 400. |
 | `GET /api/dashboard/summary` | Admin | `days` 7 o 30 (por defecto 30). Vencidos, sin asignar, mediana de primera respuesta, resueltos y reabiertos del período (tickets distintos), estado × sistema y carga por técnico. |
 
 ## 5. Seguridad
 
 - **Auth**: JWT de acceso de 15 min guardado **en memoria** (un signal en `AuthService`), refresh token opaco de 7 días en cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, guardado hasheado y rotado en cada uso. Así no hay token en `localStorage` (un script inyectado no lo puede leer) y es un buen tema de entrevista.
 - **Contraseñas**: `PasswordHasher<User>` de ASP.NET Core Identity (sin montar Identity entero). Mínimo 10 caracteres. Bloqueo de login por rate limiting.
-- **Autorización**: políticas por rol en cada controller + chequeo de propiedad en el servicio (sin IDOR: un Cliente nunca lee ni edita un ticket ajeno). El guard del front solo esconde pantallas. El rol viaja en el JWT, así que una baja o un cambio de rol tarda hasta 15 min en notarse en tickets; el ABM de usuarios no espera: verifica en la base que quien llama siga siendo admin activo.
+- **Autorización**: políticas por rol en cada controller + chequeo de propiedad en el servicio (sin IDOR: un Cliente nunca lee ni edita un ticket ajeno). El guard del front solo esconde pantallas. El rol viaja en el JWT, así que una baja o un cambio de rol tarda hasta 15 min en notarse en tickets; el ABM de usuarios y el borrado de tickets no esperan: verifican en la base que quien llama siga siendo admin activo.
 - **Entrada**: DataAnnotations en los DTOs, `[ApiController]` devuelve ProblemDetails 400. Enums validados. EF Core parametriza todo.
 - **Config**: secretos (clave JWT, connection string) en user-secrets en local y variables de entorno en deploy. En dev no hay CORS: `proxy.conf.json` manda `/api` a la API (mismo origen, la cookie funciona). En prod, CORS solo con el origen exacto del front (`Cors:AllowedOrigin`; sin configurar no se permite ninguno, y si es inválido la API no arranca).
-- **Headers**: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`. Sin stack traces fuera de Development.
+- **Headers**: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'` y `Cache-Control: no-store` en `/api`. Cuerpo máximo de 64 KB (413). Los del front están en `web/public/_headers`, con `style-src 'unsafe-inline'` porque Angular inserta los estilos de cada componente. Sin stack traces fuera de Development.
 - **Datos personales**: nombre, email y empresa. No van a logs. El listado de tickets devuelve solo nombre del autor y asignado, no emails.
 - **XSS**: los comentarios se muestran con interpolación de Angular (escapa solo); prohibido `innerHTML` con datos del usuario.
 
