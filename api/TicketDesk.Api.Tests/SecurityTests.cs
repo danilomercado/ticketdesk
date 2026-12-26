@@ -173,7 +173,8 @@ public sealed class SecurityTests(SqlServerFixture fixture) : IDisposable
         Assert.Equal(Csp, Header(response, "Content-Security-Policy"));
         Assert.Equal("nosniff", Header(response, "X-Content-Type-Options"));
         Assert.Equal("no-referrer", Header(response, "Referrer-Policy"));
-        Assert.Equal("max-age=2592000", Header(response, "Strict-Transport-Security"));
+        Assert.Equal("max-age=31536000", Header(response, "Strict-Transport-Security"));
+        Assert.Equal(status == 200 ? null : "no-store", Header(response, "Cache-Control"));
         Assert.Null(Header(response, "Server"));
         // Los errores también tienen que poder leerse desde el front.
         Assert.Equal(Origin, Header(response, "Access-Control-Allow-Origin"));
@@ -320,6 +321,68 @@ public sealed class SecurityTests(SqlServerFixture fixture) : IDisposable
         Assert.Equal(title, problem.RootElement.GetProperty("title").GetString());
         Assert.False(problem.RootElement.TryGetProperty("detail", out _));
         Assert.DoesNotContain("Exception", json, StringComparison.Ordinal);
+    }
+
+    // El tope lo pone Kestrel: con TestServer no se vería.
+    [Theory]
+    [InlineData(64 * 1024, false, 401)]
+    [InlineData((64 * 1024) + 1, false, 413)]
+    [InlineData((64 * 1024) + 1, true, 413)]
+    public async Task UnCuerpoDeMasDe64KbDa413(int bytes, bool chunked, int status)
+    {
+        var factory = Factory("Testing", connectionString: fixture.ConnectionString);
+        factory.UseKestrel(0);
+        using var client = factory.CreateClient();
+        const string start = """{"email":"nadie@example.com","password":"una-clave-larga","relleno":"""";
+        using var content = new StringContent(
+            start + new string('a', bytes - start.Length - 2) + "\"}", Encoding.UTF8, "application/json");
+        Assert.Equal(bytes, content.Headers.ContentLength);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login") { Content = content };
+        request.Headers.TransferEncodingChunked = chunked;
+
+        using var response = await client.SendAsync(request);
+
+        var problem = await ProblemAsync(response, status);
+        if (status == 413)
+        {
+            Assert.Equal("El pedido es demasiado grande.", problem.GetProperty("title").GetString());
+        }
+    }
+
+    [Theory]
+    [InlineData("""{"email":5,"password":"una-clave-larga"}""", "$.email")]
+    [InlineData("""{"email":"a@b.c",""", "$.email")]
+    [InlineData("no es json", "$")]
+    public async Task UnJsonIlegibleNoNombraTiposInternos(string json, string field)
+    {
+        var factory = Factory();
+        using var client = Client(factory);
+
+        using var response = await SendAsync(client, factory, HttpMethod.Post, "/api/auth/login", json: json);
+
+        var problem = await ProblemAsync(response, 400);
+        Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _), problem.GetRawText());
+        foreach (var internalName in new[] { "TicketDesk", "System.", "Exception", "LineNumber", "BytePositionInLine" })
+        {
+            Assert.DoesNotContain(internalName, problem.GetRawText(), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task UnEnumInvalidoNoNombraSuTipoYLaValidacionSigueDandoSuMensaje()
+    {
+        var factory = Factory();
+        using var client = Client(factory);
+
+        using var response = await SendAsync(
+            client, factory, HttpMethod.Post, "/api/tickets", Role.Cliente, """{"priority":"Urgentisima"}""");
+        using var invalid = await SendAsync(client, factory, HttpMethod.Post, "/api/auth/login", json: "{}");
+
+        var body = (await ProblemAsync(response, 400)).GetRawText();
+        Assert.Contains("$.priority", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("TicketDesk", body, StringComparison.Ordinal);
+        var errors = (await ProblemAsync(invalid, 400)).GetProperty("errors");
+        Assert.Contains("required", errors.GetProperty("Email")[0].GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

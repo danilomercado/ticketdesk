@@ -7,5 +7,10 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Auditoría de NuGet al restaurar, también de las dependencias indirectas. Solo las vulnerabilidades
+         altas (NU1903) y críticas (NU1904) cortan; bajas, moderadas y "no se pudo consultar" (NU1900,
+         NU1905) quedan como advertencia. -->
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1905</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>
