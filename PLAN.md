@@ -446,6 +446,18 @@ Estados: `pendiente` · `en curso` · `hecha`.
 - Detalle: `_headers` con CSP y build compatible, errores 400 sin nombres internos, tamaño máximo del cuerpo, `Cache-Control: no-store`, HSTS de un año y auditoría de dependencias en CI.
 - Estado: pendiente
 
+### T8.1c Borrar un ticket exige un admin activo
+- Objetivo: que un admin dado de baja o sin el rol no pueda borrar tickets con el access token que todavía le dura hasta 15 minutos.
+- Detalle: `TicketService.DeleteAsync` verifica en la base que quien llama siga siendo admin activo; si no, 403 con el mismo mensaje del ABM de usuarios y el ticket queda.
+- Tests: admin activo borra; admin dado de baja y admin degradado con token vigente reciben 403 y el ticket sigue; ticket inexistente sigue dando 404.
+- Estado: pendiente
+
+### T8.1d Restablecer la contraseña de un usuario
+- Objetivo: cumplir lo que promete el login ("un admin puede restablecerla").
+- Detalle: `PUT /api/users/{id}/password`, solo admin activo verificado en la base, con las mismas reglas de contraseña que el alta. Guarda el hash y revoca los refresh tokens del usuario en la misma transacción. No sirve para la propia cuenta (400). En la edición de otro usuario, un campo "Contraseña nueva" con su botón, separado de "Guardar cambios" y hecho con las piezas del alta (no está en el diseño; lo aprobó Danilo el 26/12/2026).
+- Tests: la nueva entra y la vieja no; las sesiones abiertas no se renuevan; corta o larga 400; propia 400; inexistente 404; técnico y cliente 403; admin dado de baja 403; en el front, validación, éxito, error y que la contraseña no quede en el formulario.
+- Estado: pendiente
+
 ### Deuda anotada
 - Los refresh tokens vencidos no se borran nunca: la tabla `RefreshTokens` crece con cada refresh. No molesta en la demo; en producción haría falta una limpieza periódica.
 - El login dice que un admin puede restablecer la contraseña (texto del diseño), pero la API todavía no lo permite: hace falta un endpoint y su lugar en la pantalla de usuarios.
