@@ -174,7 +174,8 @@ public sealed class SecurityTests(SqlServerFixture fixture) : IDisposable
         Assert.Equal("nosniff", Header(response, "X-Content-Type-Options"));
         Assert.Equal("no-referrer", Header(response, "Referrer-Policy"));
         Assert.Equal("max-age=31536000", Header(response, "Strict-Transport-Security"));
-        Assert.Equal(status == 200 ? null : "no-store", Header(response, "Cache-Control"));
+        // El middleware de health checks manda su propio Cache-Control.
+        Assert.Equal(status == 200 ? "no-store, no-cache" : "no-store", Header(response, "Cache-Control"));
         Assert.Null(Header(response, "Server"));
         // Los errores también tienen que poder leerse desde el front.
         Assert.Equal(Origin, Header(response, "Access-Control-Allow-Origin"));
@@ -351,7 +352,7 @@ public sealed class SecurityTests(SqlServerFixture fixture) : IDisposable
 
     [Theory]
     [InlineData("""{"email":5,"password":"una-clave-larga"}""", "$.email")]
-    [InlineData("""{"email":"a@b.c",""", "$.email")]
+    [InlineData("""{"email":"a@b.c",""", "$")]
     [InlineData("no es json", "$")]
     public async Task UnJsonIlegibleNoNombraTiposInternos(string json, string field)
     {

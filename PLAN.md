@@ -444,7 +444,7 @@ Estados: `pendiente` · `en curso` · `hecha`.
 ### T8.1b Correcciones de seguridad
 - Objetivo: CSP en el front y límites más ajustados en la API.
 - Detalle: `_headers` con CSP y build compatible, errores 400 sin nombres internos, tamaño máximo del cuerpo, `Cache-Control: no-store`, HSTS de un año y auditoría de dependencias en CI.
-- Estado: pendiente
+- Estado: hecha (pendiente de auditoría)
 
 ### T8.1c Borrar un ticket exige un admin activo
 - Objetivo: que un admin dado de baja o sin el rol no pueda borrar tickets con el access token que todavía le dura hasta 15 minutos.
